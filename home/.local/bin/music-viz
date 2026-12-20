@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# music-viz — điều khiển music visualizer HUD
+#
+#   music-viz start     chạy nền (tự hiện khi có nhạc)
+#   music-viz toggle    hiện/ẩn (tự bật nếu chưa chạy)
+#   music-viz stop      tắt
+#   music-viz status    kiểm tra
+#
+# Bind gợi ý: SUPER + SHIFT + M
+
+set -u
+
+APP="$HOME/.config/music-viz/visualizer.py"
+RUNTIME="${XDG_RUNTIME_DIR:-/tmp}"
+PIDFILE="$RUNTIME/music-viz.pid"
+LOG="$RUNTIME/music-viz.log"
+
+running() {
+    [[ -f "$PIDFILE" ]] || return 1
+    local pid
+    pid="$(cat "$PIDFILE" 2>/dev/null)" || return 1
+    [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null
+}
+
+start_bg() {
+    setsid python3 "$APP" "$@" >"$LOG" 2>&1 </dev/null &
+    # đợi pidfile xuất hiện (tối đa ~1.5s)
+    for _ in $(seq 1 15); do
+        running && return 0
+        sleep 0.1
+    done
+    return 1
+}
+
+case "${1:-toggle}" in
+    start)
+        running && exit 0
+        start_bg
+        ;;
+    toggle)
+        if running; then
+            kill -USR1 "$(cat "$PIDFILE")"
+        else
+            start_bg --show
+        fi
+        ;;
+    show)
+        if running; then
+            kill -USR1 "$(cat "$PIDFILE")"
+        else
+            start_bg --show
+        fi
+        ;;
+    stop)
+        running && kill "$(cat "$PIDFILE")"
+        ;;
+    restart)
+        running && kill "$(cat "$PIDFILE")" && sleep 0.4
+        start_bg
+        ;;
+    status)
+        if running; then
+            echo "running (pid $(cat "$PIDFILE"))"
+        else
+            echo "not running"
+            exit 1
+        fi
+        ;;
+    *)
+        echo "usage: music-viz {start|toggle|show|stop|restart|status}" >&2
+        exit 2
+        ;;
+esac

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# lid-profile — nắp đóng: balanced | nắp mở: performance
+# Chỉ đổi khi trạng thái nắp THỰC SỰ thay đổi, nên không đè lên lựa chọn tay của bạn.
+set -u
+
+LID_PATH="${LID_PATH:-$(ls /proc/acpi/button/lid/*/state 2>/dev/null | head -1)}"
+if [[ -z "$LID_PATH" || ! -r "$LID_PATH" ]]; then
+  echo "lid-profile: không tìm thấy /proc/acpi/button/lid/*/state" >&2
+  exit 1
+fi
+
+POLL="${POLL:-2}"
+
+lid_state() {
+  awk '{print $2; exit}' "$LID_PATH"
+}
+
+apply() {
+  local want="$1" why="$2" cur
+  cur=$(powerprofilesctl get 2>/dev/null)
+  if [[ "$cur" == "$want" ]]; then
+    echo "lid $why: đã là $want"
+    return
+  fi
+  if powerprofilesctl set "$want" >/dev/null 2>&1; then
+    echo "lid $why: $cur → $want"
+  else
+    echo "lid $why: đổi $cur → $want thất bại" >&2
+  fi
+}
+
+prev=$(lid_state)
+echo "lid-profile start: lid=$prev profile=$(powerprofilesctl get 2>/dev/null)"
+
+while sleep "$POLL"; do
+  cur=$(lid_state)
+  [[ "$cur" == "$prev" ]] && continue
+  prev="$cur"
+  case "$cur" in
+    closed) apply balanced "closed" ;;
+    open)   apply performance "open" ;;
+  esac
+done

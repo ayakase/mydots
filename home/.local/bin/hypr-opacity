@@ -1,0 +1,137 @@
+
+#!/usr/bin/env bash
+set -euo pipefail
+
+FILE="$HOME/.config/hypr/hyprland.lua"
+STEP=0.02
+ACTION="${1:-}"
+
+case "$ACTION" in
+    up|down|reset) ;;
+    *)
+        echo "Usage: $0 {up|down|reset}" >&2
+        exit 1
+        ;;
+esac
+
+CLASS=$(hyprctl activewindow -j | jq -r '.class // empty')
+[[ -n "$CLASS" ]] || { echo "No active window"; exit 1; }
+
+python3 - "$FILE" "$CLASS" "$ACTION" "$STEP" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+cls, action, step = sys.argv[2], sys.argv[3], float(sys.argv[4])
+text = path.read_text()
+
+# Backup before editing.
+path.with_suffix(path.suffix + ".bak").write_text(text)
+
+# Match top-level hl.window_rule blocks.
+pat = re.compile(r'(?ms)^hl\.window_rule\(\{\s*\n.*?^\s*\}\)')
+def blocks(s):
+    return list(pat.finditer(s))
+
+def get_name(block):
+    m = re.search(r'\bname\s*=\s*["\']([^"\']+)["\']', block)
+    return m.group(1) if m else None
+
+def get_class(block):
+    m = re.search(r'\bclass\s*=\s*["\']([^"\']+)["\']', block)
+    return m.group(1) if m else None
+
+def get_opacity(block):
+    m = re.search(r'\bopacity\s*=\s*["\']([^"\']+)["\']', block)
+    if not m:
+        return None
+    nums = re.findall(r'\d+(?:\.\d+)?', m.group(1))
+    return float(nums[0]) if nums else None
+
+# Deduplicate generated opacity rules, keeping the last one per name.
+found = {}
+for m in blocks(text):
+    name = get_name(m.group())
+    if name and name.startswith("opacity-"):
+        found.setdefault(name, []).append(m)
+
+remove = []
+for group in found.values():
+    remove.extend(group[:-1])
+
+for m in sorted(remove, key=lambda x: x.start(), reverse=True):
+    text = text[:m.start()] + text[m.end():]
+
+# Find the existing generated rule for this class.
+rule_name = f"opacity-{cls}"
+all_blocks = blocks(text)
+target = next(
+    (m for m in all_blocks if get_name(m.group()) == rule_name),
+    None
+)
+
+# If no generated rule exists, reuse a matching class rule if possible.
+if target is None:
+    target = next(
+        (m for m in all_blocks if get_class(m.group()) == cls),
+        None
+    )
+
+if target:
+    block = target.group()
+    current = get_opacity(block)
+    if current is None:
+        current = 0.90
+else:
+    block = None
+    current = 0.90
+
+if action == "reset":
+    value = 1.0
+elif action == "up":
+    value = min(1.0, round(current + step, 2))
+else:
+    value = max(0.20, round(current - step, 2))
+
+v = f"{value:.2f}"
+opacity_value = f"{v} override {v} override {v} override"
+
+if block is not None:
+    if re.search(r'\bopacity\s*=', block):
+        block = re.sub(
+            r'(\bopacity\s*=\s*["\'])[^"\']*(["\'])',
+            lambda m: m.group(1) + opacity_value + m.group(2),
+            block,
+            count=1
+        )
+    elif get_name(block) == rule_name:
+        block = re.sub(
+            r'\}\)\s*$',
+            f'    opacity = "{opacity_value}",\n}})',
+            block
+        )
+    else:
+        # Preserve existing rule settings and add opacity.
+        block = re.sub(
+            r'\}\)\s*$',
+            f'    opacity = "{opacity_value}",\n}})',
+            block
+        )
+
+    text = text[:target.start()] + block + text[target.end():]
+else:
+    text += f'''
+
+hl.window_rule({{
+    name = "{rule_name}",
+    match = {{ class = "{cls}" }},
+    opacity = "{opacity_value}",
+}})
+'''
+
+path.write_text(text)
+print(f"{cls}: {v}")
+PY
+
+hyprctl reload

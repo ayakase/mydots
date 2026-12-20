@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# shot [output] — chụp màn hình, lưu vào ~/Pictures/Screenshots
+# Tự chọn output đang bật (hữu ích khi đã gấp nắp / chỉ còn 1 màn).
+set -u
+dir="${SHOT_DIR:-$HOME/Pictures/Screenshots}"
+mkdir -p "$dir"
+out="${1:-}"
+if [[ -z "$out" ]]; then
+  out=$(hyprctl monitors -j | jq -r '[.[] | select(.dpmsStatus == true)][0].name // empty')
+fi
+[[ -z "$out" ]] && out=$(hyprctl monitors -j | jq -r '.[0].name')
+f="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+grim -o "$out" "$f" && echo "$f"

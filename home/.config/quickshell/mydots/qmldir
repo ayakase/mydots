@@ -1,0 +1,10 @@
+singleton Theme 1.0 Theme.qml
+singleton Panels 1.0 Panels.qml
+Island 1.0 Island.qml
+MorphPanel 1.0 MorphPanel.qml
+Bar 1.0 Bar.qml
+Launcher 1.0 Launcher.qml
+PowerMenu 1.0 PowerMenu.qml
+LockScreen 1.0 LockScreen.qml
+Menu 1.0 Menu.qml
+Notifications 1.0 Notifications.qml

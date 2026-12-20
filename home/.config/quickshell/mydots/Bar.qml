@@ -1,0 +1,417 @@
+// Bar.qml — the bar, built from Quickshell islands.
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import "."
+import "panels"
+import "widgets"
+
+PanelWindow {
+    id: root
+
+    required property var modelData
+    screen: modelData
+
+    anchors {
+        top: true
+        left: true
+        right: true
+    }
+    margins.top: 4
+    margins.left: 8
+    margins.right: 8
+    implicitHeight: 38
+    color: "transparent"
+
+    property var stats: ({})
+    property real vol: 0
+    property bool volMuted: false
+    property real micLevel: 0
+    property bool micMuted: false
+
+    SystemClock {
+        id: clock
+        precision: SystemClock.Minutes
+    }
+
+    // ── số liệu hệ thống (cpu/mem/temps/fan/backlight/network) ──────
+    Process {
+        id: statsProc
+        command: ["python3", Qt.resolvedUrl("scripts/qs-stats.py").toString().replace("file://", "")]
+        stdout: SplitParser {
+            onRead: (line) => {
+                try {
+                    root.stats = JSON.parse(line)
+                } catch (e) {
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 2000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (!statsProc.running) statsProc.running = true
+        }
+    }
+
+    Component.onCompleted: statsProc.running = true
+
+    // ── âm lượng loa ────────────────────────────────────────────────
+    Process {
+        id: volProc
+        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = this.text.match(/Volume:\s*([0-9.]+)(\s*\[MUTED\])?/)
+                if (m) {
+                    root.vol = parseFloat(m[1])
+                    root.volMuted = !!m[2]
+                }
+            }
+        }
+    }
+
+    // ── âm lượng micro ──────────────────────────────────────────────
+    Process {
+        id: micProc
+        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SOURCE@"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const m = this.text.match(/Volume:\s*([0-9.]+)(\s*\[MUTED\])?/)
+                if (m) {
+                    root.micLevel = parseFloat(m[1])
+                    root.micMuted = !!m[2]
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (!volProc.running) volProc.running = true
+            if (!micProc.running) micProc.running = true
+        }
+    }
+
+    IpcHandler {
+        target: "panels"
+        function toggle(id: string) { Panels.toggle(id) }
+        function close() { Panels.close() }
+        function state(): string {
+            return Panels.active
+        }
+    }
+
+    IpcHandler {
+        target: "openrouter"
+        function toggle() {
+            orPop.toggle()
+        }
+        function state(): string {
+            return JSON.stringify({
+                pill: orWidget.pillText,
+                islandW: orIsland.width,
+                islandH: orIsland.height,
+                widgetW: orWidget.width,
+                widgetH: orWidget.height,
+                opacity: orIsland.opacity,
+                open: orPop.open,
+                visible: orPop.visible
+            })
+        }
+    }
+
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 8
+
+        // ── trái: pin · cpu · ram · nhiệt · quạt ────────────────────
+        Island {
+            id: sysIsland
+            Layout.fillHeight: true
+            spacing: 10
+            Battery {}
+            Cpu { stats: root.stats }
+            Memory { stats: root.stats }
+            Temps { stats: root.stats }
+            Fan { stats: root.stats }
+            onClicked: sysPop.toggle()
+        }
+
+        // ── trái: power profile ─────────────────────────────────────
+        Island {
+            Layout.fillHeight: true
+            PowerProfiles {}
+        }
+
+        // ── trái: caffeine ──────────────────────────────────────────
+        Island {
+            Layout.fillHeight: true
+            Caffeine { id: caffeine }
+            onClicked: caffeine.toggle()
+        }
+
+        // ── trái: đồng hồ ───────────────────────────────────────────
+        Island {
+            id: clockIsland
+            Layout.fillHeight: true
+            spacing: 10
+            onClicked: clockPop.toggle()
+
+            Text {
+                text: Qt.formatDateTime(clock.date, "hh:mm")
+                color: Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 14
+                font.bold: true
+            }
+            Text {
+                text: Qt.formatDateTime(clock.date, "ddd dd/MM")
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
+        }
+
+        // ── trái: media + cava ──────────────────────────────────────
+        Island {
+            id: mediaIsland
+            Layout.fillHeight: true
+            spacing: 8
+            onClicked: mediaPop.toggle()
+            onWheeled: (delta) => mediaWidget.seek(delta > 0 ? 1 : -1)
+
+            Media { id: mediaWidget }
+            Cava { id: cavaWidget }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        // ── giữa: workspaces ────────────────────────────────────────
+        Island {
+            Layout.fillHeight: true
+            spacing: 4
+
+            Repeater {
+                model: Hyprland.workspaces
+
+                Rectangle {
+                    required property var modelData
+                    width: 26
+                    height: 26
+                    radius: 8
+                    color: modelData.focused ? Theme.accent
+                         : (modelData.active ? Theme.chip : "transparent")
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.id
+                        color: modelData.focused ? Theme.on : Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: modelData.activate()
+                    }
+                }
+            }
+        }
+
+        Item { Layout.fillWidth: true }
+
+        // ── phải: openrouter (bấm để viên thuốc phình thành panel) ─
+        Island {
+            id: orIsland
+            Layout.fillHeight: true
+            // no outline: this pill melts into the panel, so the edge must not
+            // change when the morph block takes over
+            border.color: "transparent"
+            onClicked: orPop.toggle()
+            OpenRouter {
+                id: orWidget
+                Layout.fillHeight: true
+                onActivated: orPop.toggle()
+            }
+        }
+
+        // ── phải: bluetooth ─────────────────────────────────────────
+        Island {
+            Layout.fillHeight: true
+            Bluetooth { id: bt }
+            onClicked: (mouse) => {
+                if (mouse.button === Qt.RightButton) bt.openManager()
+                else bt.refresh()
+            }
+        }
+
+        // ── phải: sáng màn · âm lượng · micro · update · keybind ────
+        Island {
+            Layout.fillHeight: true
+            spacing: 10
+            Backlight { stats: root.stats }
+            Volume {
+                level: root.vol
+                muted: root.volMuted
+            }
+            Mic {
+                level: root.micLevel
+                muted: root.micMuted
+            }
+            Updates {}
+            KeybindHint {}
+        }
+
+        // ── phải: mạng ──────────────────────────────────────────────
+        Island {
+            id: netIsland
+            Layout.fillHeight: true
+            Network { stats: root.stats }
+            onClicked: netPop.toggle()
+        }
+
+        // ── phải: privacy (chỉ hiện khi có app ghi màn hình/micro) ──
+        Island {
+            Layout.fillHeight: true
+            visible: privacy.active
+            Privacy { id: privacy }
+        }
+
+        // ── phải: tray ──────────────────────────────────────────────
+        Island {
+            Layout.fillHeight: true
+            visible: tray.implicitWidth > 0
+            Tray { id: tray }
+        }
+    }
+
+    // ── panels: one morph component, one open panel at a time ───────
+    MorphPanel {
+        id: orPop
+        panelId: "openrouter"
+        targetScreen: root.screen
+        anchorItem: orIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        compactText: orWidget.pillText
+        compactColor: orWidget.available ? Theme.fg : Theme.muted
+        panelWidth: 470
+
+        OpenRouterPanel {
+            widget: orWidget
+        }
+    }
+
+    MorphPanel {
+        id: sysPop
+        panelId: "system"
+        targetScreen: root.screen
+        anchorItem: sysIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 420
+        tabText: false
+        tabSpacing: 10
+
+        tabContent: [
+            Battery {},
+            Cpu { stats: root.stats },
+            Memory { stats: root.stats },
+            Temps { stats: root.stats },
+            Fan { stats: root.stats }
+        ]
+
+        SystemPanel {
+            stats: root.stats
+        }
+    }
+
+    MorphPanel {
+        id: clockPop
+        panelId: "clock"
+        targetScreen: root.screen
+        anchorItem: clockIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 360
+        tabText: false
+        tabSpacing: 10
+
+        tabContent: [
+            Text {
+                text: Qt.formatDateTime(clock.date, "hh:mm")
+                color: Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 14
+                font.bold: true
+            },
+            Text {
+                text: Qt.formatDateTime(clock.date, "ddd dd/MM")
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
+        ]
+
+        ClockPanel {}
+    }
+
+    MorphPanel {
+        id: mediaPop
+        panelId: "media"
+        targetScreen: root.screen
+        anchorItem: mediaIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 340
+        tabText: false
+        tabSpacing: 8
+
+        tabContent: [
+            Media {},
+            Text {
+                text: cavaWidget.bars
+                color: Theme.accent
+                opacity: 0.9
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
+        ]
+
+        onTabWheeled: (delta) => mediaWidget.seek(delta > 0 ? 1 : -1)
+
+        MediaPanel {}
+    }
+
+    MorphPanel {
+        id: netPop
+        panelId: "network"
+        targetScreen: root.screen
+        anchorItem: netIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 420
+        tabText: false
+        tabSpacing: 5
+
+        tabContent: [
+            Network { stats: root.stats }
+        ]
+
+        NetworkPanel {
+            stats: root.stats
+        }
+    }
+}

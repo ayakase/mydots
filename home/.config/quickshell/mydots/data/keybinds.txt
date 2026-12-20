@@ -1,0 +1,42 @@
+SUPER + T                 Terminal (kitty)
+SUPER + E                 File manager (dolphin)
+SUPER + B                 Browser (vivaldi)
+SUPER + C                 Editor (code)
+CTRL + SHIFT + ESC        System monitor (btop)
+SUPER + A                 App launcher (quickshell)
+SUPER + TAB               Window switcher (quickshell)
+SUPER + V                 Clipboard history
+SUPER + /                 This keybind sheet
+SUPER + L                 Lock (quickshell)
+CTRL + ALT + DELETE       Power / logout menu (quickshell)
+SUPER + DELETE            Exit this Hyprland session
+SUPER + Q                 Close window
+ALT + F4                  Close window
+SUPER + ALT + F4          Kill window
+SUPER + W                 Toggle floating
+SUPER + SHIFT + F         Toggle pin
+SUPER + G                 Toggle group
+SHIFT + F11               Cycle fullscreen
+ALT + P                   Toggle pseudotile
+SUPER + J                 Toggle split
+SUPER + arrows            Focus window
+SUPER + SHIFT + arrows    Resize window
+SUPER + CTRL + arrows     Previous/next workspace
+SUPER + CTRL + ALT + arr  Move window to previous/next workspace
+SUPER + 1..0              Workspace 1..10
+SUPER + SHIFT + 1..0      Move window to workspace 1..10
+SUPER + S                 Toggle scratchpad
+SUPER + SHIFT + S         Move window to scratchpad
+SUPER + P                 Region screenshot (satty)
+SUPER + CTRL + P          Freeze + screenshot (satty)
+SUPER + ALT + P           Monitor screenshot
+Print                     All-monitor screenshot
+ALT + LEFT / A            Back (browser/app history)
+ALT + RIGHT / S           Forward (browser/app history)
+SUPER + SHIFT + P         Colour picker
+SUPER + K                 Next keyboard layout
+SUPER + EQUAL/MINUS       Window opacity +/- 
+SUPER + BACKSPACE         Reset window opacity
+F10 / F11 / F12           Mute / volume down / volume up
+XF86 brightness keys      Brightness +/- 5%
+XF86 media keys           playerctl

@@ -1,0 +1,26 @@
+# --- runtime / test artifacts ---
+home/.local/share/mydots/run/
+run/
+screenshots/tmp/
+*.log
+*.pid
+
+# --- Python cache ---
+__pycache__/
+*.py[cod]
+
+# --- editor / OS noise ---
+.DS_Store
+*.bak
+*.swp
+*~
+
+# --- local virtualenvs ---
+.venv/
+venv/
+
+# --- archived legacy notes (machine-specific) ---
+docs/LEGACY-*
+
+# shell state, never commit
+home/.config/zsh/.zsh_history
