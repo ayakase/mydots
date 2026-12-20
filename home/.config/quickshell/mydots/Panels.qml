@@ -5,6 +5,10 @@ import QtQuick
 QtObject {
     property string active: ""
 
+    function open(id) {
+        active = id
+    }
+
     function toggle(id) {
         active = (active === id) ? "" : id
     }

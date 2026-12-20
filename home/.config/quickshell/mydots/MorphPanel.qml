@@ -36,15 +36,18 @@ PanelWindow {
     property bool revealed: false
 
     signal tabWheeled(int delta)
+    signal tabClicked()
 
     property int panelWidth: 470
+    // small stem between the pill and the panel so the panel does not sit
+    // right on top of the neighbouring pills
+    property real dropGap: 10
 
     readonly property real contentHeight: body.implicitHeight
-    property real panelHeight: Math.max(120, pop.contentHeight + (pop.showTab ? 66 : 28))
+    property real panelHeight: Math.max(120, pop.contentHeight + (pop.showTab ? 66 + pop.dropGap : 28))
 
     readonly property real pillWidth: pop.anchorItem ? pop.anchorItem.width : 164
     readonly property real pillHeight: pop.anchorItem ? pop.anchorItem.height : 38
-    readonly property real tabH: pop.showTab ? pop.pillHeight : 0
 
     // pill geometry in screen coordinates. mapToItem is not reactive, so the
     // position is refreshed while the panel is visible.
@@ -58,8 +61,9 @@ PanelWindow {
                                                                  pop.pillCentreX - pop.panelWidth / 2)))
 
     // the block itself may sit further in, so it never leaves the screen
-    readonly property real blockLeft: Math.max(8, Math.min(
-        pop.targetScreen.width - 8 - pop.blockWidth,
+    // the block always stays inside the layer surface: no clipped "chunk"
+    readonly property real blockLeft: Math.max(pop.winX, Math.min(
+        pop.winX + pop.panelWidth - pop.blockWidth,
         pop.pillCentreX - pop.blockWidth / 2))
 
     // 0..1
@@ -67,7 +71,11 @@ PanelWindow {
     property real upward: 0     // height of the grown part
 
     readonly property real blockWidth: pop.pillWidth + (pop.panelWidth - pop.pillWidth) * pop.sideways
-    readonly property real blockHeight: pop.tabH + (pop.panelHeight - pop.tabH) * pop.upward
+    // pill + growing stem + growing body
+    readonly property real tabPart: pop.showTab ? pop.pillHeight + pop.dropGap * pop.upward : 0
+    readonly property real bodyPart: (pop.panelHeight - (pop.showTab ? pop.pillHeight + pop.dropGap : 0)) * pop.upward
+    readonly property real blockHeight: pop.tabPart + pop.bodyPart
+    readonly property real shoulderY: pop.tabPart
     readonly property real blockX: Math.max(0, Math.min(
         pop.panelWidth - pop.blockWidth,
         pop.blockLeft - pop.winX))
@@ -98,10 +106,7 @@ PanelWindow {
     readonly property bool engaged: pop.open || pop.upward > 0 || pop.sideways > 0
 
     mask: Region {
-        x: pop.engaged ? 0 : Math.round(block.x)
-        y: pop.engaged ? 0 : Math.round(block.y)
-        width: pop.engaged ? pop.panelWidth : Math.max(1, Math.ceil(block.width))
-        height: pop.engaged ? pop.implicitHeight : Math.max(1, Math.ceil(block.height))
+        item: block
     }
 
     Connections {
@@ -195,7 +200,7 @@ PanelWindow {
     // block is pixel-identical to the pill, so a slow map never shows a jump.
     Timer {
         id: startTimer
-        interval: 90
+        interval: 16
         onTriggered: {
             pop.open = true
             openAnim.restart()
@@ -224,8 +229,8 @@ PanelWindow {
         readonly property real tabX: pop.tabX
         readonly property real r: 14
         readonly property real rsRight: Math.max(0.1, Math.min(14, block.width - tabX - pop.pillWidth))
-        readonly property real rsLeft: Math.max(0.1, Math.min(14, tabX))
-        readonly property real h: pop.pillHeight
+        readonly property real rsLeft: Math.max(0.05, Math.min(14, tabX))
+        readonly property real h: pop.shoulderY
 
         // plain rounded rectangle, used when the bar pill is the header
         Shape {
@@ -373,9 +378,9 @@ PanelWindow {
             id: body
 
             x: 18
-            y: pop.tabH + 10
+            y: pop.shoulderY + 10
             width: Math.max(0, block.width - 36)
-            height: Math.max(0, block.height - pop.tabH - 28)
+            height: Math.max(0, block.height - pop.shoulderY - 28)
             spacing: 8
             opacity: pop.revealed ? 1 : 0
             visible: opacity > 0.01
@@ -388,7 +393,19 @@ PanelWindow {
             }
         }
 
-        // clicking the pill row folds it back
+        // hover opens, leaving closes; clicking the pill keeps its own action
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered) {
+                    hoverClose.stop()
+                    hoverOpen.restart()
+                } else {
+                    hoverOpen.stop()
+                    hoverClose.restart()
+                }
+            }
+        }
+
         MouseArea {
             visible: pop.showTab
             x: block.tabX
@@ -397,8 +414,23 @@ PanelWindow {
             height: pop.pillHeight
             enabled: pop.showTab
             cursorShape: Qt.PointingHandCursor
-            onClicked: pop.open ? Panels.close() : Panels.toggle(pop.panelId)
+            onClicked: {
+                if (!pop.open) Panels.open(pop.panelId)
+                pop.tabClicked()
+            }
             onWheel: (wheel) => pop.tabWheeled(wheel.angleDelta.y)
+        }
+
+        Timer {
+            id: hoverOpen
+            interval: 80
+            onTriggered: Panels.open(pop.panelId)
+        }
+
+        Timer {
+            id: hoverClose
+            interval: 280
+            onTriggered: Panels.close()
         }
     }
 }

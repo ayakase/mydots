@@ -6,6 +6,7 @@ import ".."
 Item {
     id: h
 
+    property string icon: ""
     property string title: ""
     property string sub: ""
     property string meta: ""
@@ -17,6 +18,13 @@ Item {
         anchors.fill: parent
         spacing: 6
 
+        Text {
+            visible: h.icon !== ""
+            text: h.icon
+            color: Theme.teal
+            font.family: Theme.font
+            font.pixelSize: 14
+        }
         Text {
             text: h.title
             color: Theme.teal

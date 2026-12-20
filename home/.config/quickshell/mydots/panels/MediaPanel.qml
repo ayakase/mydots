@@ -16,6 +16,7 @@ Item {
 
     property var levels: root.zeroLevels()
     property real lastCava: 0
+    property real cavaPeak: 0.2
     property real pos: 0
     property real len: 0
 
@@ -29,12 +30,17 @@ Item {
 
     function applyBars(text) {
         if (!text || text.length < 2) return
-        const out = []
+        const raw = []
+        let peak = 0
         for (let i = 0; i < text.length; i++) {
             const idx = root.scale.indexOf(text.charAt(i))
-            out.push(idx <= 0 ? 0 : idx / 15)
+            const v = idx <= 0 ? 0 : Math.pow(idx / 15, 0.85)
+            raw.push(v)
+            if (v > peak) peak = v
         }
-        root.levels = out
+        // normalise to the loudest channel so quiet passages still move
+        root.cavaPeak = Math.max(0.12, peak, root.cavaPeak * 0.88)
+        root.levels = raw.map(v => Math.min(1, Math.pow(v / root.cavaPeak, 0.8)))
         root.lastCava = Date.now()
     }
 
@@ -112,6 +118,7 @@ Item {
 
         PanelHeader {
             width: parent.width
+            icon: "󰝚"
             title: "Media"
             sub: root.hasTrack ? (root.player.trackArtist || "unknown artist") : "nothing playing"
             meta: root.playing ? "playing" : (root.hasTrack ? "paused" : "")
@@ -125,7 +132,7 @@ Item {
 
         Item {
             width: parent.width
-            height: 186
+            height: 204
 
             Canvas {
                 id: ring
@@ -136,25 +143,59 @@ Item {
                     const cx = width / 2
                     const cy = height / 2
                     const n = root.levels.length
-                    const inner = 62
+                    if (n === 0) return
 
-                    ctx.beginPath()
-                    ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.06)
+                    let avg = 0
+                    for (let i = 0; i < n; i++) avg += root.levels[i] || 0
+                    avg /= n
+
+                    const inner = 54 + avg * 6
+                    const teal = [139, 213, 202]
+                    const accent = [198, 160, 246]
+
+                    // soft glow behind the ring
+                    const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, inner + 48)
+                    glow.addColorStop(0, "rgba(198,160,246,0.18)")
+                    glow.addColorStop(0.55, "rgba(139,213,202,0.07)")
+                    glow.addColorStop(1, "rgba(0,0,0,0)")
+                    ctx.fillStyle = glow
+                    ctx.fillRect(0, 0, width, height)
+
+                    // faint guide rings
+                    ctx.strokeStyle = "rgba(255,255,255,0.06)"
                     ctx.lineWidth = 1
-                    ctx.arc(cx, cy, inner - 9, 0, Math.PI * 2)
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, inner - 10, 0, Math.PI * 2)
+                    ctx.stroke()
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, inner + 48, 0, Math.PI * 2)
                     ctx.stroke()
 
                     for (let i = 0; i < n; i++) {
                         const a = -Math.PI / 2 + i * 2 * Math.PI / n
                         const v = Math.max(0, Math.min(1, root.levels[i] || 0))
-                        const len = 5 + v * 38
+                        const len = 4 + v * 44
+                        const cr = Math.round(teal[0] + (accent[0] - teal[0]) * v)
+                        const cg = Math.round(teal[1] + (accent[1] - teal[1]) * v)
+                        const cb = Math.round(teal[2] + (accent[2] - teal[2]) * v)
+
                         ctx.beginPath()
-                        ctx.strokeStyle = v > 0.72 ? Theme.accent : Theme.teal
+                        ctx.strokeStyle = `rgba(${cr},${cg},${cb},${0.5 + v * 0.5})`
                         ctx.lineWidth = 3
                         ctx.lineCap = "round"
                         ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
                         ctx.lineTo(cx + Math.cos(a) * (inner + len), cy + Math.sin(a) * (inner + len))
                         ctx.stroke()
+
+                        // mirrored stub inside the ring
+                        if (v > 0.06) {
+                            ctx.beginPath()
+                            ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.22)`
+                            ctx.lineWidth = 2
+                            ctx.moveTo(cx + Math.cos(a) * (inner - 6), cy + Math.sin(a) * (inner - 6))
+                            ctx.lineTo(cx + Math.cos(a) * (inner - 6 - v * 10), cy + Math.sin(a) * (inner - 6 - v * 10))
+                            ctx.stroke()
+                        }
                     }
                 }
 
@@ -166,17 +207,17 @@ Item {
 
             Rectangle {
                 anchors.centerIn: parent
-                width: 76
-                height: 76
-                radius: 38
-                color: Theme.chip
+                width: 84
+                height: 84
+                radius: 42
+                color: Qt.rgba(1, 1, 1, 0.05)
 
                 Text {
                     anchors.centerIn: parent
                     text: root.playing ? "󰏤" : "󰐊"
                     color: root.hasTrack ? Theme.accent : Theme.muted
                     font.family: Theme.font
-                    font.pixelSize: 26
+                    font.pixelSize: 28
                 }
 
                 MouseArea {

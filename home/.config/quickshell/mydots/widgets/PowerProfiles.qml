@@ -20,6 +20,13 @@ Item {
         refresh.start()
     }
 
+    function cycle() {
+        if (w.modes.length === 0) return
+        let idx = w.modes.findIndex(m => m.profile === w.current)
+        if (idx < 0) idx = 0
+        w.setProfile(w.modes[(idx + 1) % w.modes.length].key)
+    }
+
     function refresh() {
         if (!getProc.running) getProc.running = true
     }

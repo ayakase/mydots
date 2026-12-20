@@ -40,7 +40,10 @@ Item {
         spacing: 4
 
         Text {
-            text: w.hasTrack ? (w.playing ? "󰏤" : "") : "󰝛"
+            // fixed slot: play and pause never shift the title
+            Layout.preferredWidth: 12
+            horizontalAlignment: Text.AlignHCenter
+            text: w.hasTrack ? (w.playing ? "󰏤" : "󰐊") : "󰝛"
             color: w.hasTrack ? Theme.accent : Theme.muted
             font.family: Theme.font
             font.pixelSize: 12

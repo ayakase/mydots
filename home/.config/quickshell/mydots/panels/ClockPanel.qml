@@ -23,6 +23,10 @@ Item {
     readonly property int daysInMonth: new Date(root.year, root.month + 1, 0).getDate()
     readonly property var weekdayNames: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
 
+    readonly property real dayProgress: (
+        root.date.getHours() * 3600 + root.date.getMinutes() * 60 + root.date.getSeconds()
+    ) / 86400
+
     function dayAt(index) {
         const d = index - root.firstDow + 1
         return (d >= 1 && d <= root.daysInMonth) ? d : 0
@@ -38,6 +42,7 @@ Item {
 
         PanelHeader {
             width: parent.width
+            icon: "󰥔"
             title: "Clock"
             sub: Qt.formatDateTime(root.date, "dddd")
             meta: Qt.formatDateTime(root.date, "dd MMM yyyy")
@@ -77,6 +82,38 @@ Item {
                     font.family: Theme.font
                     font.pixelSize: 10
                 }
+            }
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 4
+            radius: 2
+            color: Theme.chip
+
+            Rectangle {
+                width: parent.width * Math.max(0, Math.min(1, root.dayProgress))
+                height: parent.height
+                radius: 2
+                color: Theme.accent
+            }
+        }
+
+        RowLayout {
+            width: parent.width
+
+            Text {
+                text: "day"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 10
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: Math.round(root.dayProgress * 100) + "%"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 10
             }
         }
 

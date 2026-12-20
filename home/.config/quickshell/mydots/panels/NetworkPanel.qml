@@ -66,6 +66,7 @@ Item {
 
         PanelHeader {
             width: parent.width
+            icon: "󰖩"
             title: "Network"
             sub: root.wifi ? root.ssid : (root.stats.iface || "offline")
             meta: root.signal >= 0 ? root.signal + "% signal" : ""

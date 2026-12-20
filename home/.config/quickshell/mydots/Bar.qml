@@ -150,15 +150,16 @@ PanelWindow {
 
         // ── trái: power profile ─────────────────────────────────────
         Island {
+            id: powerIsland
             Layout.fillHeight: true
-            PowerProfiles {}
+            PowerProfiles { id: powerWidget }
         }
 
         // ── trái: caffeine ──────────────────────────────────────────
         Island {
+            id: caffeineIsland
             Layout.fillHeight: true
-            Caffeine { id: caffeine }
-            onClicked: caffeine.toggle()
+            Caffeine { id: caffeineWidget }
         }
 
         // ── trái: đồng hồ ───────────────────────────────────────────
@@ -199,35 +200,9 @@ PanelWindow {
 
         // ── giữa: workspaces ────────────────────────────────────────
         Island {
+            id: wsIsland
             Layout.fillHeight: true
-            spacing: 4
-
-            Repeater {
-                model: Hyprland.workspaces
-
-                Rectangle {
-                    required property var modelData
-                    width: 26
-                    height: 26
-                    radius: 8
-                    color: modelData.focused ? Theme.accent
-                         : (modelData.active ? Theme.chip : "transparent")
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.id
-                        color: modelData.focused ? Theme.on : Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 12
-                        font.bold: true
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        onClicked: modelData.activate()
-                    }
-                }
-            }
+            WorkspacePills {}
         }
 
         Item { Layout.fillWidth: true }
@@ -249,12 +224,9 @@ PanelWindow {
 
         // ── phải: bluetooth ─────────────────────────────────────────
         Island {
+            id: btIsland
             Layout.fillHeight: true
-            Bluetooth { id: bt }
-            onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton) bt.openManager()
-                else bt.refresh()
-            }
+            Bluetooth { id: btWidget }
         }
 
         // ── phải: sáng màn · âm lượng · micro · update · keybind ────
@@ -391,6 +363,7 @@ PanelWindow {
         ]
 
         onTabWheeled: (delta) => mediaWidget.seek(delta > 0 ? 1 : -1)
+        onTabClicked: mediaWidget.toggle()
 
         MediaPanel {}
     }
@@ -414,4 +387,120 @@ PanelWindow {
             stats: root.stats
         }
     }
+
+    MorphPanel {
+        id: powerPop
+        panelId: "power"
+        targetScreen: root.screen
+        anchorItem: powerIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 330
+        tabText: false
+        tabSpacing: 6
+
+        tabContent: [
+            Text {
+                text: "󰾅"
+                color: powerWidget.current === "power-saver" ? Theme.accent : Theme.muted
+                opacity: powerWidget.current === "power-saver" ? 1 : 0.55
+                font.family: Theme.font
+                font.pixelSize: 12
+            },
+            Text {
+                text: "󰾆"
+                color: powerWidget.current === "balanced" ? Theme.accent : Theme.muted
+                opacity: powerWidget.current === "balanced" ? 1 : 0.55
+                font.family: Theme.font
+                font.pixelSize: 12
+            },
+            Text {
+                text: "󰓅"
+                color: powerWidget.current === "performance" ? Theme.accent : Theme.muted
+                opacity: powerWidget.current === "performance" ? 1 : 0.55
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
+        ]
+
+        onTabClicked: powerWidget.cycle()
+
+        PowerPanel {
+            widget: powerWidget
+        }
+    }
+
+    MorphPanel {
+        id: caffPop
+        panelId: "caffeine"
+        targetScreen: root.screen
+        anchorItem: caffeineIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 300
+        tabText: false
+        tabSpacing: 8
+
+        tabContent: [
+            Text {
+                text: caffeineWidget.label
+                color: caffeineWidget.enabled ? "#98c379" : Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
+        ]
+
+        onTabClicked: caffeineWidget.toggle()
+
+        CaffeinePanel {
+            widget: caffeineWidget
+        }
+    }
+
+    MorphPanel {
+        id: wsPop
+        panelId: "workspaces"
+        targetScreen: root.screen
+        anchorItem: wsIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 470
+        tabText: false
+        tabSpacing: 0
+
+        tabContent: [
+            WorkspacePills {}
+        ]
+
+        WorkspacePanel {}
+    }
+
+    MorphPanel {
+        id: btPop
+        panelId: "bluetooth"
+        targetScreen: root.screen
+        anchorItem: btIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 300
+        tabText: false
+        tabSpacing: 6
+
+        tabContent: [
+            Text {
+                text: btWidget.label
+                color: btWidget.state.startsWith("disabled")
+                    || btWidget.state.startsWith("disconnected") ? Theme.muted : Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
+        ]
+
+        onTabClicked: btWidget.openManager()
+
+        BluetoothPanel {
+            widget: btWidget
+        }
+    }
+
 }

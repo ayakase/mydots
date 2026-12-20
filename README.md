@@ -109,10 +109,13 @@ home/.local/share/mydots/          session scripts + wallpaper
   `qs -c mydots ipc call lock deactivate`, or kill Quickshell.
 - The bar and menus are driven over IPC, e.g.
   `qs -c mydots ipc call launcher apps`.
-- Clicking the system / clock / media / network / OpenRouter pills morphs them
-  into detail panels; `qs -c mydots ipc call panels toggle system` (and `clock`,
-  `media`, `network`, `openrouter`) opens one directly, `panels close` folds it.
-  Only one panel is open at a time.
+- Hovering a pill morphs it into its detail panel; moving away folds it.
+  Panels: system, clock, media, network, openrouter, power, caffeine,
+  workspaces, bluetooth. Clicking a pill keeps its own action (power cycles
+  the profile, caffeine toggles, media play/pause, bluetooth opens blueman).
+- `qs -c mydots ipc call panels toggle system` (or `clock`, `media`, `network`,
+  `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`) opens one
+  directly; `panels close` folds it. Only one panel is open at a time.
 
 ## License
 

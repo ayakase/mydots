@@ -216,8 +216,20 @@ def main():
         cpu_temp, dgpu_temp, igpu_temp = temps()
         fan_cpu, fan_gpu = fans()
 
+        try:
+            with open("/proc/uptime") as f:
+                uptime = int(float(f.read().split()[0]))
+        except Exception:
+            uptime = 0
+        try:
+            load = [round(v, 2) for v in os.getloadavg()]
+        except Exception:
+            load = [0, 0, 0]
+
         payload = {
             "cpu": cpu,
+            "uptime": uptime,
+            "load": load,
             "mem_used": round(used / 1024**3, 1),
             "mem_total": round(mem_total / 1024**3, 1),
             "mem_pct": round(100 * used / mem_total) if mem_total else 0,

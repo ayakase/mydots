@@ -32,6 +32,16 @@ Item {
     readonly property int memPct: stats.mem_pct !== undefined ? stats.mem_pct : 0
     readonly property int cpuPct: stats.cpu !== undefined ? stats.cpu : 0
     readonly property int fanRpm: Math.max(root.fans[0] || 0, root.fans[1] || 0)
+    readonly property string uptime: {
+        const s = root.stats.uptime || 0
+        const d = Math.floor(s / 86400)
+        const h = Math.floor((s % 86400) / 3600)
+        const m = Math.floor((s % 3600) / 60)
+        if (d > 0) return d + "d " + h + "h"
+        if (h > 0) return h + "h " + m + "m"
+        return m + "m"
+    }
+    readonly property var load: root.stats.load !== undefined ? root.stats.load : [0, 0, 0]
 
     function tempColour(v) {
         if (v === null || v === undefined) return Theme.muted
@@ -71,6 +81,7 @@ Item {
 
         PanelHeader {
             width: parent.width
+            icon: "󰍛"
             title: "System"
             sub: "live sensors"
             meta: Math.round(root.cpuPct) + "% cpu"
@@ -284,6 +295,31 @@ Item {
                 text: "iGPU " + (root.temps[2] === null || root.temps[2] === undefined
                     ? "--" : root.temps[2] + "°C")
                 color: root.tempColour(root.temps[2])
+                font.family: Theme.font
+                font.pixelSize: 11
+            }
+        }
+
+        RowLayout {
+            width: parent.width
+            spacing: 8
+
+            Text {
+                text: "Uptime"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 11
+            }
+            Text {
+                text: root.uptime
+                color: Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 11
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: "load " + root.load[0] + "  " + root.load[1] + "  " + root.load[2]
+                color: root.load[0] > 4 ? Theme.red : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: 11
             }
