@@ -56,6 +56,19 @@ Scope {
         root.query = ""
     }
 
+    Timer {
+        interval: 300
+        repeat: true
+        running: root.open && root.mode === "apps" && root.entries.length === 0
+        onTriggered: root.refresh()
+    }
+
+    function moveSel(delta) {
+        if (root.entries.length === 0) return
+        root.selected = Math.max(0, Math.min(root.entries.length - 1, root.selected + delta))
+        list.positionViewAtIndex(root.selected, ListView.Contain)
+    }
+
     function activate(i) {
         const e = root.entries[i]
         if (!e) return
@@ -73,6 +86,10 @@ Scope {
         function windows() { root.openWith("windows") }
         function toggle() { root.open ? root.dismiss() : root.openWith("apps") }
         function dismiss() { root.dismiss() }
+        function state(): string {
+            return JSON.stringify({ open: root.open, mode: root.mode, selected: root.selected,
+                                    count: root.entries.length })
+        }
     }
 
     PanelWindow {
@@ -92,24 +109,20 @@ Scope {
         WlrLayershell.namespace: "quickshell-launcher"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        Rectangle {
+        // no visible backdrop; an invisible catcher still closes on outside click
+        MouseArea {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.45)
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.dismiss()
-            }
+            onClicked: root.dismiss()
         }
 
         Rectangle {
             id: panel
 
-            width: 620
-            height: Math.min(440, 92 + list.contentHeight)
+            width: 640
+            height: Math.min(480, 128 + Math.max(0, list.contentHeight))
             anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.18
-            radius: 18
+            y: parent.height * 0.16
+            radius: 20
             color: Theme.bg
             border.width: 1
             border.color: Theme.line
@@ -118,10 +131,31 @@ Scope {
                 anchors.fill: parent
             }
 
+            Shortcut {
+                sequence: "Up"
+                onActivated: root.moveSel(-1)
+            }
+            Shortcut {
+                sequence: "Down"
+                onActivated: root.moveSel(1)
+            }
+            Shortcut {
+                sequence: "Escape"
+                onActivated: root.dismiss()
+            }
+            Shortcut {
+                sequence: "Return"
+                onActivated: root.activate(root.selected)
+            }
+            Shortcut {
+                sequence: "Enter"
+                onActivated: root.activate(root.selected)
+            }
+
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 16
-                spacing: 12
+                anchors.margins: 18
+                spacing: 10
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -131,17 +165,17 @@ Scope {
                         text: root.mode === "windows" ? "󰖯" : "󰍉"
                         color: Theme.accent
                         font.family: Theme.font
-                        font.pixelSize: 16
+                        font.pixelSize: 17
                     }
 
                     TextInput {
                         id: input
 
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 30
+                        Layout.preferredHeight: 32
                         color: Theme.fg
                         font.family: Theme.font
-                        font.pixelSize: 15
+                        font.pixelSize: 16
                         selectionColor: Theme.accentSoft
                         selectedTextColor: Theme.on
                         clip: true
@@ -149,8 +183,8 @@ Scope {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: input.text.length === 0
-                            text: root.mode === "windows" ? "Tìm cửa sổ…" : "Tìm ứng dụng…"
-                            color: Theme.muted
+                            text: root.mode === "windows" ? "Find a window…" : "Find an app…"
+                            color: Theme.dim
                             font: input.font
                         }
 
@@ -158,31 +192,22 @@ Scope {
                             root.query = text
                             root.refresh()
                         }
-
-                        Keys.onPressed: (event) => {
-                            if (event.key === Qt.Key_Escape) {
-                                root.dismiss()
-                                event.accepted = true
-                            } else if (event.key === Qt.Key_Down) {
-                                root.selected = Math.min(root.selected + 1, Math.max(0, root.entries.length - 1))
-                                list.positionViewAtIndex(root.selected, ListView.Contain)
-                                event.accepted = true
-                            } else if (event.key === Qt.Key_Up) {
-                                root.selected = Math.max(root.selected - 1, 0)
-                                list.positionViewAtIndex(root.selected, ListView.Contain)
-                                event.accepted = true
-                            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                root.activate(root.selected)
-                                event.accepted = true
-                            }
-                        }
                     }
 
-                    Text {
-                        text: root.entries.length + (root.mode === "windows" ? " win" : " app")
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 11
+                    Rectangle {
+                        radius: 8
+                        height: 24
+                        width: countText.implicitWidth + 16
+                        color: Theme.chip
+
+                        Text {
+                            id: countText
+                            anchors.centerIn: parent
+                            text: root.entries.length + (root.mode === "windows" ? " wins" : " apps")
+                            color: Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                        }
                     }
                 }
 
@@ -198,7 +223,7 @@ Scope {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    spacing: 2
+                    spacing: 3
                     model: root.entries
                     currentIndex: root.selected
                     boundsBehavior: Flickable.StopAtBounds
@@ -212,52 +237,117 @@ Scope {
                         readonly property bool current: row.index === root.selected
 
                         width: list.width
-                        height: 38
+                        height: 44
                         radius: 10
-                        color: row.current ? Theme.chip : "transparent"
+                        color: row.current ? Qt.rgba(198 / 255, 160 / 255, 246 / 255, 0.12)
+                             : (rowHover.hovered ? Theme.chip : "transparent")
+
+                        HoverHandler {
+                            id: rowHover
+                            onHoveredChanged: {
+                                if (hovered) root.selected = row.index
+                            }
+                        }
+
+                        Rectangle {
+                            x: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 3
+                            height: 22
+                            radius: 2
+                            color: Theme.accent
+                            opacity: row.current ? 1 : 0
+
+                            Behavior on opacity {
+                                NumberAnimation { duration: 120 }
+                            }
+                        }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
                             spacing: 10
 
-                            Image {
-                                Layout.preferredWidth: 20
-                                Layout.preferredHeight: 20
-                                fillMode: Image.PreserveAspectFit
-                                source: {
-                                    if (root.mode === "windows") return ""
-                                    return row.modelData.icon ? Quickshell.iconPath(row.modelData.icon) : ""
+                            Item {
+                                Layout.preferredWidth: 22
+                                Layout.preferredHeight: 22
+
+                                Image {
+                                    anchors.fill: parent
+                                    fillMode: Image.PreserveAspectFit
+                                    source: root.mode === "windows"
+                                        ? "" : (row.modelData.icon
+                                            ? Quickshell.iconPath(row.modelData.icon) : "")
+                                    asynchronous: true
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: root.mode === "windows"
+                                    text: "󰖯"
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 14
                                 }
                             }
 
-                            Text {
+                            Column {
                                 Layout.fillWidth: true
-                                text: root.mode === "windows" ? row.modelData.title : row.modelData.name
-                                color: Theme.fg
-                                font.family: Theme.font
-                                font.pixelSize: 13
-                                elide: Text.ElideRight
-                            }
+                                spacing: 1
 
-                            Text {
-                                text: root.mode === "windows" ? "" : (row.modelData.comment || "")
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 11
-                                elide: Text.ElideRight
-                                Layout.maximumWidth: 200
+                                Text {
+                                    width: parent.width
+                                    text: root.mode === "windows" ? row.modelData.title : row.modelData.name
+                                    color: row.current ? Theme.fg : Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: 13
+                                    font.bold: row.current
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    text: root.mode === "windows" ? ""
+                                        : (row.modelData.genericName || row.modelData.comment || "")
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                    elide: Text.ElideRight
+                                    visible: text !== ""
+                                }
                             }
                         }
 
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            hoverEnabled: true
-                            onEntered: root.selected = row.index
                             onClicked: root.activate(row.index)
                         }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Theme.line
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+
+                    Text {
+                        text: "↑ ↓  select    ↵  open    esc  close"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: root.mode === "windows" ? "window switcher" : "application finder"
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 10
                     }
                 }
             }

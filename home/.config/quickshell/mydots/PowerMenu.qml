@@ -11,6 +11,15 @@ Scope {
     id: root
 
     property bool open: false
+    property int selected: 0
+
+    readonly property var items: [
+        { glyph: "󰌾", label: "Lock",      hint: "1", action: "lock",     colour: "#8bd5ca" },
+        { glyph: "󰍃", label: "Log out",   hint: "2", action: "logout",   colour: "#c6a0f6" },
+        { glyph: "󰒲", label: "Suspend",   hint: "3", action: "suspend",  colour: "#eed49f" },
+        { glyph: "󰜉", label: "Reboot",    hint: "4", action: "reboot",   colour: "#ff9966" },
+        { glyph: "󰐥", label: "Shut down", hint: "5", action: "poweroff", colour: "#ed8796" }
+    ]
 
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
@@ -19,21 +28,33 @@ Scope {
     }
 
     function show() {
+        root.selected = 0
         root.open = true
+        keyRoot.forceActiveFocus()
     }
+
     function dismiss() {
         root.open = false
     }
 
-    function run(cmd) {
-        root.dismiss()
-        action.command = cmd
-        action.running = true
+    function move(delta) {
+        const n = root.items.length
+        root.selected = (root.selected + delta + n) % n
     }
 
-    function lockSession() {
+    function fire(i) {
+        const item = root.items[i]
+        if (!item) return
         root.dismiss()
-        lockProc.running = true
+        if (item.action === "lock") {
+            lockProc.running = true
+            return
+        }
+        if (item.action === "logout") action.command = ["hyprctl", "dispatch", "exit"]
+        else if (item.action === "suspend") action.command = ["systemctl", "suspend"]
+        else if (item.action === "reboot") action.command = ["systemctl", "reboot"]
+        else if (item.action === "poweroff") action.command = ["systemctl", "poweroff"]
+        action.running = true
     }
 
     IpcHandler {
@@ -41,6 +62,9 @@ Scope {
         function toggle() { root.open ? root.dismiss() : root.show() }
         function menu() { root.show() }
         function dismiss() { root.dismiss() }
+        function state(): string {
+            return JSON.stringify({ open: root.open, selected: root.selected })
+        }
     }
 
     Process {
@@ -70,108 +94,185 @@ Scope {
         WlrLayershell.namespace: "quickshell-power"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        Rectangle {
+        // no visible backdrop; an invisible catcher still closes on outside click
+        MouseArea {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.45)
+            onClicked: root.dismiss()
+        }
 
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.dismiss()
+        Item {
+            id: keyRoot
+            anchors.fill: parent
+            focus: true
+
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Left || event.key === Qt.Key_Up) {
+                    root.move(-1)
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Down) {
+                    root.move(1)
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    root.fire(root.selected)
+                    event.accepted = true
+                } else if (event.key === Qt.Key_Escape) {
+                    root.dismiss()
+                    event.accepted = true
+                } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_5) {
+                    root.selected = event.key - Qt.Key_1
+                    root.fire(root.selected)
+                    event.accepted = true
+                }
             }
         }
 
         Rectangle {
             id: panel
 
-            width: 420
-            height: content.implicitHeight + 32
+            width: 588
+            height: body.implicitHeight + 28
             anchors.centerIn: parent
-            radius: 18
+            radius: 20
             color: Theme.bg
             border.width: 1
             border.color: Theme.line
 
             MouseArea {
                 anchors.fill: parent
+                // swallows clicks inside the panel
             }
 
             ColumnLayout {
-                id: content
+                id: body
 
                 anchors.fill: parent
-                anchors.margins: 16
-                spacing: 8
+                anchors.margins: 14
+                spacing: 10
 
-                Text {
-                    text: "Phiên làm việc"
-                    color: Theme.muted
-                    font.family: Theme.font
-                    font.pixelSize: 12
-                    Layout.leftMargin: 4
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        text: "󰐥"
+                        color: Theme.accent
+                        font.family: Theme.font
+                        font.pixelSize: 14
+                    }
+                    Text {
+                        text: "Session"
+                        color: Theme.teal
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                        font.bold: true
+                    }
+                    Text {
+                        text: "·"
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: "choose what to do"
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                    }
+                    Text {
+                        text: "← →  ·  ↵  ·  esc"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
                 }
 
-                Repeater {
-                    model: [
-                        { glyph: "󰌾", label: "Khoá màn hình", hint: "Super + L", action: "lock" },
-                        { glyph: "󰍃", label: "Đăng xuất", hint: "logout", action: "logout" },
-                        { glyph: "󰒲", label: "Ngủ", hint: "suspend", action: "suspend" },
-                        { glyph: "󰜉", label: "Khởi động lại", hint: "reboot", action: "reboot" },
-                        { glyph: "󰐥", label: "Tắt máy", hint: "poweroff", action: "poweroff" }
-                    ]
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Theme.line
+                }
 
-                    delegate: Rectangle {
-                        id: item
+                RowLayout {
+                    id: tiles
 
-                        required property var modelData
+                    Layout.fillWidth: true
+                    spacing: 8
 
-                        Layout.fillWidth: true
-                        implicitHeight: 42
-                        radius: 12
-                        color: hover.hovered ? Theme.chip : "transparent"
+                    Repeater {
+                        model: root.items
 
-                        HoverHandler {
-                            id: hover
-                        }
+                        delegate: Rectangle {
+                            id: tile
 
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 12
+                            required property var modelData
+                            required property int index
 
-                            Text {
-                                text: item.modelData.glyph
-                                color: item.modelData.action === "poweroff" ? Theme.red : Theme.accent
-                                font.family: Theme.font
-                                font.pixelSize: 16
+                            readonly property bool sel: tile.index === root.selected
+                            readonly property color tint: tile.modelData.colour
+
+                            Layout.fillWidth: true
+                            height: 112
+                            radius: 14
+                            color: tile.sel ? Qt.rgba(tile.tint.r, tile.tint.g, tile.tint.b, 0.18)
+                                 : (tileHover.hovered ? Theme.chip : "transparent")
+                            border.width: tile.sel ? 1 : 0
+                            border.color: tile.modelData.colour
+
+                            Behavior on color {
+                                ColorAnimation { duration: 120 }
                             }
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: item.modelData.label
-                                color: Theme.fg
-                                font.family: Theme.font
-                                font.pixelSize: 14
+                            scale: tile.sel ? 1.02 : 1
+
+                            Behavior on scale {
+                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
                             }
 
-                            Text {
-                                text: item.modelData.hint
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 11
+                            HoverHandler {
+                                id: tileHover
+                                onHoveredChanged: {
+                                    if (hovered) root.selected = tile.index
+                                }
                             }
-                        }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                const a = item.modelData.action
-                                if (a === "lock") root.lockSession()
-                                else if (a === "logout") root.run(["hyprctl", "dispatch", "exit"])
-                                else if (a === "suspend") root.run(["systemctl", "suspend"])
-                                else if (a === "reboot") root.run(["systemctl", "reboot"])
-                                else if (a === "poweroff") root.run(["systemctl", "poweroff"])
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: tile.modelData.glyph
+                                    color: tile.tint
+                                    font.family: Theme.font
+                                    font.pixelSize: 30
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: tile.modelData.label
+                                    color: Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                    font.bold: tile.sel
+                                }
+
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: tile.modelData.hint
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 9
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.selected = tile.index
+                                    root.fire(tile.index)
+                                }
                             }
                         }
                     }
