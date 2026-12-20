@@ -18,7 +18,7 @@ Item {
         if (!listProc.running) listProc.running = true
     }
 
-    function focus(id) {
+    function focusWorkspace(id) {
         root.pendingFocus = String(id)
         focusProc.command = ["hyprctl", "dispatch",
             "hl.dsp.focus({ workspace = " + id + " })"]
@@ -164,7 +164,7 @@ Item {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.focus(wsRow.modelData.id)
+                                    onClicked: root.focusWorkspace(wsRow.modelData.id)
                                 }
                             }
                         }
@@ -191,7 +191,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.focus(modelData.id)
+                    onClicked: root.focusWorkspace(modelData.id)
                 }
             }
         }

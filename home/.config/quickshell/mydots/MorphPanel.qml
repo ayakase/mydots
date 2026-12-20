@@ -100,11 +100,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-morph"
 
-    // only the visible block takes clicks, transparent areas pass through
-    // The mask only shapes input, but keeping it on the full window while the
-    // block animates avoids clipping its antialiased edges every frame.
-    readonly property bool engaged: pop.open || pop.upward > 0 || pop.sideways > 0
-
+    // only the visible block takes pointer input; the rest passes through
     mask: Region {
         item: block
     }
