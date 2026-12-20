@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import ".."
 import "."
 
-// PowerPanel.qml — the three power profiles, click to switch.
+// PowerPanel.qml — three side-by-side profile cards.
 Item {
     id: root
 
@@ -14,10 +14,10 @@ Item {
         "balanced": "Balanced",
         "performance": "Performance"
     })
-    readonly property var notes: ({
-        "saver": "low clocks, quiet fans",
-        "balanced": "adaptive, everyday",
-        "performance": "full clocks, loud fans"
+    readonly property var tints: ({
+        "saver": "#a6da95",
+        "balanced": "#8bd5ca",
+        "performance": "#ed8796"
     })
 
     function isActive(mode) {
@@ -36,7 +36,7 @@ Item {
             width: parent.width
             icon: "󰾆"
             title: "Power profile"
-            sub: "platform mode"
+            sub: "click a mode"
             meta: root.widget ? root.widget.current : ""
         }
 
@@ -46,71 +46,71 @@ Item {
             color: Theme.line
         }
 
-        Repeater {
-            model: root.widget ? root.widget.modes : []
+        RowLayout {
+            width: parent.width
+            spacing: 8
 
-            Rectangle {
-                required property var modelData
+            Repeater {
+                model: root.widget ? root.widget.modes : []
 
-                readonly property bool active: root.isActive(modelData)
+                Rectangle {
+                    required property var modelData
 
-                width: body.width
-                height: 44
-                radius: 10
-                color: active ? Qt.rgba(198 / 255, 160 / 255, 246 / 255, 0.12)
-                     : (modeHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent")
-                border.width: active ? 1 : 0
-                border.color: Theme.accentSoft
+                    readonly property bool active: root.isActive(modelData)
+                    readonly property color tint: root.tints[modelData.key] || Theme.accent
 
-                HoverHandler {
-                    id: modeHover
-                }
+                    Layout.fillWidth: true
+                    height: 112
+                    radius: 12
+                    color: active ? Qt.rgba(tint.r, tint.g, tint.b, 0.16)
+                         : (cardHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Theme.chip)
+                    border.width: active ? 1 : 0
+                    border.color: Qt.rgba(tint.r, tint.g, tint.b, 0.65)
 
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 10
+                    Behavior on color {
+                        ColorAnimation { duration: 140 }
+                    }
 
-                    Text {
-                        text: modelData.icon
-                        color: active ? Theme.accent : Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 16
+                    HoverHandler {
+                        id: cardHover
                     }
 
                     Column {
-                        Layout.fillWidth: true
-                        spacing: 1
+                        anchors.centerIn: parent
+                        spacing: 8
 
                         Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: modelData.icon
+                            color: modelData.key === root.widget.current ? tint : Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 30
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
                             text: root.labels[modelData.key] || modelData.key
                             color: active ? Theme.fg : Theme.muted
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 10
                             font.bold: active
                         }
+
                         Text {
-                            text: root.notes[modelData.key] || ""
-                            color: Theme.dim
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            visible: active
+                            text: "active"
+                            color: tint
                             font.family: Theme.font
-                            font.pixelSize: 10
+                            font.pixelSize: 9
                         }
                     }
 
-                    Text {
-                        visible: active
-                        text: "󰄬"
-                        color: Theme.accent
-                        font.family: Theme.font
-                        font.pixelSize: 14
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.widget.setProfile(modelData.key)
                     }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.widget.setProfile(modelData.key)
                 }
             }
         }

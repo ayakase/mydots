@@ -426,7 +426,11 @@ PanelWindow {
         Timer {
             id: hoverClose
             interval: 280
-            onTriggered: Panels.close()
+            // only close what this block opened; a stale timer from the pill we
+            // just left must not close the panel we just hovered
+            onTriggered: {
+                if (Panels.active === pop.panelId) Panels.close()
+            }
         }
     }
 }

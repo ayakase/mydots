@@ -111,10 +111,12 @@ home/.local/share/mydots/          session scripts + wallpaper
   `qs -c mydots ipc call launcher apps`.
 - Hovering a pill morphs it into its detail panel; moving away folds it.
   Panels: system, clock, media, network, openrouter, power, caffeine,
-  workspaces, bluetooth. Clicking a pill keeps its own action (power cycles
+  workspaces, bluetooth, quick settings (volume / mic / brightness / updates),
+  tray. Clicking a pill keeps its own action (power cycles
   the profile, caffeine toggles, media play/pause, bluetooth opens blueman).
 - `qs -c mydots ipc call panels toggle system` (or `clock`, `media`, `network`,
-  `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`) opens one
+  `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`,
+  `tray`) opens one
   directly; `panels close` folds it. Only one panel is open at a time.
 
 ## License

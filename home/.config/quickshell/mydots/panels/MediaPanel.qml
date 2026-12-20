@@ -207,23 +207,68 @@ Item {
 
             Rectangle {
                 anchors.centerIn: parent
-                width: 84
-                height: 84
-                radius: 42
+                width: 96
+                height: 96
+                radius: 48
                 color: Qt.rgba(1, 1, 1, 0.05)
 
-                Text {
+                Row {
                     anchors.centerIn: parent
-                    text: root.playing ? "󰏤" : "󰐊"
-                    color: root.hasTrack ? Theme.accent : Theme.muted
-                    font.family: Theme.font
-                    font.pixelSize: 28
-                }
+                    spacing: 8
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.toggle()
+                    Text {
+                        width: 18
+                        height: 28
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: "󰒮"
+                        color: root.player && root.player.canGoPrevious ? Theme.fg : Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 16
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -8
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.previous()
+                        }
+                    }
+
+                    Text {
+                        width: 26
+                        height: 28
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: root.playing ? "󰏤" : "󰐊"
+                        color: root.hasTrack ? Theme.accent : Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 24
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -6
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.toggle()
+                        }
+                    }
+
+                    Text {
+                        width: 18
+                        height: 28
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        text: "󰒭"
+                        color: root.player && root.player.canGoNext ? Theme.fg : Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 16
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -8
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.next()
+                        }
+                    }
                 }
             }
         }
@@ -272,56 +317,5 @@ Item {
             }
         }
 
-        // controls -----------------------------------------------------
-        RowLayout {
-            width: parent.width
-            spacing: 24
-
-            Item { Layout.fillWidth: true }
-
-            Text {
-                text: "󰒮"
-                color: root.player && root.player.canGoPrevious ? Theme.fg : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 20
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.previous()
-                }
-            }
-
-            Text {
-                text: root.playing ? "󰏤" : "󰐊"
-                color: root.hasTrack ? Theme.accent : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 24
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.toggle()
-                }
-            }
-
-            Text {
-                text: "󰒭"
-                color: root.player && root.player.canGoNext ? Theme.fg : Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 20
-
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.next()
-                }
-            }
-
-            Item { Layout.fillWidth: true }
-        }
     }
 }

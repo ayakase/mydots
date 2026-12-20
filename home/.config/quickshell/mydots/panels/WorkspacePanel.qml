@@ -5,17 +5,20 @@ import Quickshell.Io
 import ".."
 import "."
 
-// WorkspacePanel.qml — workspaces and the windows sitting on each one.
+// WorkspacePanel.qml — a live mini-map of every workspace: windows are drawn
+// where they actually are, not as a list.
 Item {
     id: root
 
     property var clients: ({})
+    property var monitors: ({})
     property string pendingFocus: ""
 
     readonly property var spaces: Hyprland.workspaces.values
 
     function reload() {
         if (!listProc.running) listProc.running = true
+        if (!monProc.running) monProc.running = true
     }
 
     function focusWorkspace(id) {
@@ -30,10 +33,14 @@ Item {
         return root.clients[String(id)] || []
     }
 
-    function chipColour(name) {
+    function monitorFor(client) {
+        return root.monitors[String(client.mon)] || { x: 0, y: 0, w: 1920, h: 1200 }
+    }
+
+    function chipColour(name, alpha) {
         let h = 0
         for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360
-        return Qt.hsla(h / 360, 0.55, 0.62, 0.18)
+        return Qt.hsla(h / 360, 0.6, 0.62, alpha === undefined ? 0.55 : alpha)
     }
 
     function appName(cls) {
@@ -56,9 +63,33 @@ Item {
                         if (!c.mapped) continue
                         const id = String(c.workspace ? c.workspace.id : 0)
                         if (!map[id]) map[id] = []
-                        map[id].push({ cls: c.class || "", title: c.title || "" })
+                        map[id].push({
+                            cls: c.class || "",
+                            title: c.title || "",
+                            x: c.at[0], y: c.at[1],
+                            w: c.size[0], h: c.size[1],
+                            mon: c.monitor
+                        })
                     }
                     root.clients = map
+                } catch (e) {
+                }
+            }
+        }
+    }
+
+    Process {
+        id: monProc
+        command: ["hyprctl", "-j", "monitors"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const list = JSON.parse(this.text)
+                    const map = {}
+                    for (const m of list) {
+                        map[String(m.id)] = { x: m.x, y: m.y, w: m.width, h: m.height }
+                    }
+                    root.monitors = map
                 } catch (e) {
                 }
             }
@@ -81,13 +112,13 @@ Item {
     Column {
         id: body
         width: parent.width
-        spacing: 8
+        spacing: 10
 
         PanelHeader {
             width: parent.width
             icon: "󰍜"
             title: "Workspaces"
-            sub: "click a workspace to jump to it"
+            sub: "live window layout, click to jump"
             meta: root.spaces.length + " open"
         }
 
@@ -97,101 +128,121 @@ Item {
             color: Theme.line
         }
 
-        Repeater {
-            model: root.spaces
+        Flow {
+            width: parent.width
+            spacing: 10
 
-            Rectangle {
-                id: wsRow
-                required property var modelData
+            Repeater {
+                model: root.spaces
 
-                width: body.width
-                height: rowBody.implicitHeight + 14
-                radius: 10
-                color: rowHover.hovered ? Qt.rgba(1, 1, 1, 0.04)
-                     : (modelData.focused ? Qt.rgba(198 / 255, 160 / 255, 246 / 255, 0.08)
-                                          : "transparent")
+                Rectangle {
+                    id: wsCard
+                    required property var modelData
 
-                HoverHandler {
-                    id: rowHover
-                }
+                    readonly property var apps: root.appsFor(modelData.id)
+                    readonly property real cardW: (body.width - 10) / 2
 
-                RowLayout {
-                    id: rowBody
-                    anchors.fill: parent
-                    anchors.margins: 7
-                    spacing: 10
+                    width: cardW
+                    height: 158
+                    radius: 10
+                    color: modelData.focused ? Qt.rgba(198 / 255, 160 / 255, 246 / 255, 0.10)
+                         : (cardHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Theme.chip)
+                    border.width: modelData.focused ? 1 : 0
+                    border.color: Theme.accentSoft
 
-                    Rectangle {
-                        width: 26
-                        height: 26
-                        radius: 8
-                        color: modelData.focused ? Theme.accent : Theme.chip
-
-                        Text {
-                            anchors.centerIn: parent
-                            text: modelData.id
-                            color: modelData.focused ? Theme.on : Theme.muted
-                            font.family: Theme.font
-                            font.pixelSize: 12
-                            font.bold: true
-                        }
+                    HoverHandler {
+                        id: cardHover
                     }
 
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: 6
+                    Column {
+                        x: 8
+                        y: 7
+                        width: parent.width - 16
+                        spacing: 5
 
-                        Repeater {
-                            model: root.appsFor(modelData.id)
+                        Row {
+                            spacing: 6
 
                             Rectangle {
-                                required property var modelData
-
-                                height: 22
-                                width: chipText.implicitWidth + 14
-                                radius: 7
-                                color: root.chipColour(root.appName(modelData.cls))
+                                width: 20
+                                height: 20
+                                radius: 6
+                                color: modelData.focused ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
 
                                 Text {
-                                    id: chipText
                                     anchors.centerIn: parent
-                                    text: root.appName(modelData.cls)
-                                    color: Theme.fg
+                                    text: modelData.id
+                                    color: modelData.focused ? Theme.on : Theme.muted
                                     font.family: Theme.font
                                     font.pixelSize: 10
+                                    font.bold: true
                                 }
+                            }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.focusWorkspace(wsRow.modelData.id)
-                                }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: wsCard.apps.length + " windows"
+                                color: Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 10
                             }
                         }
 
-                        Text {
-                            visible: root.appsFor(modelData.id).length === 0
-                            text: "empty"
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 10
-                            height: 22
-                            verticalAlignment: Text.AlignVCenter
+                        // the actual layout
+                        Rectangle {
+                            width: parent.width
+                            height: 104
+                            radius: 6
+                            color: Qt.rgba(0, 0, 0, 0.28)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.05)
+                            clip: true
+
+                            Repeater {
+                                model: wsCard.apps
+
+                                Rectangle {
+                                    required property var modelData
+
+                                    readonly property var mon: root.monitorFor(modelData)
+
+                                    x: Math.max(0, (modelData.x - mon.x) / mon.w * parent.width)
+                                    y: Math.max(0, (modelData.y - mon.y) / mon.h * parent.height)
+                                    width: Math.max(6, modelData.w / mon.w * parent.width)
+                                    height: Math.max(6, modelData.h / mon.h * parent.height)
+                                    radius: 2
+                                    color: root.chipColour(root.appName(modelData.cls), 0.55)
+                                    border.width: 1
+                                    border.color: root.chipColour(root.appName(modelData.cls), 0.9)
+
+                                    Text {
+                                        anchors.fill: parent
+                                        anchors.margins: 2
+                                        text: parent.width > 40 ? root.appName(modelData.cls) : ""
+                                        color: Theme.fg
+                                        font.family: Theme.font
+                                        font.pixelSize: 8
+                                        elide: Text.ElideRight
+                                    }
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: wsCard.apps.length === 0
+                                text: "empty"
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 10
+                            }
                         }
                     }
 
-                    Text {
-                        text: root.appsFor(modelData.id).length
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 10
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.focusWorkspace(modelData.id)
                     }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.focusWorkspace(modelData.id)
                 }
             }
         }

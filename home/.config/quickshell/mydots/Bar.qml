@@ -231,6 +231,7 @@ PanelWindow {
 
         // ── phải: sáng màn · âm lượng · micro · update · keybind ────
         Island {
+            id: quickIsland
             Layout.fillHeight: true
             spacing: 10
             Backlight { stats: root.stats }
@@ -242,7 +243,7 @@ PanelWindow {
                 level: root.micLevel
                 muted: root.micMuted
             }
-            Updates {}
+            Updates { id: updatesWidget }
             KeybindHint {}
         }
 
@@ -263,9 +264,10 @@ PanelWindow {
 
         // ── phải: tray ──────────────────────────────────────────────
         Island {
+            id: trayIsland
             Layout.fillHeight: true
-            visible: tray.implicitWidth > 0
-            Tray { id: tray }
+            visible: trayWidget.implicitWidth > 0
+            Tray { id: trayWidget }
         }
     }
 
@@ -501,6 +503,60 @@ PanelWindow {
         BluetoothPanel {
             widget: btWidget
         }
+    }
+
+    MorphPanel {
+        id: quickPop
+        panelId: "quick"
+        targetScreen: root.screen
+        anchorItem: quickIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 380
+        tabText: false
+        tabSpacing: 10
+
+        tabContent: [
+            Backlight { stats: root.stats },
+            Volume {
+                level: root.vol
+                muted: root.volMuted
+            },
+            Mic {
+                level: root.micLevel
+                muted: root.micMuted
+            },
+            Updates {},
+            KeybindHint {}
+        ]
+
+        QuickPanel {
+            vol: root.vol
+            volMuted: root.volMuted
+            mic: root.micLevel
+            micMuted: root.micMuted
+            backlight: root.stats.backlight !== undefined && root.stats.backlight !== null
+                ? root.stats.backlight : 0
+            updatesLabel: updatesWidget.label
+        }
+    }
+
+    MorphPanel {
+        id: trayPop
+        panelId: "tray"
+        targetScreen: root.screen
+        anchorItem: trayIsland
+        anchorOriginX: root.margins.left
+        anchorOriginY: root.margins.top
+        panelWidth: 320
+        tabText: false
+        tabSpacing: 6
+
+        tabContent: [
+            Tray {}
+        ]
+
+        TrayPanel {}
     }
 
 }
