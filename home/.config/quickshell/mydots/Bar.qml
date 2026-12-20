@@ -516,18 +516,61 @@ PanelWindow {
         tabText: false
         tabSpacing: 10
 
+        // mirrored with plain texts bound to the same values: no second set of
+        // polling widgets, so the width matches the bar pill exactly
         tabContent: [
-            Backlight { stats: root.stats },
-            Volume {
-                level: root.vol
-                muted: root.volMuted
+            RowLayout {
+                spacing: 3
+                Text {
+                    text: ["󰃞", "󰃟", "󰃟", "󰃠", "󰃠", "󰃠", "󰃠", "󰃠", "󰃠"][
+                        Math.max(0, Math.min(8, Math.round(
+                            (root.stats.backlight !== undefined && root.stats.backlight !== null
+                                ? root.stats.backlight : 0) / 12.5)))]
+                    color: Theme.accent
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                }
+                Text {
+                    text: (root.stats.backlight !== undefined && root.stats.backlight !== null
+                        ? root.stats.backlight : 0) + "%"
+                    color: Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                }
             },
-            Mic {
-                level: root.micLevel
-                muted: root.micMuted
+            RowLayout {
+                spacing: 3
+                Text {
+                    text: root.volMuted ? "󰝟" : (root.vol >= 0.5 ? "󰕾" : "󰖀")
+                    color: root.volMuted ? Theme.muted : Theme.accent
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                }
+                Text {
+                    text: Math.round(root.vol * 100) + "%"
+                    color: Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                }
             },
-            Updates {},
-            KeybindHint {}
+            Text {
+                text: root.micMuted ? "󰍭" : "󰍬"
+                color: root.micMuted ? Theme.muted : Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 12
+            },
+            Text {
+                text: updatesWidget.label
+                color: Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 12
+            },
+            Text {
+                text: "󰌌"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 12
+            }
         ]
 
         QuickPanel {

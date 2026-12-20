@@ -87,7 +87,11 @@ Item {
                     const list = JSON.parse(this.text)
                     const map = {}
                     for (const m of list) {
-                        map[String(m.id)] = { x: m.x, y: m.y, w: m.width, h: m.height }
+                        const sc = m.scale && m.scale > 0 ? m.scale : 1
+                        map[String(m.id)] = {
+                            x: m.x, y: m.y,
+                            w: m.width / sc, h: m.height / sc
+                        }
                     }
                     root.monitors = map
                 } catch (e) {
@@ -181,7 +185,7 @@ Item {
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: wsCard.apps.length + " windows"
+                                text: wsCard.apps.length + (wsCard.apps.length === 1 ? " window" : " windows")
                                 color: Theme.muted
                                 font.family: Theme.font
                                 font.pixelSize: 10
@@ -205,11 +209,15 @@ Item {
                                     required property var modelData
 
                                     readonly property var mon: root.monitorFor(modelData)
+                                    readonly property real sc: Math.min(parent.width / mon.w,
+                                                                       parent.height / mon.h)
+                                    readonly property real ox: (parent.width - mon.w * sc) / 2
+                                    readonly property real oy: (parent.height - mon.h * sc) / 2
 
-                                    x: Math.max(0, (modelData.x - mon.x) / mon.w * parent.width)
-                                    y: Math.max(0, (modelData.y - mon.y) / mon.h * parent.height)
-                                    width: Math.max(6, modelData.w / mon.w * parent.width)
-                                    height: Math.max(6, modelData.h / mon.h * parent.height)
+                                    x: ox + (modelData.x - mon.x) * sc
+                                    y: oy + (modelData.y - mon.y) * sc
+                                    width: Math.max(6, modelData.w * sc)
+                                    height: Math.max(6, modelData.h * sc)
                                     radius: 2
                                     color: root.chipColour(root.appName(modelData.cls), 0.55)
                                     border.width: 1

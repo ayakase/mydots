@@ -56,15 +56,29 @@ PanelWindow {
 
     readonly property real pillCentreX: pop.pillX + pop.pillWidth / 2
 
-    // window origin: as close to centred on the pill as the screen allows
-    readonly property real winX: Math.round(Math.max(0, Math.min(pop.targetScreen.width - pop.panelWidth,
-                                                                 pop.pillCentreX - pop.panelWidth / 2)))
+    // Alignment: a pill near an edge gets a flat panel edge on that side, so
+    // the panel starts exactly at the pill and only grows away from the edge.
+    readonly property string alignMode: {
+        const centred = pop.pillCentreX - pop.panelWidth / 2
+        if (centred < 8) return "left"
+        if (centred + pop.panelWidth > pop.targetScreen.width - 8) return "right"
+        return "center"
+    }
 
-    // the block itself may sit further in, so it never leaves the screen
+    readonly property real winX: Math.round(
+        pop.alignMode === "left"
+            ? Math.min(pop.pillX, pop.targetScreen.width - pop.panelWidth)
+            : pop.alignMode === "right"
+                ? Math.max(0, pop.pillX + pop.pillWidth - pop.panelWidth)
+                : Math.max(0, Math.min(pop.targetScreen.width - pop.panelWidth,
+                                       pop.pillCentreX - pop.panelWidth / 2)))
+
     // the block always stays inside the layer surface: no clipped "chunk"
-    readonly property real blockLeft: Math.max(pop.winX, Math.min(
-        pop.winX + pop.panelWidth - pop.blockWidth,
-        pop.pillCentreX - pop.blockWidth / 2))
+    readonly property real blockLeft:
+        pop.alignMode === "left" ? pop.winX
+        : pop.alignMode === "right" ? pop.winX + pop.panelWidth - pop.blockWidth
+        : Math.max(pop.winX, Math.min(pop.winX + pop.panelWidth - pop.blockWidth,
+                                      pop.pillCentreX - pop.blockWidth / 2))
 
     // 0..1
     property real sideways: 0   // width of the grown part
@@ -102,7 +116,9 @@ PanelWindow {
 
     // only the visible block takes pointer input; the rest passes through
     mask: Region {
-        item: block
+        intersection: Intersection.Combine
+        Region { item: maskTab }
+        Region { item: maskBody }
     }
 
     Connections {
@@ -227,6 +243,24 @@ PanelWindow {
         readonly property real rsRight: Math.max(0.1, Math.min(14, block.width - tabX - pop.pillWidth))
         readonly property real rsLeft: Math.max(0.05, Math.min(14, tabX))
         readonly property real h: pop.shoulderY
+
+        // input mask follows the T, not the bounding box, so the bar next to
+        // the tab stays hoverable while a panel is open
+        Item {
+            id: maskTab
+            x: block.tabX
+            y: 0
+            width: pop.pillWidth
+            height: Math.max(0, pop.shoulderY)
+        }
+
+        Item {
+            id: maskBody
+            x: 0
+            y: pop.shoulderY
+            width: block.width
+            height: Math.max(0, block.height - pop.shoulderY)
+        }
 
         // plain rounded rectangle, used when the bar pill is the header
         Shape {

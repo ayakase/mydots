@@ -130,144 +130,144 @@ Item {
             color: Theme.line
         }
 
-        Item {
+        RowLayout {
             width: parent.width
             height: 204
+            spacing: 6
 
-            Canvas {
-                id: ring
-                anchors.fill: parent
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.reset()
-                    const cx = width / 2
-                    const cy = height / 2
-                    const n = root.levels.length
-                    if (n === 0) return
+            Item {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 40
+                Layout.alignment: Qt.AlignVCenter
 
-                    let avg = 0
-                    for (let i = 0; i < n; i++) avg += root.levels[i] || 0
-                    avg /= n
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰒮"
+                    color: root.player && root.player.canGoPrevious ? Theme.fg : Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 22
 
-                    const inner = 54 + avg * 6
-                    const teal = [139, 213, 202]
-                    const accent = [198, 160, 246]
-
-                    // soft glow behind the ring
-                    const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, inner + 48)
-                    glow.addColorStop(0, "rgba(198,160,246,0.18)")
-                    glow.addColorStop(0.55, "rgba(139,213,202,0.07)")
-                    glow.addColorStop(1, "rgba(0,0,0,0)")
-                    ctx.fillStyle = glow
-                    ctx.fillRect(0, 0, width, height)
-
-                    // faint guide rings
-                    ctx.strokeStyle = "rgba(255,255,255,0.06)"
-                    ctx.lineWidth = 1
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, inner - 10, 0, Math.PI * 2)
-                    ctx.stroke()
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, inner + 48, 0, Math.PI * 2)
-                    ctx.stroke()
-
-                    for (let i = 0; i < n; i++) {
-                        const a = -Math.PI / 2 + i * 2 * Math.PI / n
-                        const v = Math.max(0, Math.min(1, root.levels[i] || 0))
-                        const len = 4 + v * 44
-                        const cr = Math.round(teal[0] + (accent[0] - teal[0]) * v)
-                        const cg = Math.round(teal[1] + (accent[1] - teal[1]) * v)
-                        const cb = Math.round(teal[2] + (accent[2] - teal[2]) * v)
-
-                        ctx.beginPath()
-                        ctx.strokeStyle = `rgba(${cr},${cg},${cb},${0.5 + v * 0.5})`
-                        ctx.lineWidth = 3
-                        ctx.lineCap = "round"
-                        ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
-                        ctx.lineTo(cx + Math.cos(a) * (inner + len), cy + Math.sin(a) * (inner + len))
-                        ctx.stroke()
-
-                        // mirrored stub inside the ring
-                        if (v > 0.06) {
-                            ctx.beginPath()
-                            ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.22)`
-                            ctx.lineWidth = 2
-                            ctx.moveTo(cx + Math.cos(a) * (inner - 6), cy + Math.sin(a) * (inner - 6))
-                            ctx.lineTo(cx + Math.cos(a) * (inner - 6 - v * 10), cy + Math.sin(a) * (inner - 6 - v * 10))
-                            ctx.stroke()
-                        }
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -8
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.previous()
                     }
-                }
-
-                Connections {
-                    target: root
-                    function onLevelsChanged() { ring.requestPaint() }
                 }
             }
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: 96
-                height: 96
-                radius: 48
-                color: Qt.rgba(1, 1, 1, 0.05)
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
 
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 8
+                Canvas {
+                    id: ring
+                    anchors.fill: parent
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.reset()
+                        const cx = width / 2
+                        const cy = height / 2
+                        const n = root.levels.length
+                        if (n === 0) return
 
-                    Text {
-                        width: 18
-                        height: 28
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        text: "󰒮"
-                        color: root.player && root.player.canGoPrevious ? Theme.fg : Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 16
+                        let avg = 0
+                        for (let i = 0; i < n; i++) avg += root.levels[i] || 0
+                        avg /= n
 
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -8
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.previous()
+                        const inner = 54 + avg * 6
+                        const teal = [139, 213, 202]
+                        const accent = [198, 160, 246]
+
+                        const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, inner + 48)
+                        glow.addColorStop(0, "rgba(198,160,246,0.18)")
+                        glow.addColorStop(0.55, "rgba(139,213,202,0.07)")
+                        glow.addColorStop(1, "rgba(0,0,0,0)")
+                        ctx.fillStyle = glow
+                        ctx.fillRect(0, 0, width, height)
+
+                        ctx.strokeStyle = "rgba(255,255,255,0.06)"
+                        ctx.lineWidth = 1
+                        ctx.beginPath()
+                        ctx.arc(cx, cy, inner - 10, 0, Math.PI * 2)
+                        ctx.stroke()
+                        ctx.beginPath()
+                        ctx.arc(cx, cy, inner + 48, 0, Math.PI * 2)
+                        ctx.stroke()
+
+                        for (let i = 0; i < n; i++) {
+                            const a = -Math.PI / 2 + i * 2 * Math.PI / n
+                            const v = Math.max(0, Math.min(1, root.levels[i] || 0))
+                            const len = 4 + v * 44
+                            const cr = Math.round(teal[0] + (accent[0] - teal[0]) * v)
+                            const cg = Math.round(teal[1] + (accent[1] - teal[1]) * v)
+                            const cb = Math.round(teal[2] + (accent[2] - teal[2]) * v)
+
+                            ctx.beginPath()
+                            ctx.strokeStyle = `rgba(${cr},${cg},${cb},${0.5 + v * 0.5})`
+                            ctx.lineWidth = 3
+                            ctx.lineCap = "round"
+                            ctx.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
+                            ctx.lineTo(cx + Math.cos(a) * (inner + len), cy + Math.sin(a) * (inner + len))
+                            ctx.stroke()
+
+                            if (v > 0.06) {
+                                ctx.beginPath()
+                                ctx.strokeStyle = `rgba(${cr},${cg},${cb},0.22)`
+                                ctx.lineWidth = 2
+                                ctx.moveTo(cx + Math.cos(a) * (inner - 6), cy + Math.sin(a) * (inner - 6))
+                                ctx.lineTo(cx + Math.cos(a) * (inner - 6 - v * 10), cy + Math.sin(a) * (inner - 6 - v * 10))
+                                ctx.stroke()
+                            }
                         }
                     }
 
+                    Connections {
+                        target: root
+                        function onLevelsChanged() { ring.requestPaint() }
+                    }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 84
+                    height: 84
+                    radius: 42
+                    color: Qt.rgba(1, 1, 1, 0.05)
+
                     Text {
-                        width: 26
-                        height: 28
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+                        anchors.centerIn: parent
                         text: root.playing ? "󰏤" : "󰐊"
                         color: root.hasTrack ? Theme.accent : Theme.muted
                         font.family: Theme.font
-                        font.pixelSize: 24
-
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -6
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggle()
-                        }
+                        font.pixelSize: 26
                     }
 
-                    Text {
-                        width: 18
-                        height: 28
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        text: "󰒭"
-                        color: root.player && root.player.canGoNext ? Theme.fg : Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 16
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.toggle()
+                    }
+                }
+            }
 
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.margins: -8
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.next()
-                        }
+            Item {
+                Layout.preferredWidth: 28
+                Layout.preferredHeight: 40
+                Layout.alignment: Qt.AlignVCenter
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰒭"
+                    color: root.player && root.player.canGoNext ? Theme.fg : Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 22
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -8
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.next()
                     }
                 }
             }
