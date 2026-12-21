@@ -1,6 +1,7 @@
 singleton Theme 1.0 Theme.qml
 singleton Panels 1.0 Panels.qml
 Island 1.0 Island.qml
+Keycap 1.0 Keycap.qml
 MorphPanel 1.0 MorphPanel.qml
 Bar 1.0 Bar.qml
 Launcher 1.0 Launcher.qml
