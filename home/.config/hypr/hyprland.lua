@@ -485,7 +485,7 @@ hl.bind(MOD .. " + slash", hl.dsp.exec_cmd("qs -c mydots ipc call keys open"), {
 hl.bind(MOD .. " + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard history" })
 hl.bind(MOD .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard manager" })
 hl.bind(MOD .. " + U", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] shell menu (UI: colours + layout)" })
-hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] shell menu (colours, alias)" })
+hl.bind(MOD .. " + T", hl.dsp.exec_cmd("kitty"), { description = "[Launcher|Apps] terminal emulator (alt)" })
 
 -- Hardware keys (direct wpctl / brightnessctl / playerctl)
 hl.bind("F10", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { description = "[Audio] mute output", locked = true })

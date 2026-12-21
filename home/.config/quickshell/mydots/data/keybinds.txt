@@ -8,7 +8,7 @@ SUPER + TAB               Window switcher (quickshell)
 SUPER + V                 Clipboard history
 SUPER + /                 This keybind sheet
 SUPER + U                 Shell menu (colours + layout)
-SUPER + T                 Shell menu (alias)
+SUPER + T                 Terminal (kitty)
 SUPER + L                 Lock (quickshell)
 CTRL + ALT + DELETE       Power / logout menu (quickshell)
 SUPER + DELETE            Exit this Hyprland session

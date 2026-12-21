@@ -90,12 +90,13 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
-| `Super + U` / `Super + T` | shell menu (colours + layout) |
+| `Super + U` | shell menu (colours + layout) |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
 | `Alt + Right` / `Alt + S` | app forward |
-| `Super + Return` / `Super + B` / `Super + C` | terminal / Vivaldi / editor |
+| `Super + Return` / `Super + T` | terminal (kitty) |
+| `Super + B` / `Super + C` | Vivaldi / editor |
 | `Super + W` | toggle floating |
 
 ## Repo layout
@@ -124,7 +125,7 @@ home/.local/share/mydots/          session scripts + wallpaper
 
 ## Shell menu
 
-`Super + U` (or `Super + T`) opens the drawer from the left edge. Colours are
+`Super + U` opens the drawer from the left edge. Colours are
 at the top, layouts below (scroll with the wheel if the screen is short).
 `Esc` closes, `1`–`9` quick-pick a palette, and clicking a layout applies it.
 

@@ -15,6 +15,10 @@ LOG="$STATE/session.log"
 mkdir -p "$PIDS"
 : >"$LOG"
 
+# Everything started below (Quickshell included) inherits this directory.
+# Launching apps from the shell must not drop them into the config/repo dir.
+cd "$HOME" || true
+
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" >>"$LOG"; }
 
 start_bg() {
