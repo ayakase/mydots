@@ -435,7 +435,7 @@ local MOD = "SUPER"
 -- ----------------------------------------------------------------------------
 -- Binds
 -- ----------------------------------------------------------------------------
-hl.bind(MOD .. " + T", hl.dsp.exec_cmd("kitty"), { description = "[Launcher|Apps] terminal emulator" })
+hl.bind(MOD .. " + Return", hl.dsp.exec_cmd("kitty"), { description = "[Launcher|Apps] terminal emulator" })
 hl.bind(MOD .. " + E", hl.dsp.exec_cmd("dolphin"), { description = "[Launcher|Apps] file explorer" })
 hl.bind(MOD .. " + B", hl.dsp.exec_cmd("vivaldi"), { description = "[Launcher|Apps] browser" })
 hl.bind(MOD .. " + C", hl.dsp.exec_cmd("code"), { description = "[Launcher|Apps] text editor" })
@@ -445,7 +445,7 @@ hl.bind(MOD .. " + Q", hl.dsp.window.close(), { description = "[Window Managemen
 hl.bind("ALT + F4", hl.dsp.window.close(), { description = "[Window Management] close focused window" })
 hl.bind(MOD .. " + ALT + F4", hl.dsp.window.kill(), { description = "[Window Management] kill focused window" })
 hl.bind(MOD .. " + Delete", hl.dsp.exit(), { description = "[Window Management] exit Hyprland session" })
-hl.bind(MOD .. " + SHIFT + W", hl.dsp.window.float({ action = "toggle" }), { description = "[Window Management] toggle float" })
+hl.bind(MOD .. " + W", hl.dsp.window.float({ action = "toggle" }), { description = "[Window Management] toggle float" })
 hl.bind(MOD .. " + G", hl.dsp.group.toggle(), { description = "[Window Management] toggle group" })
 hl.bind("ALT + P", hl.dsp.window.pseudo(), { description = "[Window Management] toggle pseudotiling" })
 hl.bind("SHIFT + F11", cycle_fullscreen, { description = "[Window Management] cycle fullscreen" })
@@ -484,7 +484,7 @@ hl.bind(MOD .. " + SHIFT + E", hl.dsp.exec_cmd("dolphin"), { description = "[Lau
 hl.bind(MOD .. " + slash", hl.dsp.exec_cmd("qs -c mydots ipc call keys open"), { description = "[Launcher] keybinding hint" })
 hl.bind(MOD .. " + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard history" })
 hl.bind(MOD .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard manager" })
-hl.bind(MOD .. " + W", hl.dsp.exec_cmd("qs -c mydots ipc call theme next"), { description = "[Theme] cycle shell theme (scifi / aero / sakura)" })
+hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme next"), { description = "[Theme] cycle shell theme (scifi / aero / sakura)" })
 
 -- Hardware keys (direct wpctl / brightnessctl / playerctl)
 hl.bind("F10", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { description = "[Audio] mute output", locked = true })

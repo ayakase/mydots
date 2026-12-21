@@ -79,12 +79,13 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
-| `Super + W` | cycle shell theme (`scifi` → `aero` → `sakura`) |
+| `Super + T` | cycle shell theme (`scifi` → `aero` → `sakura`) |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
 | `Alt + Right` / `Alt + S` | app forward |
-| `Super + T` / `Super + B` / `Super + C` | terminal / Vivaldi / editor |
+| `Super + Return` / `Super + B` / `Super + C` | terminal / Vivaldi / editor |
+| `Super + W` | toggle floating |
 
 ## Repo layout
 
@@ -110,7 +111,7 @@ home/.local/share/mydots/          session scripts + wallpaper
 
 ## Themes
 
-`Super + W` cycles through three themes with different bar and menu layouts,
+`Super + T` cycles through three themes with different bar and menu layouts,
 not just recolours:
 
 - **scifi** — dark pill islands, morphing panels, radial dial launcher,
