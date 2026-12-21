@@ -139,8 +139,8 @@ Scope {
     function dismiss() {
         root.open = false
         root.panelIn = false
-        root.overlayIn = false
         root.closing = true
+        overlayOutTimer.restart()
         closeTimer.restart()
         root.query = ""
         input.text = ""
@@ -237,8 +237,14 @@ Scope {
     }
 
     Timer {
+        id: overlayOutTimer
+        interval: 100
+        onTriggered: if (!root.open) root.overlayIn = false
+    }
+
+    Timer {
         id: closeTimer
-        interval: 170
+        interval: 260
         onTriggered: root.closing = false
     }
 
@@ -328,7 +334,7 @@ Scope {
             opacity: root.overlayIn ? 1 : 0
 
             Behavior on opacity {
-                NumberAnimation { duration: root.overlayIn ? 130 : 140; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
             }
 
             MouseArea {
@@ -360,10 +366,10 @@ Scope {
             scale: root.panelIn ? 1 : 0.96
 
             Behavior on opacity {
-                NumberAnimation { duration: root.panelIn ? 190 : 110; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: root.panelIn ? 190 : 130; easing.type: Easing.OutCubic }
             }
             Behavior on scale {
-                NumberAnimation { duration: root.panelIn ? 220 : 110; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: root.panelIn ? 220 : 130; easing.type: Easing.OutCubic }
             }
 
             MouseArea {
