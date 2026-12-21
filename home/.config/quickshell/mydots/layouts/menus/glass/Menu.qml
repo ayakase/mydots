@@ -207,12 +207,7 @@ Scope {
             border.width: 1
             border.color: Theme.alpha(Theme.cardTop, 0.85)
 
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 1) }
-                GradientStop { position: 0.6; color: Theme.mix(Theme.cardTop, Theme.accent, 0.12) }
-                GradientStop { position: 1.0; color: Qt.rgba(Theme.cardBottom.r, Theme.cardBottom.g, Theme.cardBottom.b, 1) }
-            }
+
 
             opacity: root.panelIn ? 1 : 0
             scale: root.panelIn ? 1 : 0.94
@@ -228,18 +223,6 @@ Scope {
                 anchors.fill: parent
             }
 
-            // glossy top sheen (rounded to the card silhouette)
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: parent.radius - 1
-                opacity: 0.75
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.90) }
-                    GradientStop { position: Math.min(1.0, 90 / Math.max(1, panel.height - 2)); color: Qt.rgba(1, 1, 1, 0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
 
             ColumnLayout {
                 id: body

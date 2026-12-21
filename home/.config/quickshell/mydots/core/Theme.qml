@@ -31,8 +31,6 @@ QtObject {
     property color lockBg: "#0f0f17"
     property color lockTop: "#1b1b29"
     property color lockBottom: "#0b0b12"
-    property color gloss: "#33ffffff"
-    property color sheen: "#33ffffff"
 
     // window borders (applied live to Hyprland)
     property color winBorderA: "#c6a0f6"
@@ -45,8 +43,8 @@ QtObject {
     readonly property var colorKeys: [
         "bg", "surface", "chip", "fg", "muted", "dim", "accent", "teal",
         "green", "yellow", "red", "on", "line", "accentSoft", "cardTop",
-        "cardBottom", "overlay", "lockBg", "lockTop", "lockBottom", "gloss",
-        "sheen", "winBorderA", "winBorderB", "winBorderInactive"
+        "cardBottom", "overlay", "lockBg", "lockTop", "lockBottom",
+        "winBorderA", "winBorderB", "winBorderInactive"
     ]
 
     function apply(o) {
@@ -120,8 +118,6 @@ QtObject {
         p.lockBg = p.bg
         p.lockTop = p.surface
         p.lockBottom = p.cardBottom
-        p.gloss = light ? "#99ffffff" : "#33ffffff"
-        p.sheen = light ? "#ccffffff" : "#33ffffff"
         return p
     }
 }

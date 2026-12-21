@@ -308,11 +308,7 @@ Scope {
             border.width: 1
             border.color: Theme.line
 
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 1) }
-                GradientStop { position: 1.0; color: Qt.rgba(Theme.cardBottom.r, Theme.cardBottom.g, Theme.cardBottom.b, 1) }
-            }
+
 
             opacity: root.panelIn ? 1 : 0.4
 
@@ -324,19 +320,6 @@ Scope {
             }
 
             MouseArea { anchors.fill: parent }
-
-            // sheen, rounded to the card silhouette
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: parent.radius - 1
-                opacity: 0.45
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.sheen }
-                    GradientStop { position: Math.min(1.0, 110 / Math.max(1, card.height - 2)); color: Qt.rgba(1, 1, 1, 0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
 
             Flickable {
                 id: flick

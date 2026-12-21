@@ -76,15 +76,6 @@ Scope {
                     color: Theme.lockBg
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    opacity: 0.5
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: Theme.lockTop }
-                        GradientStop { position: 1.0; color: Theme.lockBottom }
-                    }
-                }
-
                 ColumnLayout {
                     anchors.centerIn: parent
                     width: 320

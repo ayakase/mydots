@@ -180,13 +180,6 @@ Item {
                         const accent = [Math.round(Theme.accent.r * 255), Math.round(Theme.accent.g * 255), Math.round(Theme.accent.b * 255)]
                         const fg = [Math.round(Theme.fg.r * 255), Math.round(Theme.fg.g * 255), Math.round(Theme.fg.b * 255)]
 
-                        const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, inner + 48)
-                        glow.addColorStop(0, `rgba(${accent[0]},${accent[1]},${accent[2]},0.20)`)
-                        glow.addColorStop(0.55, `rgba(${teal[0]},${teal[1]},${teal[2]},0.09)`)
-                        glow.addColorStop(1, "rgba(0,0,0,0)")
-                        ctx.fillStyle = glow
-                        ctx.fillRect(0, 0, width, height)
-
                         ctx.strokeStyle = `rgba(${fg[0]},${fg[1]},${fg[2]},0.12)`
                         ctx.lineWidth = 1
                         ctx.beginPath()

@@ -113,23 +113,8 @@ PanelWindow {
             radius: 18
             border.width: 1
             border.color: Theme.accentSoft
+            color: Theme.mix(Theme.cardTop, Theme.accent, 0.09)
 
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.05) }
-                GradientStop { position: 0.6; color: Theme.mix(Theme.cardTop, Theme.accent, 0.09) }
-                GradientStop { position: 1.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.13) }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: parent.radius - 1
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.sheen }
-                    GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
         }
 
         RowLayout {
@@ -193,24 +178,8 @@ PanelWindow {
             radius: 18
             border.width: 1
             border.color: Theme.accentSoft
+            color: Theme.mix(Theme.cardTop, Theme.accent, 0.18)
 
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.34) }
-                GradientStop { position: 0.55; color: Theme.mix(Theme.cardTop, Theme.accent, 0.18) }
-                GradientStop { position: 1.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.07) }
-            }
-
-            // gloss highlight matching the notch silhouette
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: parent.radius - 1
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.sheen }
-                    GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
         }
 
         RowLayout {
@@ -313,23 +282,8 @@ PanelWindow {
             radius: 18
             border.width: 1
             border.color: Theme.accentSoft
+            color: Theme.mix(Theme.cardTop, Theme.accent, 0.09)
 
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.05) }
-                GradientStop { position: 0.6; color: Theme.mix(Theme.cardTop, Theme.accent, 0.09) }
-                GradientStop { position: 1.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.13) }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                anchors.margins: 1
-                radius: parent.radius - 1
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.sheen }
-                    GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0) }
-                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-                }
-            }
         }
 
         RowLayout {

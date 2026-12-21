@@ -15,7 +15,7 @@ QtObject {
 
     readonly property var barOptions: [
         { id: "islands", label: "Pill islands", desc: "separate pills · morphing panels" },
-        { id: "glass", label: "Glass band", desc: "one glossy bar · dropdowns" },
+        { id: "glass", label: "Glass band", desc: "one continuous bar · dropdowns" },
         { id: "notch", label: "Notch", desc: "three hanging segments" }
     ]
 
@@ -33,7 +33,7 @@ QtObject {
 
     readonly property var menuOptions: [
         { id: "solid", label: "Solid card", desc: "flat themed card" },
-        { id: "glass", label: "Glass card", desc: "glossy translucent card" },
+        { id: "glass", label: "Glass card", desc: "translucent card" },
         { id: "petal", label: "Petal card", desc: "soft rounded washi card" }
     ]
 

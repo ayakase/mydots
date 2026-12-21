@@ -95,28 +95,13 @@ PanelWindow {
         }
     }
 
-    // ── continuous glass band ───────────────────────────────────────────
+    // ── continuous band ─────────────────────────────────────────────────
     Rectangle {
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.94) }
-            GradientStop { position: 0.42; color: Theme.alpha(Theme.mix(Theme.cardTop, Theme.accent, 0.10), 0.84) }
-            GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.surface, Theme.accent, 0.20), 0.80) }
-        }
+        color: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 0.88)
+
         border.width: 1
         border.color: Theme.alpha(Theme.fg, 0.10)
-    }
-
-    // top gloss highlight
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 15
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.55) }
-            GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-        }
     }
 
     // ── left cluster ────────────────────────────────────────────────────

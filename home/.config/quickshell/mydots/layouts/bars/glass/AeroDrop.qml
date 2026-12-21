@@ -89,10 +89,7 @@ PanelWindow {
         radius: 22
         clip: true
         color: Theme.bg
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 1) }
-            GradientStop { position: 1.0; color: Qt.rgba(Theme.cardBottom.r, Theme.cardBottom.g, Theme.cardBottom.b, 1) }
-        }
+
         border.width: 1
         border.color: Theme.alpha(Theme.cardTop, 0.85)
         opacity: pop.open ? 1 : 0
@@ -104,20 +101,6 @@ PanelWindow {
         }
         Behavior on scale {
             NumberAnimation { duration: pop.open ? 220 : 120; easing.type: Easing.OutCubic }
-        }
-
-        // glossy sheen across the top of the glass (same rounded shape as
-        // the card so it can never paint into the corner cut-outs)
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: parent.radius - 1
-            opacity: 0.6
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.90) }
-                GradientStop { position: Math.min(1.0, 66 / Math.max(1, card.height - 2)); color: Qt.rgba(1, 1, 1, 0) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
-            }
         }
 
         Column {
