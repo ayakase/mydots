@@ -14,6 +14,7 @@ Scope {
 
     property string mode: "clipboard"   // clipboard | keys
     property bool open: false
+    property bool previewOn: false
     property bool closing: false
     property bool overlayIn: false
     property bool panelIn: false
@@ -59,7 +60,8 @@ Scope {
         root.selected = 0
     }
 
-    function openWith(m) {
+    function openWith(m, preview) {
+        root.previewOn = !!preview
         root.mode = m
         root.title = m === "keys" ? "Phím tắt" : "Clipboard"
         root.query = ""
@@ -74,7 +76,7 @@ Scope {
             ? ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
             : ["cliphist", "list"]
         reader.running = true
-        inp.forceActiveFocus()
+        if (!root.previewOn) inp.forceActiveFocus()
         panelTimer.restart()
     }
 
@@ -84,6 +86,7 @@ Scope {
         // visible binding evaluates false for one frame and the layer
         // surface is unmapped + remapped -> flash/flicker
         root.closing = true
+        root.previewOn = false
         root.open = false
         root.panelIn = false
         overlayOutTimer.restart()
@@ -110,6 +113,7 @@ Scope {
     }
 
     function activate(i) {
+        if (root.previewOn) return
         const it = root.items[i]
         if (!it) {
             root.dismiss()
@@ -164,9 +168,9 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.layer: (root.previewOn || root.closing) ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-menu"
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         // fullscreen dim: fades in first, never scales with the card
         Rectangle {
@@ -347,4 +351,19 @@ Scope {
             }
         }
     }
+    Connections {
+        target: Preview
+        function onChanged() {
+            if (Preview.active && Preview.kind === "menu")
+                root.openWith("clipboard", true)
+            else if (root.previewOn)
+                root.dismiss()
+        }
+    }
+
+    Component.onCompleted: {
+        if (Preview.active && Preview.kind === "menu")
+            root.openWith("clipboard", true)
+    }
+
 }

@@ -41,6 +41,19 @@ QtObject {
     property string launcher: "dial"
     property string power: "tiles"
     property string menu: "solid"
+
+    // transient preview overrides: used while the pointer rests on a layout
+    // option so the real bar / launcher / power menu / card is shown
+    property string previewBar: ""
+    property string previewLauncher: ""
+    property string previewPower: ""
+    property string previewMenu: ""
+
+    readonly property string activeBar: previewBar !== "" ? previewBar : bar
+    readonly property string activeLauncher: previewLauncher !== "" ? previewLauncher : launcher
+    readonly property string activePower: previewPower !== "" ? previewPower : power
+    readonly property string activeMenu: previewMenu !== "" ? previewMenu : menu
+
     property bool ready: false
 
     // top bar height including its own margin, for notifications and drop
@@ -58,6 +71,39 @@ QtObject {
         return it ? it.label : id
     }
 
+    function validOption(part, id) {
+        const lists = {
+            "bar": root.barOptions,
+            "launcher": root.launcherOptions,
+            "power": root.powerOptions,
+            "menu": root.menuOptions
+        }
+        const list = lists[part]
+        return !!list && !!list.find(o => o.id === id)
+    }
+
+    function previewPart(part, id) {
+        if (!root.validOption(part, id)) return
+        if (part === "bar") root.previewBar = id
+        else if (part === "launcher") root.previewLauncher = id
+        else if (part === "power") root.previewPower = id
+        else if (part === "menu") root.previewMenu = id
+    }
+
+    function clearPreview(part) {
+        if (part === "bar") root.previewBar = ""
+        else if (part === "launcher") root.previewLauncher = ""
+        else if (part === "power") root.previewPower = ""
+        else if (part === "menu") root.previewMenu = ""
+    }
+
+    function clearAllPreviews() {
+        root.previewBar = ""
+        root.previewLauncher = ""
+        root.previewPower = ""
+        root.previewMenu = ""
+    }
+
     function setPart(part, id) {
         const lists = {
             "bar": root.barOptions,
@@ -71,6 +117,7 @@ QtObject {
         if (part === "launcher" && root.launcher === id) return true
         if (part === "power" && root.power === id) return true
         if (part === "menu" && root.menu === id) return true
+        root.clearPreview(part)
         if (part === "bar") {
             Panels.close()
             root.bar = id

@@ -106,7 +106,7 @@ home/.config/quickshell/mydots/
     shell.qml                      entry point: loads one bar + launcher + power + menu
     core/                          shared tokens, palette/layout state, stats, widgets, panels
         Theme.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
-        LockScreen.qml Notifications.qml ShellMenu.qml LayoutPreview.qml
+        LockScreen.qml Notifications.qml ShellMenu.qml
         panels/                    detail panels (system, clock, media, network, openrouter…)
         widgets/                   bar widgets
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
@@ -131,10 +131,11 @@ at the top, layouts below (scroll with the wheel if the screen is short).
 IPC still exposes both sections, e.g. `theme menu` and `layout menu` open the
 same drawer at the colour / layout section.
 
-### Colours (apply on hover)
+### Colours (hover previews, click commits)
 
-Hovering a palette applies it immediately, so the whole shell previews it
-without a second click. Presets live in `palettes/palettes.json`:
+Hovering a palette (or moving with the arrow keys) previews it live across the
+shell; moving away or pressing `Esc` restores the committed palette. Click or
+`Enter` commits it. Presets live in `palettes/palettes.json`:
 
 - **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
 - **Frutiger Aero** — Sky Glass, Lagoon, Lime Fresh (light, blue/green/teal)
@@ -147,7 +148,11 @@ Applying a palette updates the whole shell, pushes
 Hyprland, and regenerates `~/.config/kitty/palette.conf` (kitty reloads it
 through `SIGUSR1`). State: `~/.local/state/mydots/palette.json`.
 
-### Layouts (click, with previews)
+### Layouts (hover previews the real thing)
+
+Hovering a top-bar option switches the real bar live; hovering a launcher,
+power menu or card option opens the real overlay in a non-interactive preview
+behind the drawer. Moving away restores the committed layout, clicking commits.
 
 | Part | Options |
 |---|---|
@@ -156,16 +161,16 @@ through `SIGUSR1`). State: `~/.local/state/mydots/palette.json`.
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
 
-Launcher, power and card options show a live miniature drawn with the current
-palette; the top bar is skipped because it is already on screen. State:
-`~/.local/state/mydots/layouts.json`.
+The radial-dial launcher has no card: the dial floats on a themed scrim (the
+overlay itself). State: `~/.local/state/mydots/layouts.json`.
 
 IPC:
 `qs -c mydots ipc call theme menu | toggle | dismiss | state | next | prev |
 set <id> | custom <dark|light> <#rrggbb> | current | list` and
 `qs -c mydots ipc call layout menu | toggle | dismiss | state |
 set <bar|launcher|power|menu> <id> | bar <id> | launcher <id> |
-power <id> | menus <id> | preset <scifi|aero|sakura> | list`.
+power <id> | menus <id> | preset <scifi|aero|sakura> |
+preview <part> <id> | unpreview | list`.
 
 Old theme files are migrated once: `~/.local/state/mydots/theme` maps onto the
 matching palette and layout preset.

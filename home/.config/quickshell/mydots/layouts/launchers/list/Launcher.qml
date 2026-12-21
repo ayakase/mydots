@@ -23,6 +23,7 @@ Scope {
 
     property string mode: "apps"
     property bool open: false
+    property bool previewOn: false
     property bool closing: false
     property bool overlayIn: false
     property bool panelIn: false
@@ -119,7 +120,8 @@ Scope {
         root.refresh(false, true)
     }
 
-    function openWith(m) {
+    function openWith(m, preview) {
+        root.previewOn = !!preview
         root.mode = m
         root.query = ""
         root.open = true
@@ -130,8 +132,10 @@ Scope {
         root.hoverIndex = -1
         input.text = ""
         root.refresh(false, true)
-        input.forceActiveFocus()
-        focusTimer.restart()
+        if (!root.previewOn) {
+            input.forceActiveFocus()
+            focusTimer.restart()
+        }
         hoverTimer.restart()
         panelTimer.restart()
     }
@@ -139,6 +143,7 @@ Scope {
     function dismiss() {
         if (!root.open && !root.closing) return
         root.closing = true
+        root.previewOn = false
         root.open = false
         root.panelIn = false
         overlayOutTimer.restart()
@@ -164,6 +169,7 @@ Scope {
     }
 
     function activate(i) {
+        if (root.previewOn) return
         const e = root.filtered[i]
         if (!e) return
         root.dismiss()
@@ -208,6 +214,8 @@ Scope {
     Component.onCompleted: {
         root.refresh(false, true)
         usageLoad.running = true
+        if (Preview.active && Preview.kind === "launcher")
+            root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
     }
 
     Timer {
@@ -277,9 +285,9 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.layer: (root.previewOn || root.closing) ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-launcher"
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Shortcut { sequence: "Left"; onActivated: root.moveSel(-1) }
         Shortcut { sequence: "Right"; onActivated: root.moveSel(1) }
@@ -715,4 +723,14 @@ Scope {
             }
         }
     }
+    Connections {
+        target: Preview
+        function onChanged() {
+            if (Preview.active && Preview.kind === "launcher")
+                root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
+            else if (root.previewOn)
+                root.dismiss()
+        }
+    }
+
 }

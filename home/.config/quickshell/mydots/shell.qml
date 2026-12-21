@@ -9,10 +9,10 @@ import Quickshell.Io
 import "core"
 
 ShellRoot {
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/bars/" + ShellLayout.bar + "/Host.qml") : "" }
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/launchers/" + ShellLayout.launcher + "/Host.qml") : "" }
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/power/" + ShellLayout.power + "/Host.qml") : "" }
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/menus/" + ShellLayout.menu + "/Host.qml") : "" }
+    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/bars/" + ShellLayout.activeBar + "/Host.qml") : "" }
+    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/launchers/" + ShellLayout.activeLauncher + "/Host.qml") : "" }
+    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/power/" + ShellLayout.activePower + "/Host.qml") : "" }
+    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/menus/" + ShellLayout.activeMenu + "/Host.qml") : "" }
 
     LockScreen {}
     Notifications {}
@@ -59,6 +59,17 @@ ShellRoot {
         function power(id: string) { ShellLayout.setPart("power", id) }
         function menus(id: string) { ShellLayout.setPart("menu", id) }
         function preset(name: string) { ShellLayout.setPreset(name) }
+        function preview(part: string, id: string) {
+            ShellLayout.previewPart(part, id)
+            const kind = part === "launcher" ? "launcher"
+                : part === "power" ? "power"
+                : part === "menu" ? "menu" : ""
+            if (kind !== "") Preview.request(kind, "apps")
+        }
+        function unpreview() {
+            Preview.clear()
+            ShellLayout.clearAllPreviews()
+        }
         function list(): string {
             return JSON.stringify({
                 bar: ShellLayout.barOptions.map(o => o.id),

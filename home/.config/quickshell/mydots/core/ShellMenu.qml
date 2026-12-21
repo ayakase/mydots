@@ -1,11 +1,11 @@
-// ShellMenu.qml — the one control drawer (Super+U). It slides in
-// from the left and holds both axes of the shell:
+// ShellMenu.qml — the one control drawer (Super+U). It slides in from the
+// left and holds both axes of the shell:
 //
-//   * colours — hovering a palette applies it immediately (live preview)
-//   * layouts — click a bar / launcher / power / card mock-up to switch it;
-//               everything except the top bar shows a small preview
-//
-// Changes are saved by Colorway / ShellLayout as they happen.
+//   * colours — hovering / arrow-keying only previews a palette; the pointer
+//               leaving (or Esc) restores the committed one. Click / Enter
+//               commits. Window borders + kitty follow the commit.
+//   * layouts — hovering shows the real bar / launcher / power menu / card,
+//               leaving puts the committed one back, clicking commits.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -20,6 +20,12 @@ Scope {
     property bool overlayIn: false
     property bool panelIn: false
     property string scrollTarget: "colours"
+
+    // palette cursor: hover or arrow keys move it and preview that palette
+    property int cursor: -1
+    property bool keyboardNav: false
+    property string pendingPreview: ""
+    property string shownPreview: ""
 
     readonly property int cardW: 440
     readonly property int pad: 18
@@ -50,53 +56,111 @@ Scope {
     }
 
     readonly property var layoutSections: [
-        { key: "bar", title: "TOP BAR", note: "no preview · it is right there",
-          options: ShellLayout.barOptions, current: ShellLayout.bar, previews: false },
-        { key: "launcher", title: "LAUNCHER", note: "Super+A / Super+Tab",
-          options: ShellLayout.launcherOptions, current: ShellLayout.launcher, previews: true },
-        { key: "power", title: "POWER MENU", note: "Ctrl+Alt+Delete",
-          options: ShellLayout.powerOptions, current: ShellLayout.power, previews: true },
-        { key: "menu", title: "CLIPBOARD · KEYBINDS", note: "Super+V / Super+/",
-          options: ShellLayout.menuOptions, current: ShellLayout.menu, previews: true }
+        { key: "bar", title: "TOP BAR", note: "switches live", options: ShellLayout.barOptions, current: ShellLayout.bar },
+        { key: "launcher", title: "LAUNCHER", note: "Super+A / Super+Tab", options: ShellLayout.launcherOptions, current: ShellLayout.launcher },
+        { key: "power", title: "POWER MENU", note: "Ctrl+Alt+Delete", options: ShellLayout.powerOptions, current: ShellLayout.power },
+        { key: "menu", title: "CLIPBOARD · KEYBINDS", note: "Super+V / Super+/", options: ShellLayout.menuOptions, current: ShellLayout.menu }
     ]
 
     function isPaletteActive(it) {
         return it.id === "custom" ? Colorway.id === "custom" : Colorway.id === it.id
     }
 
+    function committedIndex() {
+        for (let i = 0; i < root.paletteItems.length; ++i)
+            if (root.isPaletteActive(root.paletteItems[i])) return i
+        return -1
+    }
+
     function previewPalette(it) {
-        paletteTimer.item = it
-        paletteTimer.restart()
-    }
-
-    function applyPalette(it) {
         if (!it) return
-        if (it.id === "custom") {
-            if (Colorway.id !== "custom")
-                Colorway.applyCustom(Colorway.custom.base, Colorway.custom.accent)
-        } else if (Colorway.id !== it.id) {
-            Colorway.applyId(it.id)
-        }
+        if (it.kind === "custom") Colorway.previewCustom(Colorway.custom.base, Colorway.custom.accent)
+        else Colorway.previewId(it.id)
     }
 
+    function commitPalette(it) {
+        if (!it) return
+        if (it.kind === "custom") Colorway.applyCustom(Colorway.custom.base, Colorway.custom.accent)
+        else Colorway.applyId(it.id)
+        root.keyboardNav = false
+        root.cursor = root.committedIndex()
+    }
+
+    function restorePalette() {
+        Colorway.reapply()
+        root.cursor = root.committedIndex()
+        root.keyboardNav = false
+    }
+
+    function navigatePalette(delta) {
+        const n = root.paletteItems.length
+        if (n === 0) return
+        root.keyboardNav = true
+        let i = root.cursor
+        if (i < 0) i = root.committedIndex()
+        i = (i + delta + n) % n
+        root.cursor = i
+        root.previewPalette(root.paletteItems[i])
+    }
+
+    // ── custom palette ─────────────────────────────────────────────────
     function previewCustom(base, accent) {
-        customTimer.base = base
-        customTimer.accent = accent
-        customTimer.restart()
+        Colorway.previewCustom(base, accent)
     }
 
-    function applyCustom(base, accent) {
-        if (base === Colorway.custom.base && accent === Colorway.custom.accent
-                && Colorway.id === "custom") return
+    function commitCustom(base, accent) {
         Colorway.applyCustom(base, accent)
+        root.keyboardNav = false
+        root.cursor = root.committedIndex()
     }
 
-    function pickLayout(key, id) {
-        ShellLayout.setPart(key, id)
+    // ── layout previews ────────────────────────────────────────────────
+    function previewKind(part) {
+        if (part === "launcher") return "launcher"
+        if (part === "power") return "power"
+        if (part === "menu") return "menu"
+        return ""
+    }
+
+    function previewLayout(part, id) {
+        root.pendingPreview = part + ":" + id
+        layoutClearTimer.stop()
+        layoutPreviewTimer.restart()
+    }
+
+    function leaveLayout(part, id) {
+        const key = part + ":" + id
+        if (root.pendingPreview === key) {
+            layoutPreviewTimer.stop()
+            root.pendingPreview = ""
+        }
+        if (root.shownPreview === key)
+            layoutClearTimer.restart()
+    }
+
+    function commitLayout(part, id) {
+        layoutPreviewTimer.stop()
+        layoutClearTimer.stop()
+        root.pendingPreview = ""
+        root.shownPreview = ""
+        Preview.clear()
+        ShellLayout.setPart(part, id)
+    }
+
+    function clearLayoutPreviews() {
+        layoutPreviewTimer.stop()
+        layoutClearTimer.stop()
+        root.pendingPreview = ""
+        root.shownPreview = ""
+        Preview.clear()
+        ShellLayout.clearAllPreviews()
     }
 
     function show(section) {
         root.scrollTarget = section || "colours"
+        root.cursor = root.committedIndex()
+        root.keyboardNav = false
+        Colorway.reapply()
         root.open = true
         root.closing = false
         root.overlayIn = true
@@ -110,6 +174,9 @@ Scope {
         root.closing = true
         root.open = false
         root.panelIn = false
+        root.keyboardNav = false
+        Colorway.reapply()
+        root.clearLayoutPreviews()
         overlayOutTimer.restart()
         closeTimer.restart()
     }
@@ -147,20 +214,31 @@ Scope {
         }
     }
 
-    // hover delays: a colour is applied after the pointer rests on it briefly
     Timer {
-        id: paletteTimer
-        interval: 90
-        property var item: null
-        onTriggered: root.applyPalette(item)
+        id: layoutPreviewTimer
+        interval: 130
+        onTriggered: {
+            const key = root.pendingPreview
+            if (key === "") return
+            root.shownPreview = key
+            const parts = key.split(":")
+            ShellLayout.previewPart(parts[0], parts[1])
+            const kind = root.previewKind(parts[0])
+            if (kind !== "") Preview.request(kind, "apps")
+        }
     }
 
     Timer {
-        id: customTimer
-        interval: 90
-        property string base: ""
-        property string accent: ""
-        onTriggered: root.applyCustom(base, accent)
+        id: layoutClearTimer
+        interval: 110
+        onTriggered: {
+            if (root.pendingPreview !== "") return
+            Preview.clear()
+            if (root.shownPreview !== "") {
+                ShellLayout.clearPreview(root.shownPreview.split(":")[0])
+                root.shownPreview = ""
+            }
+        }
     }
 
     PanelWindow {
@@ -181,15 +259,27 @@ Scope {
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Shortcut { sequence: "Escape"; onActivated: root.dismiss() }
-        Shortcut { sequence: "1"; onActivated: root.applyPalette(root.paletteItems[0]) }
-        Shortcut { sequence: "2"; onActivated: root.applyPalette(root.paletteItems[1]) }
-        Shortcut { sequence: "3"; onActivated: root.applyPalette(root.paletteItems[2]) }
-        Shortcut { sequence: "4"; onActivated: root.applyPalette(root.paletteItems[3]) }
-        Shortcut { sequence: "5"; onActivated: root.applyPalette(root.paletteItems[4]) }
-        Shortcut { sequence: "6"; onActivated: root.applyPalette(root.paletteItems[5]) }
-        Shortcut { sequence: "7"; onActivated: root.applyPalette(root.paletteItems[6]) }
-        Shortcut { sequence: "8"; onActivated: root.applyPalette(root.paletteItems[7]) }
-        Shortcut { sequence: "9"; onActivated: root.applyPalette(root.paletteItems[8]) }
+        Shortcut { sequence: "Left"; onActivated: root.navigatePalette(-1) }
+        Shortcut { sequence: "Right"; onActivated: root.navigatePalette(1) }
+        Shortcut { sequence: "Up"; onActivated: root.navigatePalette(-2) }
+        Shortcut { sequence: "Down"; onActivated: root.navigatePalette(2) }
+        Shortcut {
+            sequence: "Return"
+            onActivated: if (root.cursor >= 0) root.commitPalette(root.paletteItems[root.cursor])
+        }
+        Shortcut {
+            sequence: "Enter"
+            onActivated: if (root.cursor >= 0) root.commitPalette(root.paletteItems[root.cursor])
+        }
+        Shortcut { sequence: "1"; onActivated: root.commitPalette(root.paletteItems[0]) }
+        Shortcut { sequence: "2"; onActivated: root.commitPalette(root.paletteItems[1]) }
+        Shortcut { sequence: "3"; onActivated: root.commitPalette(root.paletteItems[2]) }
+        Shortcut { sequence: "4"; onActivated: root.commitPalette(root.paletteItems[3]) }
+        Shortcut { sequence: "5"; onActivated: root.commitPalette(root.paletteItems[4]) }
+        Shortcut { sequence: "6"; onActivated: root.commitPalette(root.paletteItems[5]) }
+        Shortcut { sequence: "7"; onActivated: root.commitPalette(root.paletteItems[6]) }
+        Shortcut { sequence: "8"; onActivated: root.commitPalette(root.paletteItems[7]) }
+        Shortcut { sequence: "9"; onActivated: root.commitPalette(root.paletteItems[8]) }
 
         Rectangle {
             anchors.fill: parent
@@ -284,7 +374,7 @@ Scope {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "hover colours · click layouts"
+                            text: "hover previews · click commits"
                             color: Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 11
@@ -318,7 +408,7 @@ Scope {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "applies on hover"
+                            text: "↑↓←→ preview · ↵ commit"
                             color: Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 9
@@ -351,19 +441,22 @@ Scope {
 
                                 readonly property var item: palTile.modelData
                                 readonly property bool active: root.isPaletteActive(palTile.item)
+                                readonly property bool focused: root.cursor === palTile.index
 
                                 width: (paletteGrid.width - 6) / 2
                                 height: 46
                                 radius: 11
-                                color: palMouse.containsMouse || palTile.active
-                                    ? Theme.alpha(Theme.accent, 0.13)
-                                    : Theme.alpha(Theme.fg, 0.035)
+                                color: palTile.focused
+                                    ? Theme.alpha(Theme.accent, 0.16)
+                                    : (palTile.active
+                                        ? Theme.alpha(Theme.accent, 0.10)
+                                        : Theme.alpha(Theme.fg, 0.035))
                                 border.width: 1
-                                border.color: palTile.active
+                                border.color: palTile.focused
                                     ? Theme.accent
-                                    : (palMouse.containsMouse ? Theme.accentSoft : Theme.line)
+                                    : (palTile.active ? Theme.accentSoft : Theme.line)
 
-                                Behavior on color { ColorAnimation { duration: 110 } }
+                                Behavior on color { ColorAnimation { duration: 100 } }
 
                                 // preview chip
                                 Rectangle {
@@ -412,7 +505,7 @@ Scope {
                                     color: Theme.fg
                                     font.family: Theme.font
                                     font.pixelSize: 11
-                                    font.bold: palTile.active
+                                    font.bold: palTile.focused || palTile.active
                                     elide: Text.ElideRight
                                 }
 
@@ -434,12 +527,15 @@ Scope {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
 
-                                    onEntered: root.previewPalette(palTile.item)
-                                    onExited: if (paletteTimer.item === palTile.item) paletteTimer.stop()
-                                    onClicked: {
-                                        paletteTimer.stop()
-                                        root.applyPalette(palTile.item)
+                                    onEntered: {
+                                        root.keyboardNav = false
+                                        root.cursor = palTile.index
+                                        root.previewPalette(palTile.item)
                                     }
+                                    onExited: {
+                                        if (!root.keyboardNav) root.restorePalette()
+                                    }
+                                    onClicked: root.commitPalette(palTile.item)
                                 }
                             }
                         }
@@ -489,11 +585,8 @@ Scope {
                                     cursorShape: Qt.PointingHandCursor
 
                                     onEntered: root.previewCustom(baseChip.modelData.id, Colorway.custom.accent)
-                                    onExited: customTimer.stop()
-                                    onClicked: {
-                                        customTimer.stop()
-                                        root.applyCustom(baseChip.modelData.id, Colorway.custom.accent)
-                                    }
+                                    onExited: if (!root.keyboardNav) root.restorePalette()
+                                    onClicked: root.commitCustom(baseChip.modelData.id, Colorway.custom.accent)
                                 }
                             }
                         }
@@ -535,11 +628,8 @@ Scope {
                                     cursorShape: Qt.PointingHandCursor
 
                                     onEntered: root.previewCustom(Colorway.custom.base, dot.modelData)
-                                    onExited: customTimer.stop()
-                                    onClicked: {
-                                        customTimer.stop()
-                                        root.applyCustom(Colorway.custom.base, dot.modelData)
-                                    }
+                                    onExited: if (!root.keyboardNav) root.restorePalette()
+                                    onClicked: root.commitCustom(Colorway.custom.base, dot.modelData)
                                 }
                             }
                         }
@@ -587,56 +677,7 @@ Scope {
                                 }
                             }
 
-                            // top bar: plain chips (no previews)
                             Row {
-                                visible: !section.modelData.previews
-                                width: parent.width
-                                spacing: 8
-
-                                Repeater {
-                                    model: section.modelData.options
-
-                                    delegate: Rectangle {
-                                        id: barChip
-
-                                        required property var modelData
-
-                                        readonly property bool on: section.modelData.current === barChip.modelData.id
-
-                                        width: (contentColumn.width - 16) / 3
-                                        height: 42
-                                        radius: 11
-                                        color: barChip.on
-                                            ? Theme.alpha(Theme.accent, 0.16)
-                                            : (barHover.hovered
-                                                ? Theme.alpha(Theme.accent, 0.09)
-                                                : Theme.alpha(Theme.fg, 0.035))
-                                        border.width: 1
-                                        border.color: barChip.on ? Theme.accent : Theme.line
-
-                                        HoverHandler { id: barHover }
-
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: barChip.modelData.label
-                                            color: barChip.on ? Theme.accent : Theme.fg
-                                            font.family: Theme.font
-                                            font.pixelSize: 10
-                                            font.bold: barChip.on
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.pickLayout(section.modelData.key, barChip.modelData.id)
-                                        }
-                                    }
-                                }
-                            }
-
-                            // launcher / power / menu: live mock-ups
-                            Row {
-                                visible: section.modelData.previews
                                 width: parent.width
                                 spacing: 8
 
@@ -649,32 +690,24 @@ Scope {
                                         required property var modelData
 
                                         readonly property bool on: section.modelData.current === optTile.modelData.id
-                                        readonly property string pvKind: section.modelData.key + ":" + optTile.modelData.id
 
                                         width: (contentColumn.width - 16) / 3
-                                        height: 100
-                                        radius: 12
+                                        height: 46
+                                        radius: 11
                                         color: optTile.on
                                             ? Theme.alpha(Theme.accent, 0.14)
-                                            : (optMouse.containsMouse
+                                            : (optHover.containsMouse
                                                 ? Theme.alpha(Theme.accent, 0.08)
                                                 : Theme.alpha(Theme.fg, 0.03))
                                         border.width: 1
                                         border.color: optTile.on ? Theme.accent : Theme.line
 
-                                        Behavior on color { ColorAnimation { duration: 110 } }
-
-                                        LayoutPreview {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            y: 7
-                                            kind: optTile.pvKind
-                                        }
+                                        Behavior on color { ColorAnimation { duration: 100 } }
 
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            y: 76
-                                            width: parent.width - 10
-                                            horizontalAlignment: Text.AlignHCenter
+                                            x: 9
+                                            y: 6
+                                            width: parent.width - 14
                                             text: optTile.modelData.label
                                             color: optTile.on ? Theme.accent : Theme.fg
                                             font.family: Theme.font
@@ -684,23 +717,37 @@ Scope {
                                         }
 
                                         Text {
-                                            x: parent.width - 16
+                                            x: 9
+                                            y: 23
+                                            width: parent.width - 14
+                                            text: optTile.modelData.desc
+                                            color: Theme.muted
+                                            font.family: Theme.font
+                                            font.pixelSize: 8
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Text {
+                                            x: parent.width - 15
                                             y: 5
                                             visible: optTile.on
                                             text: "✓"
                                             color: Theme.accent
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 9
                                             font.bold: true
                                         }
 
                                         MouseArea {
-                                            id: optMouse
+                                            id: optHover
 
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.pickLayout(section.modelData.key, optTile.modelData.id)
+
+                                            onEntered: root.previewLayout(section.modelData.key, optTile.modelData.id)
+                                            onExited: root.leaveLayout(section.modelData.key, optTile.modelData.id)
+                                            onClicked: root.commitLayout(section.modelData.key, optTile.modelData.id)
                                         }
                                     }
                                 }

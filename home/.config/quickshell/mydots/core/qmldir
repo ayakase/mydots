@@ -7,4 +7,4 @@ Keycap 1.0 Keycap.qml
 LockScreen 1.0 LockScreen.qml
 Notifications 1.0 Notifications.qml
 ShellMenu 1.0 ShellMenu.qml
-LayoutPreview 1.0 LayoutPreview.qml
+singleton Preview 1.0 Preview.qml

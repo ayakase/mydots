@@ -22,6 +22,7 @@ Scope {
 
     property string mode: "apps"      // apps | windows
     property bool open: false
+    property bool previewOn: false
     property bool closing: false
     property bool overlayIn: false
     property bool panelIn: false
@@ -121,7 +122,8 @@ Scope {
         root.refresh(false, true)
     }
 
-    function openWith(m) {
+    function openWith(m, preview) {
+        root.previewOn = !!preview
         root.mode = m
         root.query = ""
         root.open = true
@@ -131,8 +133,10 @@ Scope {
         root.hoverReady = false
         input.text = ""
         root.refresh(false, true)
-        input.forceActiveFocus()
-        focusTimer.restart()
+        if (!root.previewOn) {
+            input.forceActiveFocus()
+            focusTimer.restart()
+        }
         hoverTimer.restart()
         panelTimer.restart()
     }
@@ -143,6 +147,7 @@ Scope {
         // visible binding evaluates false for one frame and the layer
         // surface is unmapped + remapped -> flash/flicker
         root.closing = true
+        root.previewOn = false
         root.open = false
         root.panelIn = false
         overlayOutTimer.restart()
@@ -168,6 +173,7 @@ Scope {
     }
 
     function activate(i) {
+        if (root.previewOn) return
         const e = root.filtered[i]
         if (!e) return
         root.dismiss()
@@ -215,6 +221,8 @@ Scope {
     Component.onCompleted: {
         root.refresh(false, true)
         usageLoad.running = true
+        if (Preview.active && Preview.kind === "launcher")
+            root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
     }
 
     // apps list may still be loading right after startup
@@ -283,9 +291,9 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.layer: (root.previewOn || root.closing) ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-launcher"
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Shortcut {
             sequence: "Left"
@@ -335,7 +343,7 @@ Scope {
         // fullscreen dim: fades in first, never scales with the card
         Rectangle {
             anchors.fill: parent
-            color: Theme.overlay
+            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.85)
             opacity: root.overlayIn ? 1 : 0
 
             Behavior on opacity {
@@ -348,24 +356,14 @@ Scope {
             }
         }
 
-        Rectangle {
+        // no card: the dial floats directly on the dimmed overlay
+        Item {
             id: panel
 
             width: root.panelW
             height: root.panelH
             x: Math.round((parent.width - root.panelW) / 2)
             y: Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24)
-            radius: 26
-            color: Theme.bg
-            border.width: 1
-            border.color: Theme.alpha(Theme.fg, 0.10)
-
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 1) }
-                GradientStop { position: 0.55; color: Theme.mix(Theme.cardTop, Theme.bg, 0.35) }
-                GradientStop { position: 1.0; color: Qt.rgba(Theme.cardBottom.r, Theme.cardBottom.g, Theme.cardBottom.b, 1) }
-            }
 
             opacity: root.panelIn ? 1 : 0
             scale: root.panelIn ? 1 : 0.96
@@ -377,10 +375,6 @@ Scope {
                 NumberAnimation { duration: root.panelIn ? 220 : 130; easing.type: Easing.OutCubic }
             }
 
-            MouseArea {
-                anchors.fill: parent
-            }
-
             // faint dial ring
             Rectangle {
                 x: root.centerX - root.ringR
@@ -390,7 +384,7 @@ Scope {
                 radius: root.ringR
                 color: "transparent"
                 border.width: 1
-                border.color: Theme.alpha(Theme.fg, 0.07)
+                border.color: Theme.alpha(Theme.accent, 0.18)
             }
 
             // ── central readout ──────────────────────────────────────────
@@ -678,7 +672,7 @@ Scope {
                 width: root.panelW - 48
                 height: 48
                 radius: 14
-                color: Theme.alpha(Theme.bg, 0.62)
+                color: Theme.alpha(Theme.cardBottom, 0.90)
                 border.width: 1
                 border.color: input.activeFocus
                     ? Theme.alpha(Theme.accent, 0.42)
@@ -781,4 +775,14 @@ Scope {
             }
         }
     }
+    Connections {
+        target: Preview
+        function onChanged() {
+            if (Preview.active && Preview.kind === "launcher")
+                root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
+            else if (root.previewOn)
+                root.dismiss()
+        }
+    }
+
 }

@@ -39,8 +39,12 @@ QtObject {
 
     // ── custom palette derivation ────────────────────────────────────────
     function customTokens() {
-        const dark = root.custom.base !== "light"
-        const accent = Qt.color(root.custom.accent || "#c6a0f6")
+        return root.customTokensFor(root.custom.base, root.custom.accent)
+    }
+
+    function customTokensFor(base, accentHex) {
+        const dark = base !== "light"
+        const accent = Qt.color(accentHex || "#c6a0f6")
         const bg = dark ? Qt.color("#101019") : Qt.color("#f7f7fb")
         const surface = dark ? Qt.color("#1a1a25") : Qt.color("#ffffff")
         const fg = dark ? Qt.color("#e5e8f2") : Qt.color("#22252e")
@@ -78,6 +82,22 @@ QtObject {
         Theme.apply(root.customTokens())
         root.save()
         root.applySystem()
+    }
+
+    // live preview: apply the tokens only; nothing is saved and the window
+    // borders / kitty keep the committed palette until the choice is committed
+    function previewId(id) {
+        const p = root.presets.find(x => x.id === id)
+        if (p) Theme.apply(Theme.derive(Object.assign({}, p)))
+    }
+
+    function previewCustom(base, accent) {
+        Theme.apply(Theme.derive(root.customTokensFor(base, accent)))
+    }
+
+    function reapply() {
+        if (root.id === "custom") root.previewCustom(root.custom.base, root.custom.accent)
+        else root.previewId(root.id)
     }
 
     function next() {
