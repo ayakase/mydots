@@ -205,9 +205,9 @@ Scope {
 
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Theme.cardTop }
+                GradientStop { position: 0.0; color: Theme.solid(Theme.cardTop) }
                 GradientStop { position: 0.6; color: Theme.mix(Theme.cardTop, Theme.accent, 0.12) }
-                GradientStop { position: 1.0; color: Theme.cardBottom }
+                GradientStop { position: 1.0; color: Theme.solid(Theme.cardBottom) }
             }
 
             opacity: root.panelIn ? 1 : 0

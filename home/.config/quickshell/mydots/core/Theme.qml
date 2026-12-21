@@ -87,13 +87,19 @@ QtObject {
         return Qt.rgba(col.r, col.g, col.b, a)
     }
 
+    // gradient stops take an explicit opaque colour: some Qt versions
+    // interpolate QColor property bindings with a stray alpha otherwise
+    function solid(c) {
+        const col = root._c(c)
+        return Qt.rgba(col.r, col.g, col.b, 1)
+    }
+
     function mix(a, b, t) {
         const ca = root._c(a)
         const cb = root._c(b)
         return Qt.rgba(ca.r + (cb.r - ca.r) * t,
                        ca.g + (cb.g - ca.g) * t,
-                       ca.b + (cb.b - ca.b) * t,
-                       ca.a + (cb.a - ca.a) * t)
+                       ca.b + (cb.b - ca.b) * t, 1)
     }
 
     function luminance(c) {
