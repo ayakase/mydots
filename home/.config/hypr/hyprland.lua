@@ -372,6 +372,14 @@ hl.layer_rule({
   no_anim = true,
 })
 
+-- Launcher / clipboard / power menu draw their own overlay + card animation;
+-- keep Hyprland from popin-scaling the whole layer surface (and its overlay).
+hl.layer_rule({
+  name = "quickshell_menus_no_anim",
+  match = { namespace = "^(quickshell-launcher|quickshell-menu|quickshell-power)$" },
+  no_anim = true,
+})
+
 -- ----------------------------------------------------------------------------
 -- Helper functions for binds
 -- ----------------------------------------------------------------------------
