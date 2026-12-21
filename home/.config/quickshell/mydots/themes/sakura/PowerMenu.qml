@@ -197,18 +197,6 @@ Scope {
 
             MouseArea { anchors.fill: parent }
 
-            Text {
-                anchors.right: parent.right
-                anchors.rightMargin: 14
-                anchors.top: parent.top
-                anchors.topMargin: 6
-                text: "❀"
-                color: Theme.accent
-                opacity: 0.18
-                font.family: Theme.font
-                font.pixelSize: 32
-            }
-
             ColumnLayout {
                 id: body
 

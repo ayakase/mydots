@@ -48,7 +48,7 @@ Item {
                 width: 84
                 height: 84
                 radius: 42
-                color: root.linked ? Qt.rgba(139 / 255, 213 / 255, 202 / 255, 0.12) : Theme.chip
+                color: root.linked ? Qt.rgba(Theme.teal.r, Theme.teal.g, Theme.teal.b, 0.14) : Theme.chip
                 border.width: 1
                 border.color: root.linked ? Theme.accentSoft : Theme.line
 
@@ -81,7 +81,7 @@ Item {
             width: parent.width
             height: 38
             radius: 9
-            color: refreshHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+            color: refreshHover.hovered ? Theme.chip : "transparent"
 
             HoverHandler { id: refreshHover }
 
@@ -117,7 +117,7 @@ Item {
             width: parent.width
             height: 38
             radius: 9
-            color: managerHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+            color: managerHover.hovered ? Theme.chip : "transparent"
 
             HoverHandler { id: managerHover }
 

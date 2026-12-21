@@ -41,10 +41,10 @@ Item {
                 width: 96
                 height: 96
                 radius: 48
-                color: root.enabled ? Qt.rgba(152 / 255, 195 / 255, 121 / 255, 0.14)
+                color: root.enabled ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.16)
                                     : Theme.chip
                 border.width: 1
-                border.color: root.enabled ? Qt.rgba(152 / 255, 195 / 255, 121 / 255, 0.5)
+                border.color: root.enabled ? Qt.rgba(Theme.green.r, Theme.green.g, Theme.green.b, 0.55)
                                            : Theme.line
 
                 Behavior on color {
@@ -54,7 +54,7 @@ Item {
                 Text {
                     anchors.centerIn: parent
                     text: "󰅶"
-                    color: root.enabled ? "#98c379" : Theme.muted
+                    color: root.enabled ? Theme.green : Theme.muted
                     font.family: Theme.font
                     font.pixelSize: 44
                     scale: cafeHover.hovered ? 1.06 : 1

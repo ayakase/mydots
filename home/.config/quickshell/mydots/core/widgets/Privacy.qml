@@ -48,14 +48,14 @@ Item {
         Text {
             visible: w.video
             text: "󰍹"
-            color: "#ffcc66"
+            color: Theme.yellow
             font.family: Theme.font
             font.pixelSize: 12
         }
         Text {
             visible: w.audio
             text: "󰍬"
-            color: "#ffcc66"
+            color: Theme.yellow
             font.family: Theme.font
             font.pixelSize: 12
         }

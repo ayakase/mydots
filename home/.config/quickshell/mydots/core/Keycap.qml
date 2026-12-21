@@ -11,9 +11,9 @@ Rectangle {
     implicitWidth: text.implicitWidth + 14
     implicitHeight: 22
     radius: 6
-    color: Qt.rgba(1, 1, 1, 0.055)
+    color: Theme.chip
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.10)
+    border.color: Theme.line
 
     Text {
         id: text

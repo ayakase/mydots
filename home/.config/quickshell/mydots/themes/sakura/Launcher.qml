@@ -27,6 +27,7 @@ Scope {
     property bool overlayIn: false
     property bool panelIn: false
     property bool hoverReady: false
+    property int hoverIndex: -1
     property string query: ""
     property int selected: 0
 
@@ -126,6 +127,7 @@ Scope {
         root.overlayIn = true
         root.panelIn = false
         root.hoverReady = false
+        root.hoverIndex = -1
         input.text = ""
         root.refresh(false, true)
         input.forceActiveFocus()
@@ -255,7 +257,11 @@ Scope {
     Timer {
         id: hoverTimer
         interval: 240
-        onTriggered: root.hoverReady = true
+        onTriggered: {
+            root.hoverReady = true
+            if (root.hoverIndex >= 0 && root.hoverIndex < root.shownCount)
+                root.selected = root.hoverIndex
+        }
     }
 
     PanelWindow {
@@ -341,11 +347,11 @@ Scope {
             // drifting petals behind the content
             Repeater {
                 model: [
-                    { px: 64, py: 120, r: 24, s: 12 },
-                    { px: 486, py: 210, r: -32, s: 10 },
-                    { px: 98, py: 452, r: 48, s: 9 },
-                    { px: 502, py: 560, r: -18, s: 13 },
-                    { px: 290, py: 300, r: 70, s: 8 }
+                    { px: 5, py: 150, r: 24, s: 8 },
+                    { px: 567, py: 268, r: -32, s: 7 },
+                    { px: 6, py: 438, r: 48, s: 7 },
+                    { px: 566, py: 540, r: -18, s: 8 },
+                    { px: 548, py: 664, r: 18, s: 8 }
                 ]
                 delegate: Rectangle {
                     required property var modelData
@@ -353,7 +359,7 @@ Scope {
                     height: modelData.s * 0.62
                     radius: height / 2
                     color: Theme.accent
-                    opacity: 0.16
+                    opacity: 0.35
                     x: modelData.px
                     rotation: modelData.r
 
@@ -534,8 +540,10 @@ Scope {
                             id: rowHover
                             enabled: row.shown
                             onHoveredChanged: {
-                                if (hovered && row.shown && root.hoverReady)
-                                    root.selected = row.rank
+                                if (hovered && row.shown) {
+                                    if (root.hoverReady) root.selected = row.rank
+                                    else root.hoverIndex = row.rank
+                                }
                             }
                         }
 

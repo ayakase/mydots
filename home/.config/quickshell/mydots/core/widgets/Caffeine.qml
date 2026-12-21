@@ -59,7 +59,7 @@ Item {
         id: icon
         anchors.centerIn: parent
         text: w.label
-        color: w.enabled ? "#98c379" : Theme.muted
+        color: w.enabled ? Theme.green : Theme.muted
         font.family: Theme.font
         font.pixelSize: 12
     }

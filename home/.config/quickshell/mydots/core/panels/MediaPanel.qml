@@ -176,17 +176,18 @@ Item {
                         avg /= n
 
                         const inner = 54 + avg * 6
-                        const teal = [139, 213, 202]
-                        const accent = [198, 160, 246]
+                        const teal = [Math.round(Theme.teal.r * 255), Math.round(Theme.teal.g * 255), Math.round(Theme.teal.b * 255)]
+                        const accent = [Math.round(Theme.accent.r * 255), Math.round(Theme.accent.g * 255), Math.round(Theme.accent.b * 255)]
+                        const fg = [Math.round(Theme.fg.r * 255), Math.round(Theme.fg.g * 255), Math.round(Theme.fg.b * 255)]
 
                         const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, inner + 48)
-                        glow.addColorStop(0, "rgba(198,160,246,0.18)")
-                        glow.addColorStop(0.55, "rgba(139,213,202,0.07)")
+                        glow.addColorStop(0, `rgba(${accent[0]},${accent[1]},${accent[2]},0.20)`)
+                        glow.addColorStop(0.55, `rgba(${teal[0]},${teal[1]},${teal[2]},0.09)`)
                         glow.addColorStop(1, "rgba(0,0,0,0)")
                         ctx.fillStyle = glow
                         ctx.fillRect(0, 0, width, height)
 
-                        ctx.strokeStyle = "rgba(255,255,255,0.06)"
+                        ctx.strokeStyle = `rgba(${fg[0]},${fg[1]},${fg[2]},0.12)`
                         ctx.lineWidth = 1
                         ctx.beginPath()
                         ctx.arc(cx, cy, inner - 10, 0, Math.PI * 2)
@@ -233,7 +234,7 @@ Item {
                     width: 84
                     height: 84
                     radius: 42
-                    color: Qt.rgba(1, 1, 1, 0.05)
+                    color: Theme.chip
 
                     Text {
                         anchors.centerIn: parent

@@ -29,7 +29,7 @@ Item {
                 const i = Math.max(0, Math.min(10, Math.round(w.pct / 10)))
                 return w.icons[i]
             }
-            color: w.pct >= 0 && w.pct <= 15 && !w.plugged ? "#ff7b72" : Theme.accent
+            color: w.pct >= 0 && w.pct <= 15 && !w.plugged ? Theme.red : Theme.accent
             font.family: Theme.font
             font.pixelSize: 12
         }

@@ -15,9 +15,9 @@ Item {
         "performance": "Performance"
     })
     readonly property var tints: ({
-        "saver": "#a6da95",
-        "balanced": "#8bd5ca",
-        "performance": "#ed8796"
+        "saver": Theme.green,
+        "balanced": Theme.teal,
+        "performance": Theme.red
     })
 
     function isActive(mode) {
@@ -63,7 +63,7 @@ Item {
                     height: 112
                     radius: 12
                     color: active ? Qt.rgba(tint.r, tint.g, tint.b, 0.16)
-                         : (cardHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Theme.chip)
+                         : (cardHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) : Theme.chip)
                     border.width: active ? 1 : 0
                     border.color: Qt.rgba(tint.r, tint.g, tint.b, 0.65)
 

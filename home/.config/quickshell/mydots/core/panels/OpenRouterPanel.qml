@@ -80,7 +80,7 @@ Item {
                 Layout.fillWidth: true
                 height: 12
                 radius: 6
-                color: Qt.rgba(1, 1, 1, 0.08)
+                color: Theme.chip
 
                 Rectangle {
                     width: parent.width * Math.max(0, Math.min(1,
@@ -263,7 +263,7 @@ Item {
                         Layout.fillWidth: true
                         height: 8
                         radius: 4
-                        color: Qt.rgba(1, 1, 1, 0.06)
+                        color: Theme.chip
 
                         Rectangle {
                             width: {

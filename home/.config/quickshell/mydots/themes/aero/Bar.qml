@@ -336,7 +336,7 @@ PanelWindow {
         panelId: "power"
         targetScreen: root.screen
         anchorItem: powerSlot
-        panelWidth: 330
+        panelWidth: 400
         PowerPanel { widget: powerWidget }
     }
 
@@ -345,7 +345,7 @@ PanelWindow {
         panelId: "caffeine"
         targetScreen: root.screen
         anchorItem: caffeineSlot
-        panelWidth: 300
+        panelWidth: 360
         CaffeinePanel { widget: caffeineWidget }
     }
 

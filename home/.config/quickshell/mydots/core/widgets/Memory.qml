@@ -19,7 +19,7 @@ Item {
 
         Text {
             text: "󰘚"
-            color: w.pct >= 90 ? "#ff7b72" : Theme.accent
+            color: w.pct >= 90 ? Theme.red : Theme.accent
             font.family: Theme.font
             font.pixelSize: 12
         }

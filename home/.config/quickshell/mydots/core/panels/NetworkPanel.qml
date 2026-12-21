@@ -139,7 +139,7 @@ Item {
 
             Text {
                 text: "󰇚"
-                color: "#99ffdd"
+                color: Theme.teal
                 font.family: Theme.font
                 font.pixelSize: 13
             }
@@ -153,7 +153,7 @@ Item {
             Item { Layout.fillWidth: true }
             Text {
                 text: "󰕒"
-                color: "#ffcc66"
+                color: Theme.yellow
                 font.family: Theme.font
                 font.pixelSize: 13
             }
@@ -182,7 +182,7 @@ Item {
                 const yFor = (v) => height - Math.max(0, Math.min(1, v / peak)) * (height - 4)
 
                 // baseline
-                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.06)
+                ctx.strokeStyle = Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.14)
                 ctx.lineWidth = 1
                 ctx.beginPath()
                 ctx.moveTo(0, height - 0.5)
@@ -197,7 +197,7 @@ Item {
                 }
                 ctx.lineTo(width, height)
                 ctx.closePath()
-                ctx.fillStyle = Qt.rgba(0.6, 1, 0.87, 0.14)
+                ctx.fillStyle = Qt.rgba(Theme.teal.r, Theme.teal.g, Theme.teal.b, 0.16)
                 ctx.fill()
 
                 // download line
@@ -208,7 +208,7 @@ Item {
                     if (i === 0) ctx.moveTo(x, y)
                     else ctx.lineTo(x, y)
                 }
-                ctx.strokeStyle = "#99ffdd"
+                ctx.strokeStyle = Qt.rgba(Theme.teal.r, Theme.teal.g, Theme.teal.b, 1)
                 ctx.lineWidth = 1.6
                 ctx.stroke()
 
@@ -220,7 +220,7 @@ Item {
                     if (i === 0) ctx.moveTo(x, y)
                     else ctx.lineTo(x, y)
                 }
-                ctx.strokeStyle = "#ffcc66"
+                ctx.strokeStyle = Qt.rgba(Theme.yellow.r, Theme.yellow.g, Theme.yellow.b, 1)
                 ctx.lineWidth = 1.4
                 ctx.stroke()
             }

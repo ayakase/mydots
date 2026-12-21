@@ -149,8 +149,8 @@ Item {
                     width: cardW
                     height: 158
                     radius: 10
-                    color: modelData.focused ? Qt.rgba(198 / 255, 160 / 255, 246 / 255, 0.10)
-                         : (cardHover.hovered ? Qt.rgba(1, 1, 1, 0.05) : Theme.chip)
+                    color: modelData.focused ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+                         : (cardHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.07) : Theme.chip)
                     border.width: modelData.focused ? 1 : 0
                     border.color: Theme.accentSoft
 
@@ -171,7 +171,7 @@ Item {
                                 width: 20
                                 height: 20
                                 radius: 6
-                                color: modelData.focused ? Theme.accent : Qt.rgba(1, 1, 1, 0.08)
+                                color: modelData.focused ? Theme.accent : Theme.chip
 
                                 Text {
                                     anchors.centerIn: parent
@@ -199,7 +199,7 @@ Item {
                             radius: 6
                             color: Qt.rgba(0, 0, 0, 0.28)
                             border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.05)
+                            border.color: Theme.line
                             clip: true
 
                             Repeater {

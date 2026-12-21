@@ -29,6 +29,7 @@ Scope {
     property bool overlayIn: false
     property bool panelIn: false
     property bool hoverReady: false
+    property int hoverIndex: -1
     property string query: ""
     property int selected: 0
 
@@ -128,6 +129,7 @@ Scope {
         root.overlayIn = true
         root.panelIn = false
         root.hoverReady = false
+        root.hoverIndex = -1
         input.text = ""
         root.refresh(false, true)
         input.forceActiveFocus()
@@ -257,7 +259,11 @@ Scope {
     Timer {
         id: hoverTimer
         interval: 240
-        onTriggered: root.hoverReady = true
+        onTriggered: {
+            root.hoverReady = true
+            if (root.hoverIndex >= 0 && root.hoverIndex < root.shownCount)
+                root.selected = root.hoverIndex
+        }
     }
 
     PanelWindow {
@@ -512,8 +518,10 @@ Scope {
                         id: nodeHover
                         enabled: node.shown
                         onHoveredChanged: {
-                            if (hovered && node.shown && root.hoverReady)
-                                root.selected = node.rank
+                            if (hovered && node.shown) {
+                                if (root.hoverReady) root.selected = node.rank
+                                else root.hoverIndex = node.rank
+                            }
                         }
                     }
 

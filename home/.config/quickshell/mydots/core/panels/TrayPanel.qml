@@ -43,7 +43,7 @@ Item {
                 width: body.width
                 height: 34
                 radius: 8
-                color: trayHover.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                color: trayHover.hovered ? Theme.chip : "transparent"
 
                 HoverHandler { id: trayHover }
 

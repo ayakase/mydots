@@ -109,19 +109,6 @@ PanelWindow {
             }
         }
 
-        // faint blossom watermark
-        Text {
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            anchors.top: parent.top
-            anchors.topMargin: 4
-            text: "❀"
-            color: Theme.accent
-            opacity: 0.16
-            font.family: Theme.font
-            font.pixelSize: 34
-        }
-
         Column {
             id: body
             x: 18

@@ -46,7 +46,7 @@ Item {
     function tempColour(v) {
         if (v === null || v === undefined) return Theme.muted
         if (v >= 90) return Theme.red
-        if (v >= 80) return "#ff9966"
+        if (v >= 80) return Theme.yellow
         return Theme.fg
     }
 
@@ -182,7 +182,7 @@ Item {
                 const yFor = (v) => height - Math.max(0, Math.min(1, v / 100)) * (height - 2)
 
                 // 50% guide
-                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.05)
+                ctx.strokeStyle = Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.12)
                 ctx.lineWidth = 1
                 ctx.beginPath()
                 ctx.moveTo(0, yFor(50))
@@ -197,7 +197,7 @@ Item {
                 }
                 ctx.lineTo(width, height)
                 ctx.closePath()
-                ctx.fillStyle = Qt.rgba(198 / 255, 160 / 255, 246 / 255, 0.16)
+                ctx.fillStyle = Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
                 ctx.fill()
 
                 // line

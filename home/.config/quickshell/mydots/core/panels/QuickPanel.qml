@@ -88,7 +88,7 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    color: Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "−"
@@ -120,7 +120,7 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    color: Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "+"
@@ -139,8 +139,8 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: root.volMuted ? Qt.rgba(237 / 255, 135 / 255, 150 / 255, 0.25)
-                                         : Qt.rgba(1, 1, 1, 0.06)
+                    color: root.volMuted ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.25)
+                                         : Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "󰝟"
@@ -196,7 +196,7 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    color: Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "−"
@@ -228,7 +228,7 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    color: Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "+"
@@ -247,8 +247,8 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: root.micMuted ? Qt.rgba(237 / 255, 135 / 255, 150 / 255, 0.25)
-                                         : Qt.rgba(1, 1, 1, 0.06)
+                    color: root.micMuted ? Qt.rgba(Theme.red.r, Theme.red.g, Theme.red.b, 0.25)
+                                         : Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "󰍭"
@@ -304,7 +304,7 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    color: Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "−"
@@ -336,7 +336,7 @@ Item {
                     width: 24
                     height: 24
                     radius: 7
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    color: Theme.chip
                     Text {
                         anchors.centerIn: parent
                         text: "+"
@@ -368,7 +368,7 @@ Item {
                 Layout.fillWidth: true
                 height: 32
                 radius: 9
-                color: updateHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Theme.chip
+                color: updateHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : Theme.chip
 
                 HoverHandler { id: updateHover }
 
@@ -391,7 +391,7 @@ Item {
                 Layout.fillWidth: true
                 height: 32
                 radius: 9
-                color: keyHover.hovered ? Qt.rgba(1, 1, 1, 0.07) : Theme.chip
+                color: keyHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14) : Theme.chip
 
                 HoverHandler { id: keyHover }
 

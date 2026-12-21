@@ -50,7 +50,7 @@ Item {
             Layout.preferredWidth: 54
             horizontalAlignment: Text.AlignRight
             text: "󰇚 " + w.rate(w.stats.rx)
-            color: "#99ffdd"
+            color: Theme.teal
             font.family: Theme.font
             font.pixelSize: 12
         }
@@ -58,7 +58,7 @@ Item {
             Layout.preferredWidth: 54
             horizontalAlignment: Text.AlignRight
             text: "󰕒 " + w.rate(w.stats.tx)
-            color: "#ffcc66"
+            color: Theme.yellow
             font.family: Theme.font
             font.pixelSize: 12
         }

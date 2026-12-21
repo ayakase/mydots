@@ -22,6 +22,11 @@ Scope {
     property var all: []
     property var items: []
 
+    readonly property int rowH: root.mode === "keys" ? 32 : 38
+    readonly property int rowGap: 2
+    readonly property int maxRows: root.mode === "keys" ? 11 : 9
+    readonly property int shownRows: Math.min(root.items.length, root.maxRows)
+
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
         const name = fm ? fm.name : ""
@@ -185,7 +190,8 @@ Scope {
             id: panel
 
             width: 660
-            height: Math.min(480, 104 + list.contentHeight)
+            height: 104 + (root.shownRows > 0
+                ? root.shownRows * (root.rowH + root.rowGap) - root.rowGap : 0)
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.16
             radius: 24
@@ -213,18 +219,6 @@ Scope {
 
             MouseArea {
                 anchors.fill: parent
-            }
-
-            Text {
-                anchors.right: parent.right
-                anchors.rightMargin: 14
-                anchors.top: parent.top
-                anchors.topMargin: 4
-                text: "❀"
-                color: Theme.accent
-                opacity: 0.16
-                font.family: Theme.font
-                font.pixelSize: 32
             }
 
             // soft top sheen
@@ -334,7 +328,7 @@ Scope {
                         readonly property bool current: row.index === root.selected
 
                         width: list.width
-                        height: root.mode === "keys" ? 32 : 38
+                        height: root.rowH
                         radius: 12
                         color: row.current
                             ? Theme.chip

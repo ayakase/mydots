@@ -11,9 +11,9 @@ Item {
 
     function colour(v) {
         if (v === null || v === undefined) return Theme.muted
-        if (v >= 90) return "#ff5555"
-        if (v >= 85) return "#ff6666"
-        if (v >= 80) return "#ff7b72"
+        if (v >= 90) return Theme.red
+        if (v >= 85) return Theme.red
+        if (v >= 80) return Theme.yellow
         return Theme.fg
     }
     function label(v) {
