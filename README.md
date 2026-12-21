@@ -79,7 +79,7 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
-| `Super + T` | cycle shell theme (`scifi` → `aero` → `sakura`) |
+| `Super + T` | theme picker menu (`scifi` / `aero` / `sakura`) |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
@@ -111,8 +111,9 @@ home/.local/share/mydots/          session scripts + wallpaper
 
 ## Themes
 
-`Super + T` cycles through three themes with different bar and menu layouts,
-not just recolours:
+`Super + T` opens the theme picker menu: arrows move, `Enter`/click applies,
+`1`–`3` quick-pick, `Esc` closes. The three themes have different bar and menu
+layouts, not just recolours:
 
 - **scifi** — dark pill islands, morphing panels, radial dial launcher,
   horizontal tile power menu.
@@ -123,7 +124,8 @@ not just recolours:
 
 Shared tokens live in each `themes/<name>/theme.json`; the choice is saved to
 `~/.local/state/mydots/theme`. IPC:
-`qs -c mydots ipc call theme next | prev | set <name> | current | list`.
+`qs -c mydots ipc call theme menu | toggle | dismiss | state |
+next | prev | set <name> | current | list`.
 
 ## Notes
 

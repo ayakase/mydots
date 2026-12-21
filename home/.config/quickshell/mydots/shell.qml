@@ -15,13 +15,24 @@ ShellRoot {
 
     LockScreen {}
     Notifications {}
+    ThemeMenu { id: themeMenu }
 
     IpcHandler {
         target: "theme"
+        function menu() { themeMenu.show() }
+        function toggle() { themeMenu.toggle() }
+        function dismiss() { themeMenu.dismiss() }
         function next() { ActiveTheme.next() }
         function prev() { ActiveTheme.prev() }
         function set(name: string) { ActiveTheme.set(name) }
         function current(): string { return ActiveTheme.name }
         function list(): string { return ActiveTheme.available.join(",") }
+        function state(): string {
+            return JSON.stringify({
+                open: themeMenu.open,
+                selected: themeMenu.selected,
+                current: ActiveTheme.name
+            })
+        }
     }
 }

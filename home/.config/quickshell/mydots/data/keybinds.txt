@@ -7,7 +7,7 @@ SUPER + A                 App launcher (quickshell)
 SUPER + TAB               Window switcher (quickshell)
 SUPER + V                 Clipboard history
 SUPER + /                 This keybind sheet
-SUPER + T                 Cycle shell theme (scifi / aero / sakura)
+SUPER + T                 Theme menu (scifi / aero / sakura)
 SUPER + L                 Lock (quickshell)
 CTRL + ALT + DELETE       Power / logout menu (quickshell)
 SUPER + DELETE            Exit this Hyprland session

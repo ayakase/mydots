@@ -5,3 +5,4 @@ singleton SystemStats 1.0 SystemStats.qml
 Keycap 1.0 Keycap.qml
 LockScreen 1.0 LockScreen.qml
 Notifications 1.0 Notifications.qml
+ThemeMenu 1.0 ThemeMenu.qml

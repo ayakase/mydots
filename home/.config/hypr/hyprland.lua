@@ -376,7 +376,7 @@ hl.layer_rule({
 -- keep Hyprland from popin-scaling the whole layer surface (and its overlay).
 hl.layer_rule({
   name = "quickshell_menus_no_anim",
-  match = { namespace = "^(quickshell-launcher|quickshell-menu|quickshell-power)$" },
+  match = { namespace = "^(quickshell-launcher|quickshell-menu|quickshell-power|quickshell-theme)$" },
   no_anim = true,
 })
 
@@ -484,7 +484,7 @@ hl.bind(MOD .. " + SHIFT + E", hl.dsp.exec_cmd("dolphin"), { description = "[Lau
 hl.bind(MOD .. " + slash", hl.dsp.exec_cmd("qs -c mydots ipc call keys open"), { description = "[Launcher] keybinding hint" })
 hl.bind(MOD .. " + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard history" })
 hl.bind(MOD .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard manager" })
-hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme next"), { description = "[Theme] cycle shell theme (scifi / aero / sakura)" })
+hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] shell theme menu (scifi / aero / sakura)" })
 
 -- Hardware keys (direct wpctl / brightnessctl / playerctl)
 hl.bind("F10", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { description = "[Audio] mute output", locked = true })
