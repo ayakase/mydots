@@ -10,9 +10,9 @@ sheet and notification daemon. Look and feel has two independent axes:
 - **layout** — which bar, launcher, power menu and clipboard/keys card you use.
   Any palette works with any layout.
 
-Both live in one drawer, `Super + N` (colours) / `Super + I` (layouts): a colour
-is applied the moment you hover it, and every layout except the top bar shows a
-small preview of what it looks like.
+Both live in one drawer, `Super + U` (U for UI): a colour is applied the moment
+you hover it, and every layout except the top bar shows a small preview of what
+it looks like.
 
 The compositor side (animations, workspaces, keybinds, rules) is plain
 Hyprland Lua.
@@ -90,8 +90,7 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
-| `Super + N` / `Super + T` | shell menu — colours |
-| `Super + I` | shell menu — layouts |
+| `Super + U` / `Super + T` | shell menu (colours + layout) |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
@@ -125,9 +124,12 @@ home/.local/share/mydots/          session scripts + wallpaper
 
 ## Shell menu
 
-`Super + N` and `Super + I` open the same drawer from the left edge; `N`/`T`
-start at the colour section, `I` jumps to the layout sections. `Esc` closes,
-`1`–`9` quick-pick a palette, and clicking a layout applies it.
+`Super + U` (or `Super + T`) opens the drawer from the left edge. Colours are
+at the top, layouts below (scroll with the wheel if the screen is short).
+`Esc` closes, `1`–`9` quick-pick a palette, and clicking a layout applies it.
+
+IPC still exposes both sections, e.g. `theme menu` and `layout menu` open the
+same drawer at the colour / layout section.
 
 ### Colours (apply on hover)
 

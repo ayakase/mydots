@@ -1,4 +1,4 @@
-// ShellMenu.qml — the one control drawer (Super+N / Super+I). It slides in
+// ShellMenu.qml — the one control drawer (Super+U). It slides in
 // from the left and holds both axes of the shell:
 //
 //   * colours — hovering a palette applies it immediately (live preview)
