@@ -105,15 +105,16 @@ PanelWindow {
             NumberAnimation { duration: pop.open ? 220 : 120; easing.type: Easing.OutCubic }
         }
 
-        // glossy sheen across the top of the glass
+        // glossy sheen across the top of the glass (same rounded shape as
+        // the card so it can never paint into the corner cut-outs)
         Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 66
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: parent.radius - 1
             opacity: 0.6
             gradient: Gradient {
                 GradientStop { position: 0.0; color: "#e6ffffff" }
+                GradientStop { position: Math.min(1.0, 66 / Math.max(1, card.height - 2)); color: "#00ffffff" }
                 GradientStop { position: 1.0; color: "#00ffffff" }
             }
         }

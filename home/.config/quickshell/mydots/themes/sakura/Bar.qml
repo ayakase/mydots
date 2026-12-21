@@ -112,15 +112,16 @@ PanelWindow {
             GradientStop { position: 1.0; color: "#ffe9f0" }
         }
 
-        // soft top gloss
+        // soft top gloss, rounded to the pod silhouette
         Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 2
-            height: 12
-            radius: 10
-            color: Qt.rgba(1, 1, 1, 0.55)
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: parent.radius - 1
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, 0.0) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+            }
         }
 
         RowLayout {
@@ -164,40 +165,88 @@ PanelWindow {
         }
     }
 
-    // ── center hanging notch ────────────────────────────────────────────
+    Canvas {
+        id: ears
+
+        x: notch.x
+        y: 0
+        width: notch.width
+        height: 22
+        z: notch.z - 1
+        antialiasing: true
+        onWidthChanged: requestPaint()
+        onPaint: {
+            const ctx = getContext("2d")
+            ctx.clearRect(0, 0, width, height)
+            if (width <= 0) return
+
+            const w = width
+            const grad = ctx.createLinearGradient(0, 0, 0, 22)
+            grad.addColorStop(0.0, "#ffd2e1")
+            grad.addColorStop(1.0, "#ffe6ee")
+            const stroke = "rgba(232, 106, 146, 0.42)"
+            const inner = ctx.createLinearGradient(0, 3, 0, 18)
+            inner.addColorStop(0.0, "rgba(232, 106, 146, 0.38)")
+            inner.addColorStop(1.0, "rgba(232, 106, 146, 0.04)")
+
+            function ear(cx, lean) {
+                // outer ear: tall rounded ear leaning slightly outwards
+                ctx.beginPath()
+                ctx.moveTo(cx - 5.5, 20)
+                ctx.bezierCurveTo(cx - 7.0 + lean, 12, cx - 5.4 + lean * 2.0, 1.5, cx + lean * 2.0, 1.5)
+                ctx.bezierCurveTo(cx + 5.4 + lean * 2.0, 1.5, cx + 7.0 + lean, 12, cx + 5.5, 20)
+                ctx.closePath()
+                ctx.fillStyle = grad
+                ctx.fill()
+                ctx.strokeStyle = stroke
+                ctx.lineWidth = 1
+                ctx.stroke()
+
+                // inner ear
+                ctx.beginPath()
+                ctx.moveTo(cx - 2.4, 19)
+                ctx.bezierCurveTo(cx - 3.2 + lean, 12, cx - 2.2 + lean * 1.6, 6.5, cx + lean * 1.6, 6.5)
+                ctx.bezierCurveTo(cx + 2.2 + lean * 1.6, 6.5, cx + 3.2 + lean, 12, cx + 2.4, 19)
+                ctx.closePath()
+                ctx.fillStyle = inner
+                ctx.fill()
+            }
+
+            ear(22, -2.0)
+            ear(w - 22, 2.0)
+        }
+    }
+
+    // ── center hanging notch with bunny ears ────────────────────────────
+    // Ears are drawn behind the pill silhouette so they tuck cleanly under
+    // the rounded corners; the pill stays on the same baseline as the pods.
     Rectangle {
         id: notch
 
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 0
-        width: notchRow.implicitWidth + 40
-        height: 42
-        radius: 18
+        y: 10
+        width: notchRow.implicitWidth + 44
+        height: 32
+        radius: 16
         border.width: 1
         border.color: Theme.accentSoft
 
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#ffe1ec" }
+            GradientStop { position: 0.0; color: "#ffd9e6" }
+            GradientStop { position: 0.55; color: "#ffeaf1" }
             GradientStop { position: 1.0; color: "#fff4f8" }
         }
 
-        // two little bunny-ear bumps on the top corners
+        // gloss highlight matching the pill silhouette
         Rectangle {
-            x: 10
-            y: -3
-            width: 20
-            height: 14
-            radius: 7
-            color: "#ffe1ec"
-        }
-        Rectangle {
-            anchors.right: parent.right
-            anchors.rightMargin: 10
-            y: -3
-            width: 20
-            height: 14
-            radius: 7
-            color: "#ffe1ec"
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: parent.radius - 1
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.0) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+            }
         }
 
         RowLayout {
@@ -301,14 +350,16 @@ PanelWindow {
             GradientStop { position: 1.0; color: "#ffe9f0" }
         }
 
+        // soft top gloss, rounded to the pod silhouette
         Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 2
-            height: 12
-            radius: 10
-            color: Qt.rgba(1, 1, 1, 0.55)
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: parent.radius - 1
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, 0.0) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+            }
         }
 
         RowLayout {

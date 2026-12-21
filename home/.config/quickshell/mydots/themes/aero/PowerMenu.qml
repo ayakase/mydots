@@ -195,13 +195,13 @@ Scope {
             MouseArea { anchors.fill: parent }
 
             Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 96
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
                 opacity: 0.75
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "#e6ffffff" }
+                    GradientStop { position: Math.min(1.0, 96 / Math.max(1, panel.height - 2)); color: "#00ffffff" }
                     GradientStop { position: 1.0; color: "#00ffffff" }
                 }
             }
@@ -300,15 +300,16 @@ Scope {
                                     NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                                 }
 
-                                // glossy bubble cap
+                                // glossy bubble cap (matches the orb silhouette)
                                 Rectangle {
-                                    anchors.top: parent.top
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.margins: 5
-                                    height: 32
-                                    radius: 20
-                                    color: Qt.rgba(1, 1, 1, 0.55)
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    radius: parent.radius - 1
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.55) }
+                                        GradientStop { position: 0.48; color: Qt.rgba(1, 1, 1, 0.0) }
+                                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                                    }
                                 }
 
                                 Rectangle {

@@ -347,11 +347,11 @@ Scope {
             // drifting petals behind the content
             Repeater {
                 model: [
-                    { px: 5, py: 150, r: 24, s: 8 },
-                    { px: 567, py: 268, r: -32, s: 7 },
-                    { px: 6, py: 438, r: 48, s: 7 },
-                    { px: 566, py: 540, r: -18, s: 8 },
-                    { px: 548, py: 664, r: 18, s: 8 }
+                    { px: 14, py: 150, r: 24, s: 8 },
+                    { px: 548, py: 238, r: -32, s: 7 },
+                    { px: 16, py: 430, r: 48, s: 7 },
+                    { px: 542, py: 520, r: -18, s: 8 },
+                    { px: 518, py: 630, r: 18, s: 8 }
                 ]
                 delegate: Rectangle {
                     required property var modelData

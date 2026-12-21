@@ -125,11 +125,13 @@ Scope {
     IpcHandler {
         target: "clipboard"
         function open() { root.openWith("clipboard") }
+        function close() { root.dismiss() }
     }
 
     IpcHandler {
         target: "keys"
         function open() { root.openWith("keys") }
+        function close() { root.dismiss() }
     }
 
     Process {

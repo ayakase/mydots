@@ -129,11 +129,13 @@ Scope {
     IpcHandler {
         target: "clipboard"
         function open() { root.openWith("clipboard") }
+        function close() { root.dismiss() }
     }
 
     IpcHandler {
         target: "keys"
         function open() { root.openWith("keys") }
+        function close() { root.dismiss() }
     }
 
     Process {
@@ -221,15 +223,15 @@ Scope {
                 anchors.fill: parent
             }
 
-            // glossy top sheen
+            // glossy top sheen (rounded to the card silhouette)
             Rectangle {
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 90
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
                 opacity: 0.75
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "#e6ffffff" }
+                    GradientStop { position: Math.min(1.0, 90 / Math.max(1, panel.height - 2)); color: "#00ffffff" }
                     GradientStop { position: 1.0; color: "#00ffffff" }
                 }
             }
