@@ -13,6 +13,9 @@ Scope {
 
     property string mode: "clipboard"   // clipboard | keys
     property bool open: false
+    property bool closing: false
+    property bool overlayIn: false
+    property bool panelIn: false
     property string title: ""
     property string query: ""
     property int selected: 0
@@ -60,6 +63,9 @@ Scope {
         root.title = m === "keys" ? "Phím tắt" : "Clipboard"
         root.query = ""
         root.open = true
+        root.closing = false
+        root.overlayIn = true
+        root.panelIn = false
         inp.text = ""
         root.all = []
         root.items = []
@@ -68,11 +74,28 @@ Scope {
             : ["cliphist", "list"]
         reader.running = true
         inp.forceActiveFocus()
+        panelTimer.restart()
     }
 
     function dismiss() {
         root.open = false
+        root.panelIn = false
+        root.overlayIn = false
+        root.closing = true
+        closeTimer.restart()
         root.query = ""
+    }
+
+    Timer {
+        id: panelTimer
+        interval: 120
+        onTriggered: if (root.open) root.panelIn = true
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 170
+        onTriggered: root.closing = false
     }
 
     function activate(i) {
@@ -118,7 +141,7 @@ Scope {
     PanelWindow {
         id: win
 
-        visible: root.open
+        visible: root.open || root.closing
         screen: root.targetScreen
         anchors {
             top: true
@@ -132,9 +155,15 @@ Scope {
         WlrLayershell.namespace: "quickshell-menu"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        // fullscreen dim: fades in first, never scales with the card
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.45)
+            color: Qt.rgba(0, 0, 0, 0.55)
+            opacity: root.overlayIn ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: root.overlayIn ? 130 : 140; easing.type: Easing.OutCubic }
+            }
 
             MouseArea {
                 anchors.fill: parent
@@ -153,6 +182,16 @@ Scope {
             color: Theme.bg
             border.width: 1
             border.color: Theme.line
+
+            opacity: root.panelIn ? 1 : 0
+            scale: root.panelIn ? 1 : 0.96
+
+            Behavior on opacity {
+                NumberAnimation { duration: root.panelIn ? 190 : 110; easing.type: Easing.OutCubic }
+            }
+            Behavior on scale {
+                NumberAnimation { duration: root.panelIn ? 220 : 110; easing.type: Easing.OutCubic }
+            }
 
             MouseArea {
                 anchors.fill: parent

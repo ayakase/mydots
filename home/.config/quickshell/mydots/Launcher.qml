@@ -22,6 +22,8 @@ Scope {
     property string mode: "apps"      // apps | windows
     property bool open: false
     property bool closing: false
+    property bool overlayIn: false
+    property bool panelIn: false
     property bool hoverReady: false
     property string query: ""
     property int selected: 0
@@ -123,16 +125,21 @@ Scope {
         root.query = ""
         root.open = true
         root.closing = false
+        root.overlayIn = true
+        root.panelIn = false
         root.hoverReady = false
         input.text = ""
         root.refresh(false, true)
         input.forceActiveFocus()
         focusTimer.restart()
         hoverTimer.restart()
+        panelTimer.restart()
     }
 
     function dismiss() {
         root.open = false
+        root.panelIn = false
+        root.overlayIn = false
         root.closing = true
         closeTimer.restart()
         root.query = ""
@@ -224,8 +231,14 @@ Scope {
     }
 
     Timer {
+        id: panelTimer
+        interval: 120
+        onTriggered: if (root.open) root.panelIn = true
+    }
+
+    Timer {
         id: closeTimer
-        interval: 150
+        interval: 170
         onTriggered: root.closing = false
     }
 
@@ -253,12 +266,10 @@ Scope {
         screen: root.targetScreen
         anchors {
             top: true
+            bottom: true
             left: true
+            right: true
         }
-        margins.top: Math.max(12, Math.round((root.targetScreen.height - root.panelH) / 2) - 24)
-        margins.left: Math.max(12, Math.round((root.targetScreen.width - root.panelW) / 2))
-        implicitWidth: root.panelW
-        implicitHeight: root.panelH
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
@@ -310,10 +321,29 @@ Scope {
             onActivated: root.setMode(root.mode === "apps" ? "windows" : "apps")
         }
 
+        // fullscreen dim: fades in first, never scales with the card
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.55)
+            opacity: root.overlayIn ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: root.overlayIn ? 130 : 140; easing.type: Easing.OutCubic }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.dismiss()
+            }
+        }
+
         Rectangle {
             id: panel
 
-            anchors.fill: parent
+            width: root.panelW
+            height: root.panelH
+            x: Math.round((parent.width - root.panelW) / 2)
+            y: Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24)
             radius: 26
             color: Theme.bg
             border.width: 1
@@ -326,14 +356,14 @@ Scope {
                 GradientStop { position: 1.0; color: "#121219" }
             }
 
-            opacity: root.open ? 1 : 0
-            scale: root.open ? 1 : 0.96
+            opacity: root.panelIn ? 1 : 0
+            scale: root.panelIn ? 1 : 0.96
 
             Behavior on opacity {
-                NumberAnimation { duration: root.open ? 170 : 120; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: root.panelIn ? 190 : 110; easing.type: Easing.OutCubic }
             }
             Behavior on scale {
-                NumberAnimation { duration: root.open ? 220 : 120; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: root.panelIn ? 220 : 110; easing.type: Easing.OutCubic }
             }
 
             MouseArea {

@@ -11,6 +11,9 @@ Scope {
     id: root
 
     property bool open: false
+    property bool closing: false
+    property bool overlayIn: false
+    property bool panelIn: false
     property int selected: 0
 
     readonly property var items: [
@@ -30,11 +33,31 @@ Scope {
     function show() {
         root.selected = 0
         root.open = true
+        root.closing = false
+        root.overlayIn = true
+        root.panelIn = false
         keyRoot.forceActiveFocus()
+        panelTimer.restart()
     }
 
     function dismiss() {
         root.open = false
+        root.panelIn = false
+        root.overlayIn = false
+        root.closing = true
+        closeTimer.restart()
+    }
+
+    Timer {
+        id: panelTimer
+        interval: 120
+        onTriggered: if (root.open) root.panelIn = true
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 170
+        onTriggered: root.closing = false
     }
 
     function move(delta) {
@@ -80,7 +103,7 @@ Scope {
     PanelWindow {
         id: win
 
-        visible: root.open
+        visible: root.open || root.closing
         screen: root.targetScreen
         anchors {
             top: true
@@ -94,10 +117,20 @@ Scope {
         WlrLayershell.namespace: "quickshell-power"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // no visible backdrop; an invisible catcher still closes on outside click
-        MouseArea {
+        // fullscreen dim: fades in first, never scales with the card
+        Rectangle {
             anchors.fill: parent
-            onClicked: root.dismiss()
+            color: Qt.rgba(0, 0, 0, 0.55)
+            opacity: root.overlayIn ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: root.overlayIn ? 130 : 140; easing.type: Easing.OutCubic }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.dismiss()
+            }
         }
 
         Item {
@@ -136,6 +169,16 @@ Scope {
             color: Theme.bg
             border.width: 1
             border.color: Theme.line
+
+            opacity: root.panelIn ? 1 : 0
+            scale: root.panelIn ? 1 : 0.96
+
+            Behavior on opacity {
+                NumberAnimation { duration: root.panelIn ? 190 : 110; easing.type: Easing.OutCubic }
+            }
+            Behavior on scale {
+                NumberAnimation { duration: root.panelIn ? 220 : 110; easing.type: Easing.OutCubic }
+            }
 
             MouseArea {
                 anchors.fill: parent
