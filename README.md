@@ -2,9 +2,16 @@
 
 Hyprland + **Quickshell** rice. One Quickshell config provides the bar,
 launcher, window switcher, power menu, lock screen, clipboard picker, keybind
-sheet and notification daemon, in three switchable visual themes
-(`scifi`, `aero`, `sakura`). The compositor side (animations, workspaces,
-keybinds, rules) is plain Hyprland Lua.
+sheet and notification daemon. Look and feel has two independent axes:
+
+- **colour palette** — presets grouped as sci-fi / Frutiger Aero / Sakura, plus
+  a custom base+accent palette (`Super + N`). Colours drive the shell, the
+  Hyprland window borders and kitty.
+- **layout** — which bar, launcher, power menu and clipboard/keys card you use
+  (`Super + I`). Any palette works with any layout.
+
+The compositor side (animations, workspaces, keybinds, rules) is plain
+Hyprland Lua.
 
 Everything here is hand-written config. Package themes and app defaults are
 not vendored — install them from the list below.
@@ -79,7 +86,8 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
-| `Super + T` | theme picker menu (`scifi` / `aero` / `sakura`) |
+| `Super + N` / `Super + T` | colour palette menu |
+| `Super + I` | layout menu (bar / launcher / power / menus) |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
@@ -92,15 +100,17 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 ```
 home/.config/hypr/                 Hyprland Lua config, hypridle, hyprsunset
 home/.config/quickshell/mydots/
-    shell.qml                      entry point: active theme + shared lock/notifications
-    core/                          shared tokens, theme loader, stats, widgets, panels
-        Theme.qml ActiveTheme.qml SystemStats.qml Panels.qml
-        LockScreen.qml Notifications.qml
+    shell.qml                      entry point: loads one bar + launcher + power + menu
+    core/                          shared tokens, palette/layout state, stats, widgets, panels
+        Theme.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
+        LockScreen.qml Notifications.qml PaletteMenu.qml LayoutMenu.qml
         panels/                    detail panels (system, clock, media, network, openrouter…)
         widgets/                   bar widgets
-    themes/scifi/                  dark pill islands, morph panels, radial dial launcher
-    themes/aero/                   glossy glass bar, dropdown panels, grid launcher
-    themes/sakura/                 pink pods + hanging notch, dropdowns, list launcher
+    palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
+    layouts/bars/                  islands (pills) · glass (band) · notch (pods+notch)
+    layouts/launchers/             dial · grid · list
+    layouts/power/                 tiles · orb · list
+    layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
     scripts/                       data helpers (python)
     data/keybinds.txt              keybind sheet source
 home/.config/zsh/                  zsh bootstrap, aliases, functions
@@ -109,23 +119,47 @@ home/.local/bin/                   user scripts (shot, hypr-opacity, music-viz�
 home/.local/share/mydots/          session scripts + wallpaper
 ```
 
-## Themes
+## Colour palettes
 
-`Super + T` opens the theme picker menu: arrows move, `Enter`/click applies,
-`1`–`3` quick-pick, `Esc` closes. The three themes have different bar and menu
-layouts, not just recolours:
+`Super + N` (or `Super + T`) opens the palette menu: arrows move, `Enter`/click
+applies live, `1`–`9` quick-pick, `C` opens the custom palette, `Esc` closes.
 
-- **scifi** — dark pill islands, morphing panels, radial dial launcher,
-  horizontal tile power menu.
-- **aero** — Frutiger Aero: one continuous glossy glass bar, dropdown panels,
-  4×4 start-menu grid launcher, circular-orb power menu.
-- **sakura** — soft pink/cream left/right pods with a hanging center notch,
-  petal dropdown panels, vertical list launcher and power list.
+Presets live in `palettes/palettes.json` and are grouped by family:
 
-Shared tokens live in each `themes/<name>/theme.json`; the choice is saved to
-`~/.local/state/mydots/theme`. IPC:
-`qs -c mydots ipc call theme menu | toggle | dismiss | state |
-next | prev | set <name> | current | list`.
+- **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
+- **Frutiger Aero** — Sky Glass, Lagoon, Lime Fresh (light, blue/green/teal)
+- **Sakura** — Rose Milk, Plum Blossom, Peach Petal (light, pink/cream/coral)
+
+The custom palette picks a base (`Dark` / `Light`) and an accent hue; the rest
+of the tokens (cards, chips, borders, lock screen, gloss, window borders) are
+derived from it. Applying a palette updates the whole shell, pushes
+`general.col.active_border` / `inactive_border` and the group borders to
+Hyprland, and regenerates `~/.config/kitty/palette.conf` (kitty reloads it
+through `SIGUSR1`).
+
+State: `~/.local/state/mydots/palette.json`. IPC:
+`qs -c mydots ipc call theme menu | toggle | dismiss | state | next | prev |
+set <id> | custom <dark|light> <#rrggbb> | current | list`.
+
+## Layouts
+
+`Super + I` slides the layout menu in from the left. Each section is applied
+immediately and remembered, so any mix works:
+
+| Part | Options |
+|---|---|
+| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Pods + notch** (floating side pods + iPhone-style centre notch) |
+| launcher | **Radial dial**, **Grid** (4×4), **Vertical list** |
+| power menu | **Tiles**, **Orbs**, **List** |
+| clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
+
+State: `~/.local/state/mydots/layouts.json`. IPC:
+`qs -c mydots ipc call layout menu | toggle | dismiss | state |
+set <bar|launcher|power|menu> <id> | bar <id> | launcher <id> |
+power <id> | menus <id> | preset <scifi|aero|sakura> | list`.
+
+Old theme files are migrated once: `~/.local/state/mydots/theme` maps onto the
+matching palette and layout preset.
 
 ## Notes
 

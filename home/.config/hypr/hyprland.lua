@@ -376,7 +376,7 @@ hl.layer_rule({
 -- keep Hyprland from popin-scaling the whole layer surface (and its overlay).
 hl.layer_rule({
   name = "quickshell_menus_no_anim",
-  match = { namespace = "^(quickshell-launcher|quickshell-menu|quickshell-power|quickshell-theme)$" },
+  match = { namespace = "^(quickshell-launcher|quickshell-menu|quickshell-power|quickshell-theme|quickshell-layout)$" },
   no_anim = true,
 })
 
@@ -484,7 +484,9 @@ hl.bind(MOD .. " + SHIFT + E", hl.dsp.exec_cmd("dolphin"), { description = "[Lau
 hl.bind(MOD .. " + slash", hl.dsp.exec_cmd("qs -c mydots ipc call keys open"), { description = "[Launcher] keybinding hint" })
 hl.bind(MOD .. " + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard history" })
 hl.bind(MOD .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard manager" })
-hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] shell theme menu (scifi / aero / sakura)" })
+hl.bind(MOD .. " + N", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] colour palette menu" })
+hl.bind(MOD .. " + I", hl.dsp.exec_cmd("qs -c mydots ipc call layout menu"), { description = "[Theme] layout menu (bar / launcher / power / menus)" })
+hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] colour palette menu (alias)" })
 
 -- Hardware keys (direct wpctl / brightnessctl / playerctl)
 hl.bind("F10", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { description = "[Audio] mute output", locked = true })
@@ -625,5 +627,12 @@ end)
 hl.window_rule({
     name = "opacity-kitty",
     match = { class = "kitty" },
+    opacity = "0.92 override 0.92 override 0.92 override",
+})
+
+
+hl.window_rule({
+    name = "opacity-vivaldi-stable",
+    match = { class = "vivaldi-stable" },
     opacity = "0.92 override 0.92 override 0.92 override",
 })
