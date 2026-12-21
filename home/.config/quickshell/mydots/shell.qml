@@ -16,14 +16,13 @@ ShellRoot {
 
     LockScreen {}
     Notifications {}
-    PaletteMenu { id: paletteMenu }
-    LayoutMenu { id: layoutMenu }
+    ShellMenu { id: shellMenu }
 
     IpcHandler {
         target: "theme"
-        function menu() { layoutMenu.dismiss(); paletteMenu.show() }
-        function toggle() { layoutMenu.dismiss(); paletteMenu.toggle() }
-        function dismiss() { paletteMenu.dismiss() }
+        function menu() { shellMenu.show("colours") }
+        function toggle() { shellMenu.toggle("colours") }
+        function dismiss() { shellMenu.dismiss() }
         function next() { Colorway.next() }
         function prev() { Colorway.prev() }
         function set(name: string) {
@@ -37,20 +36,23 @@ ShellRoot {
         }
         function state(): string {
             return JSON.stringify({
-                open: paletteMenu.open,
+                open: shellMenu.open,
                 id: Colorway.id,
                 label: Colorway.currentLabel,
                 custom: Colorway.custom,
-                page: paletteMenu.page
+                bar: ShellLayout.bar,
+                launcher: ShellLayout.launcher,
+                power: ShellLayout.power,
+                menu: ShellLayout.menu
             })
         }
     }
 
     IpcHandler {
         target: "layout"
-        function menu() { paletteMenu.dismiss(); layoutMenu.show() }
-        function toggle() { paletteMenu.dismiss(); layoutMenu.toggle() }
-        function dismiss() { layoutMenu.dismiss() }
+        function menu() { shellMenu.show("layout") }
+        function toggle() { shellMenu.toggle("layout") }
+        function dismiss() { shellMenu.dismiss() }
         function set(part: string, id: string) { ShellLayout.setPart(part, id) }
         function bar(id: string) { ShellLayout.setPart("bar", id) }
         function launcher(id: string) { ShellLayout.setPart("launcher", id) }
@@ -67,7 +69,7 @@ ShellRoot {
         }
         function state(): string {
             return JSON.stringify({
-                open: layoutMenu.open,
+                open: shellMenu.open,
                 bar: ShellLayout.bar,
                 launcher: ShellLayout.launcher,
                 power: ShellLayout.power,

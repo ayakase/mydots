@@ -484,9 +484,9 @@ hl.bind(MOD .. " + SHIFT + E", hl.dsp.exec_cmd("dolphin"), { description = "[Lau
 hl.bind(MOD .. " + slash", hl.dsp.exec_cmd("qs -c mydots ipc call keys open"), { description = "[Launcher] keybinding hint" })
 hl.bind(MOD .. " + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard history" })
 hl.bind(MOD .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard manager" })
-hl.bind(MOD .. " + N", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] colour palette menu" })
-hl.bind(MOD .. " + I", hl.dsp.exec_cmd("qs -c mydots ipc call layout menu"), { description = "[Theme] layout menu (bar / launcher / power / menus)" })
-hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] colour palette menu (alias)" })
+hl.bind(MOD .. " + N", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] shell menu (colours + layout)" })
+hl.bind(MOD .. " + I", hl.dsp.exec_cmd("qs -c mydots ipc call layout menu"), { description = "[Theme] shell menu (layout section)" })
+hl.bind(MOD .. " + T", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] shell menu (colours, alias)" })
 
 -- Hardware keys (direct wpctl / brightnessctl / playerctl)
 hl.bind("F10", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { description = "[Audio] mute output", locked = true })

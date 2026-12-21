@@ -5,10 +5,14 @@ launcher, window switcher, power menu, lock screen, clipboard picker, keybind
 sheet and notification daemon. Look and feel has two independent axes:
 
 - **colour palette** — presets grouped as sci-fi / Frutiger Aero / Sakura, plus
-  a custom base+accent palette (`Super + N`). Colours drive the shell, the
-  Hyprland window borders and kitty.
-- **layout** — which bar, launcher, power menu and clipboard/keys card you use
-  (`Super + I`). Any palette works with any layout.
+  a custom base+accent palette. Colours drive the shell, the Hyprland window
+  borders and kitty.
+- **layout** — which bar, launcher, power menu and clipboard/keys card you use.
+  Any palette works with any layout.
+
+Both live in one drawer, `Super + N` (colours) / `Super + I` (layouts): a colour
+is applied the moment you hover it, and every layout except the top bar shows a
+small preview of what it looks like.
 
 The compositor side (animations, workspaces, keybinds, rules) is plain
 Hyprland Lua.
@@ -86,8 +90,8 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
-| `Super + N` / `Super + T` | colour palette menu |
-| `Super + I` | layout menu (bar / launcher / power / menus) |
+| `Super + N` / `Super + T` | shell menu — colours |
+| `Super + I` | shell menu — layouts |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
@@ -103,11 +107,11 @@ home/.config/quickshell/mydots/
     shell.qml                      entry point: loads one bar + launcher + power + menu
     core/                          shared tokens, palette/layout state, stats, widgets, panels
         Theme.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
-        LockScreen.qml Notifications.qml PaletteMenu.qml LayoutMenu.qml
+        LockScreen.qml Notifications.qml ShellMenu.qml LayoutPreview.qml
         panels/                    detail panels (system, clock, media, network, openrouter…)
         widgets/                   bar widgets
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
-    layouts/bars/                  islands (pills) · glass (band) · notch (pods+notch)
+    layouts/bars/                  islands (pills) · glass (band) · notch (three hanging segments)
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
@@ -119,41 +123,44 @@ home/.local/bin/                   user scripts (shot, hypr-opacity, music-viz�
 home/.local/share/mydots/          session scripts + wallpaper
 ```
 
-## Colour palettes
+## Shell menu
 
-`Super + N` (or `Super + T`) opens the palette menu: arrows move, `Enter`/click
-applies live, `1`–`9` quick-pick, `C` opens the custom palette, `Esc` closes.
+`Super + N` and `Super + I` open the same drawer from the left edge; `N`/`T`
+start at the colour section, `I` jumps to the layout sections. `Esc` closes,
+`1`–`9` quick-pick a palette, and clicking a layout applies it.
 
-Presets live in `palettes/palettes.json` and are grouped by family:
+### Colours (apply on hover)
+
+Hovering a palette applies it immediately, so the whole shell previews it
+without a second click. Presets live in `palettes/palettes.json`:
 
 - **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
 - **Frutiger Aero** — Sky Glass, Lagoon, Lime Fresh (light, blue/green/teal)
 - **Sakura** — Rose Milk, Plum Blossom, Peach Petal (light, pink/cream/coral)
+- **custom** — pick `Dark`/`Light` and one of 12 accent hues; cards, chips,
+  borders, lock screen, gloss and window borders are derived from it.
 
-The custom palette picks a base (`Dark` / `Light`) and an accent hue; the rest
-of the tokens (cards, chips, borders, lock screen, gloss, window borders) are
-derived from it. Applying a palette updates the whole shell, pushes
+Applying a palette updates the whole shell, pushes
 `general.col.active_border` / `inactive_border` and the group borders to
 Hyprland, and regenerates `~/.config/kitty/palette.conf` (kitty reloads it
-through `SIGUSR1`).
+through `SIGUSR1`). State: `~/.local/state/mydots/palette.json`.
 
-State: `~/.local/state/mydots/palette.json`. IPC:
-`qs -c mydots ipc call theme menu | toggle | dismiss | state | next | prev |
-set <id> | custom <dark|light> <#rrggbb> | current | list`.
-
-## Layouts
-
-`Super + I` slides the layout menu in from the left. Each section is applied
-immediately and remembered, so any mix works:
+### Layouts (click, with previews)
 
 | Part | Options |
 |---|---|
-| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Pods + notch** (floating side pods + iPhone-style centre notch) |
+| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches) |
 | launcher | **Radial dial**, **Grid** (4×4), **Vertical list** |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
 
-State: `~/.local/state/mydots/layouts.json`. IPC:
+Launcher, power and card options show a live miniature drawn with the current
+palette; the top bar is skipped because it is already on screen. State:
+`~/.local/state/mydots/layouts.json`.
+
+IPC:
+`qs -c mydots ipc call theme menu | toggle | dismiss | state | next | prev |
+set <id> | custom <dark|light> <#rrggbb> | current | list` and
 `qs -c mydots ipc call layout menu | toggle | dismiss | state |
 set <bar|launcher|power|menu> <id> | bar <id> | launcher <id> |
 power <id> | menus <id> | preset <scifi|aero|sakura> | list`.

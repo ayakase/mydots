@@ -16,7 +16,7 @@ QtObject {
     readonly property var barOptions: [
         { id: "islands", label: "Pill islands", desc: "separate pills · morphing panels" },
         { id: "glass", label: "Glass band", desc: "one glossy bar · dropdowns" },
-        { id: "notch", label: "Pods + notch", desc: "side pods · hanging center notch" }
+        { id: "notch", label: "Notch", desc: "three hanging segments" }
     ]
 
     readonly property var launcherOptions: [

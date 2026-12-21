@@ -90,8 +90,8 @@ PanelWindow {
         clip: true
         color: Theme.bg
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.solid(Theme.cardTop) }
-            GradientStop { position: 1.0; color: Theme.solid(Theme.cardBottom) }
+            GradientStop { position: 0.0; color: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 1) }
+            GradientStop { position: 1.0; color: Qt.rgba(Theme.cardBottom.r, Theme.cardBottom.g, Theme.cardBottom.b, 1) }
         }
         border.width: 1
         border.color: Theme.alpha(Theme.cardTop, 0.85)

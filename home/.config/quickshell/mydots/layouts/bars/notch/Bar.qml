@@ -1,5 +1,6 @@
-// layouts/bars/notch/Bar.qml — pods + notch top bar: a hanging center notch
-// with the clock and workspaces, plus two floating pods for the widgets.
+// layouts/bars/notch/Bar.qml — notch top bar: all three segments (left,
+// centre, right) hang from the screen edge with only their bottom corners
+// rounded; the centre one carries the clock and workspaces.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -95,32 +96,39 @@ PanelWindow {
         }
     }
 
-    // ── left pod ────────────────────────────────────────────────────────
-    Rectangle {
+    // ── left notch ──────────────────────────────────────────────────────
+    // Same silhouette as the centre notch: flush with the screen edge, only
+    // the bottom corners visible.
+    Item {
         id: leftPod
 
         x: 10
-        y: 8
-        height: 34
-        width: leftRow.implicitWidth + 24
-        radius: 17
-        border.width: 1
-        border.color: Theme.accentSoft
+        y: 0
+        width: leftRow.implicitWidth + 32
+        height: 36
 
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.98) }
-            GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.cardTop, Theme.accent, 0.10), 0.96) }
-        }
-
-        // soft top gloss, rounded to the pod silhouette
         Rectangle {
             anchors.fill: parent
-            anchors.margins: 1
-            radius: parent.radius - 1
+            anchors.topMargin: -18
+            radius: 18
+            border.width: 1
+            border.color: Theme.accentSoft
+
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.sheen }
-                GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, 0) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                GradientStop { position: 0.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.05) }
+                GradientStop { position: 0.6; color: Theme.mix(Theme.cardTop, Theme.accent, 0.09) }
+                GradientStop { position: 1.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.13) }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.sheen }
+                    GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                }
             }
         }
 
@@ -289,32 +297,38 @@ PanelWindow {
     }
 
     // ── right pod ───────────────────────────────────────────────────────
-    Rectangle {
+    // ── right notch ─────────────────────────────────────────────────────
+    Item {
         id: rightPod
 
         anchors.right: parent.right
         anchors.rightMargin: 10
-        y: 8
-        height: 34
-        width: rightRow.implicitWidth + 24
-        radius: 17
-        border.width: 1
-        border.color: Theme.accentSoft
+        y: 0
+        width: rightRow.implicitWidth + 32
+        height: 36
 
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.98) }
-            GradientStop { position: 1.0; color: Theme.alpha(Theme.mix(Theme.cardTop, Theme.accent, 0.10), 0.96) }
-        }
-
-        // soft top gloss, rounded to the pod silhouette
         Rectangle {
             anchors.fill: parent
-            anchors.margins: 1
-            radius: parent.radius - 1
+            anchors.topMargin: -18
+            radius: 18
+            border.width: 1
+            border.color: Theme.accentSoft
+
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.sheen }
-                GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, 0) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                GradientStop { position: 0.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.05) }
+                GradientStop { position: 0.6; color: Theme.mix(Theme.cardTop, Theme.accent, 0.09) }
+                GradientStop { position: 1.0; color: Theme.mix(Theme.cardTop, Theme.accent, 0.13) }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: parent.radius - 1
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.sheen }
+                    GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0) }
+                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0) }
+                }
             }
         }
 

@@ -7,9 +7,9 @@ SUPER + A                 App launcher (quickshell)
 SUPER + TAB               Window switcher (quickshell)
 SUPER + V                 Clipboard history
 SUPER + /                 This keybind sheet
-SUPER + N                 Colour palette menu
-SUPER + I                 Layout menu (bar / launcher / power / menus)
-SUPER + T                 Colour palette menu (alias)
+SUPER + N                 Shell menu (colours + layout)
+SUPER + I                 Shell menu (jump to layouts)
+SUPER + T                 Shell menu (colours, alias)
 SUPER + L                 Lock (quickshell)
 CTRL + ALT + DELETE       Power / logout menu (quickshell)
 SUPER + DELETE            Exit this Hyprland session

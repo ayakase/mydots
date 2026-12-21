@@ -326,9 +326,9 @@ Scope {
 
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: Theme.solid(Theme.cardTop) }
+                GradientStop { position: 0.0; color: Qt.rgba(Theme.cardTop.r, Theme.cardTop.g, Theme.cardTop.b, 1) }
                 GradientStop { position: 0.55; color: Theme.mix(Theme.cardTop, Theme.accent, 0.12) }
-                GradientStop { position: 1.0; color: Theme.solid(Theme.cardBottom) }
+                GradientStop { position: 1.0; color: Qt.rgba(Theme.cardBottom.r, Theme.cardBottom.g, Theme.cardBottom.b, 1) }
             }
 
             opacity: root.panelIn ? 1 : 0
