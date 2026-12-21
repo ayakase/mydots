@@ -78,9 +78,13 @@ Scope {
     }
 
     function dismiss() {
+        if (!root.open && !root.closing) return
+        // closing must be true before open flips false, otherwise the
+        // visible binding evaluates false for one frame and the layer
+        // surface is unmapped + remapped -> flash/flicker
+        root.closing = true
         root.open = false
         root.panelIn = false
-        root.closing = true
         overlayOutTimer.restart()
         closeTimer.restart()
         root.query = ""
