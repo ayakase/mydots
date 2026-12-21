@@ -75,7 +75,7 @@ Scope {
             top: true
             right: true
         }
-        margins.top: 50
+        margins.top: Theme.barHeight + 8
         margins.right: 8
         implicitWidth: 380
         implicitHeight: column.childrenRect.height

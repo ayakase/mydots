@@ -7,13 +7,14 @@ SUPER + A                 App launcher (quickshell)
 SUPER + TAB               Window switcher (quickshell)
 SUPER + V                 Clipboard history
 SUPER + /                 This keybind sheet
+SUPER + W                 Cycle shell theme (scifi / aero / sakura)
 SUPER + L                 Lock (quickshell)
 CTRL + ALT + DELETE       Power / logout menu (quickshell)
 SUPER + DELETE            Exit this Hyprland session
 SUPER + Q                 Close window
 ALT + F4                  Close window
 SUPER + ALT + F4          Kill window
-SUPER + W                 Toggle floating
+SUPER + SHIFT + W         Toggle floating
 SUPER + SHIFT + F         Toggle pin
 SUPER + G                 Toggle group
 SHIFT + F11               Cycle fullscreen

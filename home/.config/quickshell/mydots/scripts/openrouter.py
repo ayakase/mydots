@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""OpenRouter credit/usage monitor for Waybar.
+"""OpenRouter credit/usage monitor for the Quickshell bar.
 
 Reads the management key from the OPENROUTER_MANAGEMENT_KEY environment
-variable (never hardcode it here). Prints Waybar JSON.
+variable (never hardcode it here). Prints JSON.
 
 Endpoints:
   GET  /credits          -> data.total_credits, data.total_usage (lifetime)

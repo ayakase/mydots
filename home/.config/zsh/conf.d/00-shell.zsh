@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# Static-rice zsh bootstrap.
+# zsh bootstrap.
 # Shell bootstrap: plugins, history, functions, prompt.
 # Loaded from ~/.config/zsh/.zshenv (conf.d/*.zsh).
 

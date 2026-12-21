@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import "."
-import "panels"
-import "widgets"
+import "../../core"
+import "../../core/panels"
+import "../../core/widgets"
 
 PanelWindow {
     id: root
@@ -25,81 +26,15 @@ PanelWindow {
     implicitHeight: 38
     color: "transparent"
 
-    property var stats: ({})
-    property real vol: 0
-    property bool volMuted: false
-    property real micLevel: 0
-    property bool micMuted: false
+    readonly property var stats: SystemStats.stats
+    readonly property real vol: SystemStats.vol
+    readonly property bool volMuted: SystemStats.volMuted
+    readonly property real micLevel: SystemStats.micLevel
+    readonly property bool micMuted: SystemStats.micMuted
 
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
-    }
-
-    // ── số liệu hệ thống (cpu/mem/temps/fan/backlight/network) ──────
-    Process {
-        id: statsProc
-        command: ["python3", Qt.resolvedUrl("scripts/qs-stats.py").toString().replace("file://", "")]
-        stdout: SplitParser {
-            onRead: (line) => {
-                try {
-                    root.stats = JSON.parse(line)
-                } catch (e) {
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        onTriggered: {
-            if (!statsProc.running) statsProc.running = true
-        }
-    }
-
-    Component.onCompleted: statsProc.running = true
-
-    // ── âm lượng loa ────────────────────────────────────────────────
-    Process {
-        id: volProc
-        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SINK@"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const m = this.text.match(/Volume:\s*([0-9.]+)(\s*\[MUTED\])?/)
-                if (m) {
-                    root.vol = parseFloat(m[1])
-                    root.volMuted = !!m[2]
-                }
-            }
-        }
-    }
-
-    // ── âm lượng micro ──────────────────────────────────────────────
-    Process {
-        id: micProc
-        command: ["sh", "-c", "wpctl get-volume @DEFAULT_AUDIO_SOURCE@"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const m = this.text.match(/Volume:\s*([0-9.]+)(\s*\[MUTED\])?/)
-                if (m) {
-                    root.micLevel = parseFloat(m[1])
-                    root.micMuted = !!m[2]
-                }
-            }
-        }
-    }
-
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            if (!volProc.running) volProc.running = true
-            if (!micProc.running) micProc.running = true
-        }
     }
 
     IpcHandler {

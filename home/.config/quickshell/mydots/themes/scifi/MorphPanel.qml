@@ -13,6 +13,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "."
+import "../../core"
 
 PanelWindow {
     id: pop

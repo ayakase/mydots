@@ -1,4 +1,5 @@
-// PowerMenu.qml — session menu.
+// themes/aero/PowerMenu.qml — Frutiger Aero session menu: glossy glass card
+// with a row of circular aqua orbs.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -6,6 +7,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "."
+import "../../core"
 
 Scope {
     id: root
@@ -17,11 +19,11 @@ Scope {
     property int selected: 0
 
     readonly property var items: [
-        { glyph: "󰌾", label: "Lock",      hint: "1", action: "lock",     colour: "#8bd5ca" },
-        { glyph: "󰍃", label: "Log out",   hint: "2", action: "logout",   colour: "#c6a0f6" },
-        { glyph: "󰒲", label: "Suspend",   hint: "3", action: "suspend",  colour: "#eed49f" },
-        { glyph: "󰜉", label: "Reboot",    hint: "4", action: "reboot",   colour: "#ff9966" },
-        { glyph: "󰐥", label: "Shut down", hint: "5", action: "poweroff", colour: "#ed8796" }
+        { glyph: "󰌾", label: "Lock",      hint: "1", action: "lock",     colour: "#2fc9bd" },
+        { glyph: "󰍃", label: "Log out",   hint: "2", action: "logout",   colour: "#009fdb" },
+        { glyph: "󰒲", label: "Suspend",   hint: "3", action: "suspend",  colour: "#e6a93a" },
+        { glyph: "󰜉", label: "Reboot",    hint: "4", action: "reboot",   colour: "#ef8b4c" },
+        { glyph: "󰐥", label: "Shut down", hint: "5", action: "poweroff", colour: "#e05a6d" }
     ]
 
     readonly property var targetScreen: {
@@ -42,9 +44,6 @@ Scope {
 
     function dismiss() {
         if (!root.open && !root.closing) return
-        // closing must be true before open flips false, otherwise the
-        // visible binding evaluates false for one frame and the layer
-        // surface is unmapped + remapped -> flash/flicker
         root.closing = true
         root.open = false
         root.panelIn = false
@@ -100,11 +99,7 @@ Scope {
         }
     }
 
-    Process {
-        id: action
-        command: []
-    }
-
+    Process { id: action; command: [] }
     Process {
         id: lockProc
         command: ["qs", "-c", "mydots", "ipc", "call", "lock", "activate"]
@@ -127,10 +122,9 @@ Scope {
         WlrLayershell.namespace: "quickshell-power"
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // fullscreen dim: fades in first, never scales with the card
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.55)
+            color: Theme.overlay
             opacity: root.overlayIn ? 1 : 0
 
             Behavior on opacity {
@@ -172,16 +166,24 @@ Scope {
         Rectangle {
             id: panel
 
-            width: 588
-            height: body.implicitHeight + 28
+            width: 690
+            height: body.implicitHeight + 40
             anchors.centerIn: parent
-            radius: 20
+            radius: 28
+            clip: true
             color: Theme.bg
             border.width: 1
-            border.color: Theme.line
+            border.color: "#ddffffff"
+
+            gradient: Gradient {
+                orientation: Gradient.Vertical
+                GradientStop { position: 0.0; color: Theme.cardTop }
+                GradientStop { position: 0.6; color: "#e4f4fd" }
+                GradientStop { position: 1.0; color: Theme.cardBottom }
+            }
 
             opacity: root.panelIn ? 1 : 0
-            scale: root.panelIn ? 1 : 0.96
+            scale: root.panelIn ? 1 : 0.94
 
             Behavior on opacity {
                 NumberAnimation { duration: root.panelIn ? 190 : 130; easing.type: Easing.OutCubic }
@@ -190,16 +192,25 @@ Scope {
                 NumberAnimation { duration: root.panelIn ? 220 : 130; easing.type: Easing.OutCubic }
             }
 
-            MouseArea {
-                anchors.fill: parent
-                // swallows clicks inside the panel
+            MouseArea { anchors.fill: parent }
+
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 96
+                opacity: 0.75
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#e6ffffff" }
+                    GradientStop { position: 1.0; color: "#00ffffff" }
+                }
             }
 
             ColumnLayout {
                 id: body
 
                 anchors.fill: parent
-                anchors.margins: 14
+                anchors.margins: 20
                 spacing: 10
 
                 RowLayout {
@@ -214,9 +225,9 @@ Scope {
                     }
                     Text {
                         text: "Session"
-                        color: Theme.teal
+                        color: Theme.fg
                         font.family: Theme.font
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         font.bold: true
                     }
                     Text {
@@ -247,84 +258,103 @@ Scope {
                 }
 
                 RowLayout {
-                    id: tiles
-
                     Layout.fillWidth: true
                     spacing: 8
 
                     Repeater {
                         model: root.items
 
-                        delegate: Rectangle {
-                            id: tile
+                        delegate: Item {
+                            id: orbItem
 
                             required property var modelData
                             required property int index
 
-                            readonly property bool sel: tile.index === root.selected
-                            readonly property color tint: tile.modelData.colour
+                            readonly property bool sel: orbItem.index === root.selected
+                            readonly property color tint: orbItem.modelData.colour
 
                             Layout.fillWidth: true
-                            height: 112
-                            radius: 14
-                            color: tile.sel ? Qt.rgba(tile.tint.r, tile.tint.g, tile.tint.b, 0.18)
-                                 : (tileHover.hovered ? Theme.chip : "transparent")
-                            border.width: tile.sel ? 1 : 0
-                            border.color: tile.modelData.colour
-
-                            Behavior on color {
-                                ColorAnimation { duration: 120 }
-                            }
-
-                            scale: tile.sel ? 1.02 : 1
-
-                            Behavior on scale {
-                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                            }
+                            implicitHeight: 156
 
                             HoverHandler {
-                                id: tileHover
+                                id: orbHover
                                 onHoveredChanged: {
-                                    if (hovered) root.selected = tile.index
+                                    if (hovered) root.selected = orbItem.index
                                 }
                             }
 
-                            ColumnLayout {
-                                anchors.centerIn: parent
-                                spacing: 6
+                            Rectangle {
+                                id: orb
 
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: tile.modelData.glyph
-                                    color: tile.tint
-                                    font.family: Theme.font
-                                    font.pixelSize: 30
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 6
+                                width: 86
+                                height: 86
+                                radius: 43
+                                color: Qt.rgba(1, 1, 1, 0.72)
+                                border.width: orbItem.sel ? 2.5 : 1
+                                border.color: orbItem.sel ? orbItem.tint : Qt.rgba(1, 1, 1, 0.9)
+                                scale: orbItem.sel ? 1.10 : 1
+
+                                Behavior on scale {
+                                    NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                                 }
 
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: tile.modelData.label
-                                    color: Theme.fg
-                                    font.family: Theme.font
-                                    font.pixelSize: 11
-                                    font.bold: tile.sel
+                                // glossy bubble cap
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.margins: 5
+                                    height: 32
+                                    radius: 20
+                                    color: Qt.rgba(1, 1, 1, 0.55)
                                 }
 
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: tile.modelData.hint
-                                    color: Theme.dim
-                                    font.family: Theme.font
-                                    font.pixelSize: 9
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 60
+                                    height: 60
+                                    radius: 30
+                                    color: Qt.rgba(orbItem.tint.r, orbItem.tint.g, orbItem.tint.b, orbItem.sel ? 0.22 : 0.12)
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: orbItem.modelData.glyph
+                                        color: orbItem.tint
+                                        font.family: Theme.font
+                                        font.pixelSize: 30
+                                    }
                                 }
+                            }
+
+                            Text {
+                                y: 104
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: orbItem.modelData.label
+                                color: Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                font.bold: orbItem.sel
+                            }
+
+                            Text {
+                                y: 126
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: orbItem.modelData.hint
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 10
                             }
 
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    root.selected = tile.index
-                                    root.fire(tile.index)
+                                    root.selected = orbItem.index
+                                    root.fire(orbItem.index)
                                 }
                             }
                         }

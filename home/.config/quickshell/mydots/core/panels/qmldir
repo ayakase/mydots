@@ -1,0 +1,12 @@
+BluetoothPanel 1.0 BluetoothPanel.qml
+CaffeinePanel 1.0 CaffeinePanel.qml
+ClockPanel 1.0 ClockPanel.qml
+MediaPanel 1.0 MediaPanel.qml
+NetworkPanel 1.0 NetworkPanel.qml
+OpenRouterPanel 1.0 OpenRouterPanel.qml
+PanelHeader 1.0 PanelHeader.qml
+PowerPanel 1.0 PowerPanel.qml
+QuickPanel 1.0 QuickPanel.qml
+SystemPanel 1.0 SystemPanel.qml
+TrayPanel 1.0 TrayPanel.qml
+WorkspacePanel 1.0 WorkspacePanel.qml

@@ -2,7 +2,8 @@
 
 Hyprland + **Quickshell** rice. One Quickshell config provides the bar,
 launcher, window switcher, power menu, lock screen, clipboard picker, keybind
-sheet and notification daemon. The compositor side (animations, workspaces,
+sheet and notification daemon, in three switchable visual themes
+(`scifi`, `aero`, `sakura`). The compositor side (animations, workspaces,
 keybinds, rules) is plain Hyprland Lua.
 
 Everything here is hand-written config. Package themes and app defaults are
@@ -78,6 +79,7 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
+| `Super + W` | cycle shell theme (`scifi` → `aero` → `sakura`) |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
@@ -89,12 +91,15 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 ```
 home/.config/hypr/                 Hyprland Lua config, hypridle, hyprsunset
 home/.config/quickshell/mydots/
-    shell.qml                      entry point
-    Bar.qml Launcher.qml PowerMenu.qml LockScreen.qml
-    Menu.qml Notifications.qml
-    MorphPanel.qml Panels.qml      shared pill-to-panel morph + open state
-    panels/                        detail panels (system, clock, media, network, openrouter)
-    widgets/                       bar widgets
+    shell.qml                      entry point: active theme + shared lock/notifications
+    core/                          shared tokens, theme loader, stats, widgets, panels
+        Theme.qml ActiveTheme.qml SystemStats.qml Panels.qml
+        LockScreen.qml Notifications.qml
+        panels/                    detail panels (system, clock, media, network, openrouter…)
+        widgets/                   bar widgets
+    themes/scifi/                  dark pill islands, morph panels, radial dial launcher
+    themes/aero/                   glossy glass bar, dropdown panels, grid launcher
+    themes/sakura/                 pink pods + hanging notch, dropdowns, list launcher
     scripts/                       data helpers (python)
     data/keybinds.txt              keybind sheet source
 home/.config/zsh/                  zsh bootstrap, aliases, functions
@@ -102,6 +107,22 @@ home/.config/kitty/                terminal
 home/.local/bin/                   user scripts (shot, hypr-opacity, music-viz…)
 home/.local/share/mydots/          session scripts + wallpaper
 ```
+
+## Themes
+
+`Super + W` cycles through three themes with different bar and menu layouts,
+not just recolours:
+
+- **scifi** — dark pill islands, morphing panels, radial dial launcher,
+  horizontal tile power menu.
+- **aero** — Frutiger Aero: one continuous glossy glass bar, dropdown panels,
+  4×4 start-menu grid launcher, circular-orb power menu.
+- **sakura** — soft pink/cream left/right pods with a hanging center notch,
+  petal dropdown panels, vertical list launcher and power list.
+
+Shared tokens live in each `themes/<name>/theme.json`; the choice is saved to
+`~/.local/state/mydots/theme`. IPC:
+`qs -c mydots ipc call theme next | prev | set <name> | current | list`.
 
 ## Notes
 
