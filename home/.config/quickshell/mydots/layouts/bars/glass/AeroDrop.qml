@@ -1,7 +1,7 @@
 // AeroDrop.qml — glass dropdown panel anchored below the aero bar.
-// The card meets the bar flush with normal convex rounded upper corners
-// (AttachedPanel) so the dropdown flows smoothly out of the bar. Kept mapped
-// at all times; only the card takes pointer input while open.
+// The card meets the bar flush and flares smoothly out of it through flared
+// shoulders (AttachedPanel) before settling into its body. Kept mapped at all
+// times; only the card takes pointer input while open.
 // The open/close lifecycle lives in SurfaceState: interrupted closes reverse
 // from the current progress, and the card's opacity/scale follow that value.
 import QtQuick
@@ -24,12 +24,14 @@ PanelWindow {
     property real anchorX: 0
     property real anchorW: 0
     property real barBottom: 40
+    readonly property real shoulder: 18
+    readonly property real cardW: pop.panelWidth + pop.shoulder * 2
 
     readonly property real cardH: Math.max(80, body.implicitHeight + 32)
     readonly property real winX: {
         const cx = pop.anchorX + pop.anchorW / 2
-        const maxX = Math.max(8, pop.targetScreen.width - pop.panelWidth - 8)
-        return Math.round(Math.max(8, Math.min(maxX, cx - pop.panelWidth / 2)))
+        const maxX = Math.max(8, pop.targetScreen.width - pop.cardW - 8)
+        return Math.round(Math.max(8, Math.min(maxX, cx - pop.cardW / 2)))
     }
 
     screen: pop.targetScreen
@@ -37,7 +39,7 @@ PanelWindow {
     anchors.left: true
     margins.top: 0
     margins.left: pop.winX
-    implicitWidth: pop.panelWidth
+    implicitWidth: pop.cardW
     implicitHeight: pop.barBottom + pop.cardH + 12
     color: "transparent"
     visible: true
@@ -104,9 +106,10 @@ PanelWindow {
 
         x: 0
         y: pop.barBottom
-        width: pop.panelWidth
+        width: pop.cardW
         height: pop.cardH
         radius: 22
+        shoulder: pop.shoulder
         fillColor: Theme.bg
         borderWidth: 1
         borderColor: Theme.alpha(Theme.cardTop, 0.85)
@@ -118,7 +121,7 @@ PanelWindow {
             id: body
             x: 16
             y: 14
-            width: card.width - 32
+            width: card.bodyWidth - 32
             spacing: 8
             opacity: Motion.phase(life.progress, 0.35, 1)
         }

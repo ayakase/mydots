@@ -1,7 +1,8 @@
 // SakuraDrop.qml — soft washi card that drops out from under the sakura bar
-// with a gentle overshoot. Its top edge meets the hanging bar notches and
-// its corners use the shared convex AttachedPanel rounding. Kept mapped;
-// only the card captures input.
+// with a gentle overshoot. Its top edge meets the hanging bar notches and its
+// corners use the shared ordinary convex rounding (AttachedPanel shoulder 0,
+// since the notch bar has no continuous bottom edge to flare into). Kept
+// mapped; only the card captures input.
 // SurfaceState owns the open/close transition so a quick reopen reverses the
 // close from its current progress instead of snapping.
 import QtQuick
@@ -24,12 +25,14 @@ PanelWindow {
     property real anchorX: 0
     property real anchorW: 0
     property real barBottom: 36
+    readonly property real shoulder: 0
+    readonly property real cardW: pop.panelWidth + pop.shoulder * 2
 
     readonly property real cardH: Math.max(80, body.implicitHeight + 36)
     readonly property real winX: {
         const cx = pop.anchorX + pop.anchorW / 2
-        const maxX = Math.max(8, pop.targetScreen.width - pop.panelWidth - 8)
-        return Math.round(Math.max(8, Math.min(maxX, cx - pop.panelWidth / 2)))
+        const maxX = Math.max(8, pop.targetScreen.width - pop.cardW - 8)
+        return Math.round(Math.max(8, Math.min(maxX, cx - pop.cardW / 2)))
     }
 
     screen: pop.targetScreen
@@ -37,7 +40,7 @@ PanelWindow {
     anchors.left: true
     margins.top: 0
     margins.left: pop.winX
-    implicitWidth: pop.panelWidth
+    implicitWidth: pop.cardW
     implicitHeight: pop.barBottom + pop.cardH + 12
     color: "transparent"
     visible: true
@@ -105,9 +108,10 @@ PanelWindow {
 
         x: 0
         y: pop.barBottom
-        width: pop.panelWidth
+        width: pop.cardW
         height: pop.cardH
         radius: 22
+        shoulder: pop.shoulder
         fillColor: Theme.bg
         borderWidth: 1
         borderColor: Theme.accentSoft
@@ -119,7 +123,7 @@ PanelWindow {
             id: body
             x: 18
             y: 16
-            width: card.width - 36
+            width: card.bodyWidth - 36
             spacing: 8
             opacity: Motion.phase(life.progress, 0.35, 1)
         }

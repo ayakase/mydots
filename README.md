@@ -158,7 +158,7 @@ behind the drawer. Moving away restores the committed layout, clicking commits.
 
 | Part | Options |
 |---|---|
-| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches), **Unified band** (`scoop`: one continuous Waybar-style bar with left / centre / right sections; its dropdown cards hang flush below with ordinary convex rounded upper corners via the shared `AttachedPanel` shape, so the card flows smoothly out of the bar) |
+| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches), **Unified band** (`scoop`: one continuous Waybar-style bar with left / centre / right sections; its dropdown cards hang flush below and flare smoothly out of the bar through the shared `AttachedPanel` shoulders — no square junction and no inward-cut scoops; `notch` cards fall back to ordinary convex rounding because their bar is segmented) |
 | launcher | **Radial dial**, **Grid** (4×4), **Vertical list** |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
