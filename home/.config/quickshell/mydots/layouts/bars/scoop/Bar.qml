@@ -1,13 +1,11 @@
 // layouts/bars/scoop/Bar.qml — Waybar-style unified top bar.
 //
 // One continuous full-width band split into left / centre / right sections
-// with slim separators. The signature detail is the pair of concave,
-// scooped bottom corners: instead of a convex border-radius, a quarter-circle
-// is cut inward from each bottom corner, so the band is full width at the
-// screen edge and narrows by `scoop` at its bottom edge.
+// with slim separators. The bar itself is a completely normal horizontal
+// strip with conventional outer (bottom) corners; the opened dropdown cards
+// own the concave scoop junctions through the shared ScoopPanel shape.
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
@@ -34,8 +32,7 @@ PanelWindow {
     color: "transparent"
 
     readonly property real bandHeight: 42
-    readonly property real scoop: 18
-    readonly property real edgeInset: scoop + 8
+    readonly property real edgeInset: 20
 
     readonly property var stats: SystemStats.stats
     readonly property real vol: SystemStats.vol
@@ -88,49 +85,23 @@ PanelWindow {
 
 
 
-    // ── band with concave bottom corners ───────────────────────────────
-    // Path: top-left → top-right → right edge down to (W, H-r) → quarter
-    // circle centered at (W, H) curving inward to (W-r, H) → bottom edge →
-    // quarter circle centered at (0, H) curving inward to (0, H-r) → up.
-    Shape {
+    // ── normal continuous band ─────────────────────────────────────────
+    // The bar itself is an ordinary full-width strip: straight top flush
+    // with the screen edge and conventional convex bottom corners. The
+    // scooped corners belong to the dropdown panels (ScoopPanel), never to
+    // the bar.
+    Rectangle {
         id: band
 
         anchors.fill: parent
-
-        ShapePath {
-            id: bandPath
-
-            fillColor: Theme.bg
-            strokeColor: Theme.line
-            strokeWidth: 1
-            joinStyle: ShapePath.RoundJoin
-
-            readonly property real w: band.width
-            readonly property real h: band.height
-            readonly property real r: root.scoop
-
-            startX: 0
-            startY: 0
-
-            PathLine { x: bandPath.w; y: 0 }
-            PathLine { x: bandPath.w; y: bandPath.h - bandPath.r }
-            PathArc {
-                x: bandPath.w - bandPath.r
-                y: bandPath.h
-                radiusX: bandPath.r
-                radiusY: bandPath.r
-                direction: PathArc.Counterclockwise
-            }
-            PathLine { x: bandPath.r; y: bandPath.h }
-            PathArc {
-                x: 0
-                y: bandPath.h - bandPath.r
-                radiusX: bandPath.r
-                radiusY: bandPath.r
-                direction: PathArc.Counterclockwise
-            }
-            PathLine { x: 0; y: 0 }
-        }
+        color: Theme.bg
+        border.width: 1
+        border.color: Theme.line
+        topLeftRadius: 0
+        topRightRadius: 0
+        bottomLeftRadius: 14
+        bottomRightRadius: 14
+        antialiasing: true
     }
 
     // ── left section: system · power · caffeine · media ────────────────

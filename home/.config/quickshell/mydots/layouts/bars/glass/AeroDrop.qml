@@ -1,5 +1,7 @@
 // AeroDrop.qml — glass dropdown panel anchored below the aero bar.
-// Kept mapped at all times; only the card takes pointer input while open.
+// The card meets the bar flush; its upper corners are concave scoops
+// (ScoopPanel) so the dropdown flows out of the bar. Kept mapped at all
+// times; only the card takes pointer input while open.
 // The open/close lifecycle lives in SurfaceState: interrupted closes reverse
 // from the current progress, and the card's opacity/scale follow that value.
 import QtQuick
@@ -36,7 +38,7 @@ PanelWindow {
     margins.top: 0
     margins.left: pop.winX
     implicitWidth: pop.panelWidth
-    implicitHeight: pop.barBottom + 8 + pop.cardH + 12
+    implicitHeight: pop.barBottom + pop.cardH + 12
     color: "transparent"
     visible: true
     exclusionMode: ExclusionMode.Ignore
@@ -97,19 +99,18 @@ PanelWindow {
         onTriggered: pop.refreshAnchor()
     }
 
-    Rectangle {
+    ScoopPanel {
         id: card
 
         x: 0
-        y: pop.barBottom + 6
+        y: pop.barBottom
         width: pop.panelWidth
         height: pop.cardH
         radius: 22
-        clip: true
-        color: Theme.bg
-
-        border.width: 1
-        border.color: Theme.alpha(Theme.cardTop, 0.85)
+        scoop: 18
+        fillColor: Theme.bg
+        borderWidth: 1
+        borderColor: Theme.alpha(Theme.cardTop, 0.85)
         opacity: life.progress
         scale: 0.95 + 0.05 * life.progress
         transformOrigin: Item.Top

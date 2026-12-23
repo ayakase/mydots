@@ -1,5 +1,7 @@
 // SakuraDrop.qml — soft washi card that drops out from under the sakura bar
-// with a gentle overshoot. Kept mapped; only the card captures input.
+// with a gentle overshoot. Its top edge meets the hanging bar notches and
+// its upper corners use the shared concave ScoopPanel geometry. Kept mapped;
+// only the card captures input.
 // SurfaceState owns the open/close transition so a quick reopen reverses the
 // close from its current progress instead of snapping.
 import QtQuick
@@ -21,7 +23,7 @@ PanelWindow {
 
     property real anchorX: 0
     property real anchorW: 0
-    property real barBottom: 42
+    property real barBottom: 36
 
     readonly property real cardH: Math.max(80, body.implicitHeight + 36)
     readonly property real winX: {
@@ -36,7 +38,7 @@ PanelWindow {
     margins.top: 0
     margins.left: pop.winX
     implicitWidth: pop.panelWidth
-    implicitHeight: pop.barBottom + 6 + pop.cardH + 12
+    implicitHeight: pop.barBottom + pop.cardH + 12
     color: "transparent"
     visible: true
     exclusionMode: ExclusionMode.Ignore
@@ -98,19 +100,18 @@ PanelWindow {
         onTriggered: pop.refreshAnchor()
     }
 
-    Rectangle {
+    ScoopPanel {
         id: card
 
         x: 0
-        y: pop.barBottom + 2
+        y: pop.barBottom
         width: pop.panelWidth
         height: pop.cardH
         radius: 22
-        clip: true
-        color: Theme.bg
-
-        border.width: 1
-        border.color: Theme.accentSoft
+        scoop: 18
+        fillColor: Theme.bg
+        borderWidth: 1
+        borderColor: Theme.accentSoft
         opacity: Math.min(1, life.progress)
         scale: 0.9 + 0.1 * life.progress
         transformOrigin: Item.Top
