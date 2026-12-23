@@ -1,15 +1,15 @@
-// ScoopPanel.qml — panel body that joins the top bar with concave cutouts.
+// AttachedPanel.qml — dropdown card that hangs flush from the top bar.
 //
-// The panel's top edge sits flush under the bar. Its two upper corners are
-// scooped inward as quarter-circle cutouts (inverted corners), so the panel
-// flares out smoothly from the bar instead of having ordinary convex top
-// corners. The lower corners keep the normal rounded treatment. The top edge
-// itself is not stroked: the bar draws that seam, and the side borders flow
-// out of the bar through the scoops.
+// The card's top edge sits directly under the bar and its upper corners are
+// ordinary convex rounded corners, so the silhouette flows off the bar's
+// bottom edge and curves smoothly into the card's sides. No square junction,
+// no inward scoops. The lower corners use the same normal rounding. The top
+// straight edge is left unstroked so the fill merges with the bar; the side
+// borders start at the tangent points and wrap the rest of the card.
 //
 // All curves are explicit cubic Beziers (k = 0.55228475 * radius, the usual
-// quarter-circle approximation) so the cutout direction is unambiguous and
-// stays resolution independent at any panel size.
+// quarter-circle approximation) so direction is unambiguous and stays
+// resolution independent at any panel size.
 import QtQuick
 import QtQuick.Shapes
 import "."
@@ -22,12 +22,10 @@ Item {
     property color fillColor: Theme.bg
     property color borderColor: Theme.line
     property real borderWidth: 1
-    property real radius: 22      // normal rounded bottom corners
-    property real scoop: 18       // concave top-corner cutouts
+    property real radius: 22      // convex rounding on all four corners
 
-    // radii clamped so small panels and mid-morph sizes stay valid
+    // radius clamped so small panels and mid-morph sizes stay valid
     readonly property real _r: Math.max(0, Math.min(root.radius, root.width / 2, root.height / 2))
-    readonly property real _s: Math.max(0, Math.min(root.scoop, root.width / 2, root.height / 2))
     readonly property real _b: root.borderWidth > 0 ? root.borderWidth / 2 : 0
     readonly property real _k: 0.5522847498
     // Qt Quick Shapes does not refresh a path's paint colours if they changed
@@ -39,7 +37,7 @@ Item {
         anchors.fill: parent
         antialiasing: true
 
-        // Solid body: full closed outline including the scooped top corners.
+        // Solid body: full closed rounded-rectangle outline.
         ShapePath {
             id: fillPath
 
@@ -49,26 +47,25 @@ Item {
             readonly property real w: root.width
             readonly property real h: root.height
             readonly property real r: root._r
-            readonly property real s: root._s
             readonly property real k: root._k
 
-            startX: fillPath.s + root._nudge
+            startX: fillPath.r + root._nudge
             startY: 0
 
             // top edge
-            PathLine { x: fillPath.w - fillPath.s; y: 0 }
-            // top-right concave cutout: left of corner -> down along right edge
+            PathLine { x: fillPath.w - fillPath.r; y: 0 }
+            // top-right convex corner
             PathCubic {
-                control1X: fillPath.w - fillPath.s
-                control1Y: fillPath.k * fillPath.s
-                control2X: fillPath.w - fillPath.k * fillPath.s
-                control2Y: fillPath.s
+                control1X: fillPath.w - fillPath.r + fillPath.k * fillPath.r
+                control1Y: 0
+                control2X: fillPath.w
+                control2Y: fillPath.r - fillPath.k * fillPath.r
                 x: fillPath.w
-                y: fillPath.s
+                y: fillPath.r
             }
             // right edge
             PathLine { x: fillPath.w; y: fillPath.h - fillPath.r }
-            // bottom-right normal convex corner
+            // bottom-right convex corner
             PathCubic {
                 control1X: fillPath.w
                 control1Y: fillPath.h - fillPath.r + fillPath.k * fillPath.r
@@ -79,7 +76,7 @@ Item {
             }
             // bottom edge
             PathLine { x: fillPath.r; y: fillPath.h }
-            // bottom-left normal convex corner
+            // bottom-left convex corner
             PathCubic {
                 control1X: fillPath.r - fillPath.k * fillPath.r
                 control1Y: fillPath.h
@@ -89,21 +86,21 @@ Item {
                 y: fillPath.h - fillPath.r
             }
             // left edge
-            PathLine { x: 0; y: fillPath.s }
-            // top-left concave cutout: down left edge -> top edge
+            PathLine { x: 0; y: fillPath.r }
+            // top-left convex corner
             PathCubic {
-                control1X: fillPath.k * fillPath.s
-                control1Y: fillPath.s
-                control2X: fillPath.s
-                control2Y: fillPath.k * fillPath.s
-                x: fillPath.s
+                control1X: 0
+                control1Y: fillPath.r - fillPath.k * fillPath.r
+                control2X: fillPath.r - fillPath.k * fillPath.r
+                control2Y: 0
+                x: fillPath.r
                 y: 0
             }
         }
 
-        // Border: starts at the right scoop, wraps the sides and normal bottom
-        // corners, ends at the left scoop. The top edge stays unstroked so it
-        // merges into the bar underneath.
+        // Border: wraps the upper side curves, both sides and the bottom.
+        // The straight top edge stays unstroked so the card merges into the
+        // bar's bottom edge; both ends finish tangent to that edge.
         ShapePath {
             id: strokePath
 
@@ -117,24 +114,23 @@ Item {
             readonly property real w: root.width - root._b
             readonly property real h: root.height - root._b
             readonly property real r: root._r
-            readonly property real s: root._s
             readonly property real k: root._k
 
-            startX: strokePath.w - strokePath.s + root._nudge
+            startX: strokePath.w - strokePath.r + root._nudge
             startY: strokePath.b
 
-            // top-right concave cutout
+            // top-right convex corner
             PathCubic {
-                control1X: strokePath.w - strokePath.s
-                control1Y: strokePath.b + strokePath.k * strokePath.s
-                control2X: strokePath.w - strokePath.k * strokePath.s
-                control2Y: strokePath.b + strokePath.s
+                control1X: strokePath.w - strokePath.r + strokePath.k * strokePath.r
+                control1Y: strokePath.b
+                control2X: strokePath.w
+                control2Y: strokePath.b + strokePath.r - strokePath.k * strokePath.r
                 x: strokePath.w
-                y: strokePath.b + strokePath.s
+                y: strokePath.b + strokePath.r
             }
             // right edge
             PathLine { x: strokePath.w; y: strokePath.h - strokePath.r }
-            // bottom-right normal convex corner
+            // bottom-right convex corner
             PathCubic {
                 control1X: strokePath.w
                 control1Y: strokePath.h - strokePath.r + strokePath.k * strokePath.r
@@ -145,7 +141,7 @@ Item {
             }
             // bottom edge
             PathLine { x: strokePath.b + strokePath.r; y: strokePath.h }
-            // bottom-left normal convex corner
+            // bottom-left convex corner
             PathCubic {
                 control1X: strokePath.b + strokePath.r - strokePath.k * strokePath.r
                 control1Y: strokePath.h
@@ -155,14 +151,14 @@ Item {
                 y: strokePath.h - strokePath.r
             }
             // left edge
-            PathLine { x: strokePath.b; y: strokePath.b + strokePath.s }
-            // top-left concave cutout
+            PathLine { x: strokePath.b; y: strokePath.b + strokePath.r }
+            // top-left convex corner
             PathCubic {
-                control1X: strokePath.b + strokePath.k * strokePath.s
-                control1Y: strokePath.b + strokePath.s
-                control2X: strokePath.b + strokePath.s
-                control2Y: strokePath.b + strokePath.k * strokePath.s
-                x: strokePath.b + strokePath.s
+                control1X: strokePath.b
+                control1Y: strokePath.b + strokePath.r - strokePath.k * strokePath.r
+                control2X: strokePath.b + strokePath.r - strokePath.k * strokePath.r
+                control2Y: strokePath.b
+                x: strokePath.b + strokePath.r
                 y: strokePath.b
             }
         }

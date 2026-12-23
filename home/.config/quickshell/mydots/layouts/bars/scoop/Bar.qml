@@ -3,7 +3,7 @@
 // One continuous full-width band split into left / centre / right sections
 // with slim separators. The bar itself is a completely normal horizontal
 // strip with conventional outer (bottom) corners; the opened dropdown cards
-// own the concave scoop junctions through the shared ScoopPanel shape.
+// hang flush beneath it with rounded convex shoulders (AttachedPanel).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -88,8 +88,8 @@ PanelWindow {
     // ── normal continuous band ─────────────────────────────────────────
     // The bar itself is an ordinary full-width strip: straight top flush
     // with the screen edge and conventional convex bottom corners. The
-    // scooped corners belong to the dropdown panels (ScoopPanel), never to
-    // the bar.
+    // attached, rounded dropdown shoulders belong to the panels
+    // (AttachedPanel), never to the bar.
     Rectangle {
         id: band
 

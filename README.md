@@ -107,7 +107,7 @@ home/.config/quickshell/mydots/
     shell.qml                      entry point: loads one bar + launcher + power + menu
     core/                          shared tokens, palette/layout state, stats, widgets, panels
         Theme.qml Motion.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
-        SurfaceState.qml SurfaceHost.qml ScoopPanel.qml LockScreen.qml ShellMenu.qml
+        SurfaceState.qml SurfaceHost.qml AttachedPanel.qml LockScreen.qml ShellMenu.qml
         Notifications.qml NotificationCard.qml
         panels/                    detail panels (system, clock, media, network, openrouter…)
         widgets/                   bar widgets
@@ -158,7 +158,7 @@ behind the drawer. Moving away restores the committed layout, clicking commits.
 
 | Part | Options |
 |---|---|
-| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches), **Unified band** (`scoop`: one continuous Waybar-style bar with left / centre / right sections; its dropdown cards hang flush below and carry concave upper corners via the shared `ScoopPanel` shape) |
+| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches), **Unified band** (`scoop`: one continuous Waybar-style bar with left / centre / right sections; its dropdown cards hang flush below with ordinary convex rounded upper corners via the shared `AttachedPanel` shape, so the card flows smoothly out of the bar) |
 | launcher | **Radial dial**, **Grid** (4×4), **Vertical list** |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
