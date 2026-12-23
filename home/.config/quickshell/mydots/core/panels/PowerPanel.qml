@@ -68,7 +68,7 @@ Item {
                     border.color: Qt.rgba(tint.r, tint.g, tint.b, 0.65)
 
                     Behavior on color {
-                        ColorAnimation { duration: 140 }
+                        ColorAnimation { duration: Motion.dur(Motion.fast) }
                     }
 
                     HoverHandler {

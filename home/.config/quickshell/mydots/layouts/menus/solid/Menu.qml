@@ -13,11 +13,15 @@ Scope {
     id: root
 
     property string mode: "clipboard"   // clipboard | keys
-    property bool open: false
+    property bool hosted: true
     property bool previewOn: false
-    property bool closing: false
-    property bool overlayIn: false
-    property bool panelIn: false
+
+    readonly property alias open: life.open
+    readonly property alias shown: life.shown
+    readonly property alias lifeState: life.state
+    readonly property alias lifeProgress: life.progress
+
+    signal surfaceIdle()
     property string title: ""
     property string query: ""
     property int selected: 0
@@ -65,10 +69,6 @@ Scope {
         root.mode = m
         root.title = m === "keys" ? "Phím tắt" : "Clipboard"
         root.query = ""
-        root.open = true
-        root.closing = false
-        root.overlayIn = true
-        root.panelIn = false
         inp.text = ""
         root.all = []
         root.items = []
@@ -76,44 +76,18 @@ Scope {
             ? ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
             : ["cliphist", "list"]
         reader.running = true
+        life.show()
         if (!root.previewOn) inp.forceActiveFocus()
-        panelTimer.restart()
     }
 
     function dismiss() {
-        if (!root.open && !root.closing) return
-        // closing must be true before open flips false, otherwise the
-        // visible binding evaluates false for one frame and the layer
-        // surface is unmapped + remapped -> flash/flicker
-        root.closing = true
+        if (!life.open && !life.shown) return
         root.previewOn = false
-        root.open = false
-        root.panelIn = false
-        overlayOutTimer.restart()
-        closeTimer.restart()
-        root.query = ""
-    }
-
-    Timer {
-        id: panelTimer
-        interval: 120
-        onTriggered: if (root.open) root.panelIn = true
-    }
-
-    Timer {
-        id: overlayOutTimer
-        interval: 100
-        onTriggered: if (!root.open) root.overlayIn = false
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 260
-        onTriggered: root.closing = false
+        life.hide()
     }
 
     function activate(i) {
-        if (root.previewOn) return
+        if (root.previewOn || !life.open) return
         const it = root.items[i]
         if (!it) {
             root.dismiss()
@@ -126,17 +100,7 @@ Scope {
         root.dismiss()
     }
 
-    IpcHandler {
-        target: "clipboard"
-        function open() { root.openWith("clipboard") }
-        function close() { root.dismiss() }
-    }
 
-    IpcHandler {
-        target: "keys"
-        function open() { root.openWith("keys") }
-        function close() { root.dismiss() }
-    }
 
     Process {
         id: reader
@@ -155,10 +119,34 @@ Scope {
         command: []
     }
 
+    SurfaceState {
+        id: life
+        openDuration: Motion.card
+        closeDuration: Motion.fast
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onClosed: root.surfaceClosed()
+    }
+
+    onHostedChanged: {
+        if (!root.hosted) root.dismiss()
+        else if (Preview.active && Preview.kind === "menu")
+            root.openWith("clipboard", true)
+        else if (life.shown)
+            root.openWith(root.mode, false)
+    }
+
+    function surfaceClosed() {
+        root.previewOn = false
+        root.query = ""
+        inp.text = ""
+        root.surfaceIdle()
+    }
+
     PanelWindow {
         id: win
 
-        visible: root.open || root.closing
+        visible: life.shown
         screen: root.targetScreen
         anchors {
             top: true
@@ -168,19 +156,15 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: (root.previewOn || root.closing) ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: (root.previewOn || life.closing) ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-menu"
-        WlrLayershell.keyboardFocus: root.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         // fullscreen dim: fades in first, never scales with the card
         Rectangle {
             anchors.fill: parent
             color: Theme.overlay
-            opacity: root.overlayIn ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
-            }
+            opacity: life.progress
 
             MouseArea {
                 anchors.fill: parent
@@ -200,15 +184,8 @@ Scope {
             border.width: 1
             border.color: Theme.line
 
-            opacity: root.panelIn ? 1 : 0
-            scale: root.panelIn ? 1 : 0.96
-
-            Behavior on opacity {
-                NumberAnimation { duration: root.panelIn ? 190 : 130; easing.type: Easing.OutCubic }
-            }
-            Behavior on scale {
-                NumberAnimation { duration: root.panelIn ? 220 : 130; easing.type: Easing.OutCubic }
-            }
+            opacity: life.progress
+            scale: 0.96 + 0.04 * life.progress
 
             MouseArea {
                 anchors.fill: parent
@@ -354,6 +331,7 @@ Scope {
     Connections {
         target: Preview
         function onChanged() {
+            if (!root.hosted) return
             if (Preview.active && Preview.kind === "menu")
                 root.openWith("clipboard", true)
             else if (root.previewOn)
@@ -362,7 +340,7 @@ Scope {
     }
 
     Component.onCompleted: {
-        if (Preview.active && Preview.kind === "menu")
+        if (root.hosted && Preview.active && Preview.kind === "menu")
             root.openWith("clipboard", true)
     }
 

@@ -9,14 +9,131 @@ import Quickshell.Io
 import "core"
 
 ShellRoot {
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/bars/" + ShellLayout.activeBar + "/Host.qml") : "" }
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/launchers/" + ShellLayout.activeLauncher + "/Host.qml") : "" }
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/power/" + ShellLayout.activePower + "/Host.qml") : "" }
-    Loader { source: ShellLayout.ready ? Qt.resolvedUrl("layouts/menus/" + ShellLayout.activeMenu + "/Host.qml") : "" }
+    // The bar is always visible, but its open dropdown belongs to the old
+    // variant: wait until Panels has no active/closing panel before swapping
+    // to the next bar so a dropdown finishes its exit transition first.
+    Loader {
+        id: barLoader
+
+        property string wanted: ShellLayout.ready ? ShellLayout.activeBar : ""
+        property string shownBar: ""
+
+        function sync() {
+            if (!ShellLayout.ready || wanted === "") return
+            if (shownBar === wanted) return
+            if (shownBar !== "" && Panels.busy) return
+            shownBar = wanted
+            source = Qt.resolvedUrl("layouts/bars/" + shownBar + "/Host.qml")
+        }
+
+        onWantedChanged: sync()
+        onShownBarChanged: sync()
+        Connections {
+            target: Panels
+            function onBusyChanged() {
+                if (!Panels.busy) barLoader.sync()
+            }
+        }
+        Component.onCompleted: sync()
+    }
+
+    // Overlay layout families go through SurfaceHost so an outgoing variant
+    // finishes its closing transition before the new one is instantiated.
+    SurfaceHost {
+        id: launcherHost
+        kind: "launcher"
+        folder: "launchers"
+        ready: ShellLayout.ready
+        target: ShellLayout.activeLauncher
+    }
+    SurfaceHost {
+        id: powerHost
+        kind: "power"
+        folder: "power"
+        ready: ShellLayout.ready
+        target: ShellLayout.activePower
+    }
+    SurfaceHost {
+        id: menuHost
+        kind: "menu"
+        folder: "menus"
+        ready: ShellLayout.ready
+        target: ShellLayout.activeMenu
+    }
 
     LockScreen {}
     Notifications {}
     ShellMenu { id: shellMenu }
+
+    // Central IPC routing: one handler per target no matter which layout
+    // variant is mounted, so layout swaps never register duplicate handlers.
+    IpcHandler {
+        target: "panels"
+        function toggle(id: string) { Panels.toggle(id) }
+        function close() { Panels.close() }
+        function state(): string { return Panels.active }
+    }
+
+    IpcHandler {
+        target: "launcher"
+        function apps() { const s = launcherHost.surface; if (s && s.hosted) s.openWith("apps") }
+        function windows() { const s = launcherHost.surface; if (s && s.hosted) s.openWith("windows") }
+        function toggle() {
+            const s = launcherHost.surface
+            if (!s || !s.hosted) return
+            if (s.open) s.dismiss()
+            else s.openWith("apps")
+        }
+        function dismiss() { const s = launcherHost.surface; if (s) s.dismiss() }
+        function state(): string {
+            const s = launcherHost.surface
+            if (!s) return JSON.stringify({ open: false, state: "hidden", progress: 0 })
+            return JSON.stringify({
+                open: s.open, state: s.lifeState, progress: s.lifeProgress,
+                mode: s.mode, selected: s.selected, count: s.filtered.length
+            })
+        }
+    }
+
+    IpcHandler {
+        target: "power"
+        function toggle() {
+            const s = powerHost.surface
+            if (!s || !s.hosted) return
+            if (s.open) s.dismiss()
+            else s.show()
+        }
+        function menu() { const s = powerHost.surface; if (s && s.hosted) s.show() }
+        function dismiss() { const s = powerHost.surface; if (s) s.dismiss() }
+        function state(): string {
+            const s = powerHost.surface
+            if (!s) return JSON.stringify({ open: false, state: "hidden", progress: 0 })
+            return JSON.stringify({
+                open: s.open, state: s.lifeState, progress: s.lifeProgress,
+                selected: s.selected
+            })
+        }
+    }
+
+    IpcHandler {
+        target: "openrouter"
+        function toggle() { Panels.toggle("openrouter") }
+        function state(): string {
+            return JSON.stringify({ open: Panels.active === "openrouter", active: Panels.active })
+        }
+    }
+
+    IpcHandler {
+        target: "clipboard"
+        function open() { const s = menuHost.surface; if (s && s.hosted) s.openWith("clipboard") }
+        function close() { const s = menuHost.surface; if (s) s.dismiss() }
+    }
+
+    IpcHandler {
+        target: "keys"
+        function open() { const s = menuHost.surface; if (s && s.hosted) s.openWith("keys") }
+        function close() { const s = menuHost.surface; if (s) s.dismiss() }
+    }
 
     IpcHandler {
         target: "theme"
@@ -37,6 +154,8 @@ ShellRoot {
         function state(): string {
             return JSON.stringify({
                 open: shellMenu.open,
+                drawer: shellMenu.lifeState,
+                progress: shellMenu.lifeProgress,
                 id: Colorway.id,
                 label: Colorway.currentLabel,
                 custom: Colorway.custom,
@@ -84,7 +203,19 @@ ShellRoot {
                 bar: ShellLayout.bar,
                 launcher: ShellLayout.launcher,
                 power: ShellLayout.power,
-                menu: ShellLayout.menu
+                menu: ShellLayout.menu,
+                preview: {
+                    bar: ShellLayout.previewBar,
+                    launcher: ShellLayout.previewLauncher,
+                    power: ShellLayout.previewPower,
+                    menu: ShellLayout.previewMenu
+                },
+                active: {
+                    bar: ShellLayout.activeBar,
+                    launcher: ShellLayout.activeLauncher,
+                    power: ShellLayout.activePower,
+                    menu: ShellLayout.activeMenu
+                }
             })
         }
     }

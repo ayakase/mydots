@@ -1,5 +1,7 @@
 // AeroDrop.qml — glass dropdown panel anchored below the aero bar.
-// Kept mapped at all times; only the card takes pointer input when open.
+// Kept mapped at all times; only the card takes pointer input while open.
+// The open/close lifecycle lives in SurfaceState: interrupted closes reverse
+// from the current progress, and the card's opacity/scale follow that value.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -12,7 +14,8 @@ PanelWindow {
     property string panelId: ""
     property Item anchorItem
     property real panelWidth: 420
-    property bool open: false
+
+    readonly property alias open: life.open
 
     default property alias content: body.data
 
@@ -42,12 +45,21 @@ PanelWindow {
 
     mask: Region { item: maskItem }
 
+    SurfaceState {
+        id: life
+        openDuration: Motion.normal
+        closeDuration: Motion.fast
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onClosed: Panels.endClose(pop.panelId)
+    }
+
     Item {
         id: maskItem
         x: card.x
         y: card.y
-        width: pop.open ? card.width : 0
-        height: pop.open ? card.height : 0
+        width: life.open ? card.width : 0
+        height: life.open ? card.height : 0
     }
 
     function refreshAnchor() {
@@ -57,17 +69,23 @@ PanelWindow {
         pop.anchorW = pop.anchorItem.width
     }
 
-    Component.onCompleted: refreshAnchor()
+    Component.onCompleted: {
+        pop.refreshAnchor()
+        if (Panels.active === pop.panelId) life.show()
+    }
     onAnchorItemChanged: refreshAnchor()
 
     Connections {
         target: Panels
         function onActiveChanged() {
+            hoverClose.stop()
             if (Panels.active === pop.panelId) {
+                Panels.cancelClose(pop.panelId)
                 pop.refreshAnchor()
-                pop.open = true
+                life.show()
             } else {
-                pop.open = false
+                if (life.open || life.shown) Panels.beginClose(pop.panelId)
+                life.hide()
             }
         }
     }
@@ -92,16 +110,9 @@ PanelWindow {
 
         border.width: 1
         border.color: Theme.alpha(Theme.cardTop, 0.85)
-        opacity: pop.open ? 1 : 0
-        scale: pop.open ? 1 : 0.95
+        opacity: life.progress
+        scale: 0.95 + 0.05 * life.progress
         transformOrigin: Item.Top
-
-        Behavior on opacity {
-            NumberAnimation { duration: pop.open ? 180 : 120; easing.type: Easing.OutCubic }
-        }
-        Behavior on scale {
-            NumberAnimation { duration: pop.open ? 220 : 120; easing.type: Easing.OutCubic }
-        }
 
         Column {
             id: body
@@ -109,16 +120,12 @@ PanelWindow {
             y: 14
             width: card.width - 32
             spacing: 8
-            opacity: pop.open ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
+            opacity: Motion.phase(life.progress, 0.35, 1)
         }
 
         HoverHandler {
             id: cardHover
-            enabled: pop.open
+            enabled: life.open
             onHoveredChanged: {
                 Panels.hold = hovered
                 if (hovered) hoverClose.stop()
@@ -128,9 +135,10 @@ PanelWindow {
 
         Timer {
             id: hoverClose
-            interval: 280
+            interval: Motion.hoverOut
             onTriggered: {
-                if (Panels.active === pop.panelId && !Panels.hold) Panels.close()
+                if (Panels.active === pop.panelId && life.open
+                        && !Panels.hold && !cardHover.hovered) Panels.close()
             }
         }
     }

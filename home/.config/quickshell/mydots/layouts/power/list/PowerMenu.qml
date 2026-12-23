@@ -12,12 +12,16 @@ import "../../../core"
 Scope {
     id: root
 
-    property bool open: false
+    property bool hosted: true
     property bool previewOn: false
-    property bool closing: false
-    property bool overlayIn: false
-    property bool panelIn: false
     property int selected: 0
+
+    readonly property alias open: life.open
+    readonly property alias shown: life.shown
+    readonly property alias lifeState: life.state
+    readonly property alias lifeProgress: life.progress
+
+    signal surfaceIdle()
 
     readonly property var items: [
         { glyph: "󰌾", label: "Lock",      hint: "1", action: "lock",     colour: Theme.teal },
@@ -36,40 +40,14 @@ Scope {
     function show(preview) {
         root.previewOn = !!preview
         root.selected = 0
-        root.open = true
-        root.closing = false
-        root.overlayIn = true
-        root.panelIn = false
+        life.show()
         if (!root.previewOn) keyRoot.forceActiveFocus()
-        panelTimer.restart()
     }
 
     function dismiss() {
-        if (!root.open && !root.closing) return
-        root.closing = true
+        if (!life.open && !life.shown) return
         root.previewOn = false
-        root.open = false
-        root.panelIn = false
-        overlayOutTimer.restart()
-        closeTimer.restart()
-    }
-
-    Timer {
-        id: panelTimer
-        interval: 120
-        onTriggered: if (root.open) root.panelIn = true
-    }
-
-    Timer {
-        id: overlayOutTimer
-        interval: 100
-        onTriggered: if (!root.open) root.overlayIn = false
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 260
-        onTriggered: root.closing = false
+        life.hide()
     }
 
     function move(delta) {
@@ -78,7 +56,7 @@ Scope {
     }
 
     function fire(i) {
-        if (root.previewOn) return
+        if (root.previewOn || !life.open) return
         const item = root.items[i]
         if (!item) return
         root.dismiss()
@@ -93,15 +71,6 @@ Scope {
         action.running = true
     }
 
-    IpcHandler {
-        target: "power"
-        function toggle() { root.open ? root.dismiss() : root.show() }
-        function menu() { root.show() }
-        function dismiss() { root.dismiss() }
-        function state(): string {
-            return JSON.stringify({ open: root.open, selected: root.selected })
-        }
-    }
 
     Process { id: action; command: [] }
     Process {
@@ -109,10 +78,25 @@ Scope {
         command: ["qs", "-c", "mydots", "ipc", "call", "lock", "activate"]
     }
 
+    SurfaceState {
+        id: life
+        openDuration: Motion.card
+        closeDuration: Motion.fast
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onClosed: root.surfaceIdle()
+    }
+
+    onHostedChanged: {
+        if (!root.hosted) root.dismiss()
+        else if (Preview.active && Preview.kind === "power") root.show(true)
+        else if (life.shown) root.show(false)
+    }
+
     PanelWindow {
         id: win
 
-        visible: root.open || root.closing
+        visible: life.shown
         screen: root.targetScreen
         anchors {
             top: true
@@ -122,18 +106,14 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: (root.previewOn || root.closing) ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: (root.previewOn || life.closing) ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-power"
-        WlrLayershell.keyboardFocus: root.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Rectangle {
             anchors.fill: parent
             color: Theme.overlay
-            opacity: root.overlayIn ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
-            }
+            opacity: life.progress
 
             MouseArea {
                 anchors.fill: parent
@@ -181,19 +161,9 @@ Scope {
 
 
 
-            opacity: root.panelIn ? 1 : 0
-            scale: root.panelIn ? 1 : 0.94
-            y: (parent.height - height) / 2 + (root.panelIn ? 0 : 12)
-
-            Behavior on opacity {
-                NumberAnimation { duration: root.panelIn ? 190 : 130; easing.type: Easing.OutCubic }
-            }
-            Behavior on scale {
-                NumberAnimation { duration: root.panelIn ? 240 : 130; easing.type: Easing.OutCubic }
-            }
-            Behavior on y {
-                NumberAnimation { duration: root.panelIn ? 240 : 130; easing.type: Easing.OutCubic }
-            }
+            opacity: life.progress
+            scale: 0.94 + 0.06 * life.progress
+            y: (parent.height - height) / 2 + 12 * (1 - life.progress)
 
             MouseArea { anchors.fill: parent }
 
@@ -263,7 +233,7 @@ Scope {
                         border.width: row.sel ? 1 : 0
                         border.color: Theme.accentSoft
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                         HoverHandler {
                             id: rowHover
@@ -337,6 +307,7 @@ Scope {
     Connections {
         target: Preview
         function onChanged() {
+            if (!root.hosted) return
             if (Preview.active && Preview.kind === "power")
                 root.show(true)
             else if (root.previewOn)
@@ -345,7 +316,7 @@ Scope {
     }
 
     Component.onCompleted: {
-        if (Preview.active && Preview.kind === "power")
+        if (root.hosted && Preview.active && Preview.kind === "power")
             root.show(true)
     }
 

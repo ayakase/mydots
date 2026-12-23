@@ -91,7 +91,7 @@ Item {
 
                     Behavior on width {
                         NumberAnimation {
-                            duration: 400
+                            duration: Motion.dur(Motion.slow)
                             easing.type: Easing.OutCubic
                         }
                     }

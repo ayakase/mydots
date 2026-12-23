@@ -37,33 +37,7 @@ PanelWindow {
         precision: SystemClock.Minutes
     }
 
-    IpcHandler {
-        target: "panels"
-        function toggle(id: string) { Panels.toggle(id) }
-        function close() { Panels.close() }
-        function state(): string {
-            return Panels.active
-        }
-    }
 
-    IpcHandler {
-        target: "openrouter"
-        function toggle() {
-            orPop.toggle()
-        }
-        function state(): string {
-            return JSON.stringify({
-                pill: orWidget.pillText,
-                islandW: orIsland.width,
-                islandH: orIsland.height,
-                widgetW: orWidget.width,
-                widgetH: orWidget.height,
-                opacity: orIsland.opacity,
-                open: orPop.open,
-                visible: orPop.visible
-            })
-        }
-    }
 
 
     RowLayout {

@@ -23,7 +23,7 @@ Rectangle {
     border.width: slotHover.hovered && slot.highlighted ? 1 : 0
     border.color: Theme.alpha(Theme.fg, 0.14)
 
-    Behavior on color { ColorAnimation { duration: 130 } }
+    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
     RowLayout {
         id: row

@@ -16,6 +16,7 @@ QtObject {
     readonly property var barOptions: [
         { id: "islands", label: "Pill islands", desc: "separate pills · morphing panels" },
         { id: "glass", label: "Glass band", desc: "one continuous bar · dropdowns" },
+        { id: "scoop", label: "Scoop band", desc: "waybar sections · concave corners" },
         { id: "notch", label: "Notch", desc: "three hanging segments" }
     ]
 
@@ -84,6 +85,7 @@ QtObject {
 
     function previewPart(part, id) {
         if (!root.validOption(part, id)) return
+        if (part === "bar" && root.activeBar !== id) Panels.close()
         if (part === "bar") root.previewBar = id
         else if (part === "launcher") root.previewLauncher = id
         else if (part === "power") root.previewPower = id
@@ -91,13 +93,16 @@ QtObject {
     }
 
     function clearPreview(part) {
-        if (part === "bar") root.previewBar = ""
-        else if (part === "launcher") root.previewLauncher = ""
+        if (part === "bar") {
+            if (root.previewBar !== "") Panels.close()
+            root.previewBar = ""
+        } else if (part === "launcher") root.previewLauncher = ""
         else if (part === "power") root.previewPower = ""
         else if (part === "menu") root.previewMenu = ""
     }
 
     function clearAllPreviews() {
+        if (root.previewBar !== "") Panels.close()
         root.previewBar = ""
         root.previewLauncher = ""
         root.previewPower = ""
@@ -113,11 +118,11 @@ QtObject {
         }
         const list = lists[part]
         if (!list || !list.find(o => o.id === id)) return false
+        root.clearPreview(part)
         if (part === "bar" && root.bar === id) return true
         if (part === "launcher" && root.launcher === id) return true
         if (part === "power" && root.power === id) return true
         if (part === "menu" && root.menu === id) return true
-        root.clearPreview(part)
         if (part === "bar") {
             Panels.close()
             root.bar = id

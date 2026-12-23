@@ -21,7 +21,7 @@ Rectangle {
     border.width: slotHover.hovered ? 1 : 0
     border.color: Theme.accentSoft
 
-    Behavior on color { ColorAnimation { duration: 130 } }
+    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
     RowLayout {
         id: row

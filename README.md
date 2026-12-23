@@ -106,12 +106,13 @@ home/.config/hypr/                 Hyprland Lua config, hypridle, hyprsunset
 home/.config/quickshell/mydots/
     shell.qml                      entry point: loads one bar + launcher + power + menu
     core/                          shared tokens, palette/layout state, stats, widgets, panels
-        Theme.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
-        LockScreen.qml Notifications.qml ShellMenu.qml
+        Theme.qml Motion.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
+        SurfaceState.qml SurfaceHost.qml LockScreen.qml ShellMenu.qml
+        Notifications.qml NotificationCard.qml
         panels/                    detail panels (system, clock, media, network, openrouter…)
         widgets/                   bar widgets
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
-    layouts/bars/                  islands (pills) · glass (band) · notch (three hanging segments)
+    layouts/bars/                  islands (pills) · glass (band) · notch (three hanging segments) · scoop (concave Waybar band)
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
@@ -157,7 +158,7 @@ behind the drawer. Moving away restores the committed layout, clicking commits.
 
 | Part | Options |
 |---|---|
-| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches) |
+| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches), **Scoop band** (one continuous Waybar-style bar with left / centre / right sections and concave scooped bottom corners) |
 | launcher | **Radial dial**, **Grid** (4×4), **Vertical list** |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
@@ -175,6 +176,25 @@ preview <part> <id> | unpreview | list`.
 
 Old theme files are migrated once: `~/.local/state/mydots/theme` maps onto the
 matching palette and layout preset.
+
+## Motion
+
+Every overlay surface runs an explicit, interruptible lifecycle
+(`hidden → opening → open → closing → hidden`) driven by `core/SurfaceState.qml`;
+re-opening mid-close reverses from the current progress, and stale completions
+are ignored. `core/SurfaceHost.qml` swaps launcher / power / menu variants only
+after the outgoing surface finishes closing, and the bar waits for a closing
+dropdown before swapping too. Notification cards animate out from their own
+lifecycle and collapse their row so the stack reflows smoothly.
+
+Timing and curves live in `core/Motion.qml` (`fast`, `normal`, `slow`, `card`,
+`slide`, `overlay`, `morph`, plus hover / debounce timings and enter / exit /
+soft / overshoot easings). Durations bound to these tokens snap to zero when
+reduced motion is requested:
+
+```bash
+MYDOTS_REDUCED_MOTION=1 qs -c mydots
+```
 
 ## Notes
 

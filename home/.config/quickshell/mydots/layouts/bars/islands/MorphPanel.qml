@@ -33,8 +33,16 @@ PanelWindow {
     default property alias content: body.data
     property alias tabContent: tabRow.data
 
-    property bool open: false
-    property bool revealed: false
+    readonly property alias open: life.open
+
+    SurfaceState {
+        id: life
+        openDuration: Motion.morph
+        closeDuration: Motion.card
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onClosed: Panels.endClose(pop.panelId)
+    }
 
     signal tabWheeled(int delta)
     signal tabClicked()
@@ -81,9 +89,10 @@ PanelWindow {
         : Math.max(pop.winX, Math.min(pop.winX + pop.panelWidth - pop.blockWidth,
                                       pop.pillCentreX - pop.blockWidth / 2))
 
-    // 0..1
-    property real sideways: 0   // width of the grown part
-    property real upward: 0     // height of the grown part
+    // 0..1 phases derived from the single lifecycle progress: height grows
+    // first, then the grown part widens around the pill; closing reverses.
+    readonly property real upward: Math.min(1, life.progress / 0.62)
+    readonly property real sideways: Motion.phase(life.progress, 0.42, 1)
 
     readonly property real blockWidth: pop.pillWidth + (pop.panelWidth - pop.pillWidth) * pop.sideways
     // pill + growing stem + growing body
@@ -125,10 +134,14 @@ PanelWindow {
     Connections {
         target: Panels
         function onActiveChanged() {
+            blockHover.stopTimers()
             if (Panels.active === pop.panelId) {
-                if (!pop.open && pop.upward === 0 && pop.sideways === 0) pop.showPopover()
+                Panels.cancelClose(pop.panelId)
+                pop.refreshAnchor()
+                life.show()
             } else {
-                pop.hidePopover()
+                if (life.open || life.shown) Panels.beginClose(pop.panelId)
+                life.hide()
             }
         }
     }
@@ -140,84 +153,14 @@ PanelWindow {
         pop.pillY = q.y + pop.anchorOriginY
     }
 
-    Component.onCompleted: refreshAnchor()
+    Component.onCompleted: {
+        refreshAnchor()
+        if (Panels.active === pop.panelId) life.show()
+    }
     onAnchorItemChanged: refreshAnchor()
-
-    SequentialAnimation {
-        id: openAnim
-
-        // 1. stretch down, pill width untouched
-        NumberAnimation {
-            target: pop
-            property: "upward"
-            to: 1
-            duration: 180
-            easing.type: Easing.OutCubic
-        }
-        // 2. the grown part widens around the pill
-        NumberAnimation {
-            target: pop
-            property: "sideways"
-            to: 1
-            duration: 160
-            easing.type: Easing.OutCubic
-        }
-        onFinished: pop.revealed = true
-    }
-
-    SequentialAnimation {
-        id: closeAnim
-
-        NumberAnimation {
-            target: pop
-            property: "sideways"
-            to: 0
-            duration: 110
-            easing.type: Easing.InCubic
-        }
-        NumberAnimation {
-            target: pop
-            property: "upward"
-            to: 0
-            duration: 120
-            easing.type: Easing.InCubic
-        }
-        onFinished: pop.revealed = false
-    }
-
-    function showPopover() {
-        pop.refreshAnchor()
-        openAnim.stop()
-        closeAnim.stop()
-        pop.revealed = false
-        pop.sideways = 0
-        pop.upward = 0
-        pop.open = false
-        startTimer.restart()
-    }
-
-    function hidePopover() {
-        if (!pop.open && pop.upward === 0 && pop.sideways === 0) return
-        openAnim.stop()
-        startTimer.stop()
-        pop.revealed = false
-        pop.open = false
-        closeAnim.restart()
-    }
 
     function toggle() {
         Panels.toggle(pop.panelId)
-    }
-
-    // Let the layer surface map before the growth starts. During this pause the
-    // block is pixel-identical to the pill, so a slow map never shows a jump.
-    Timer {
-        id: startTimer
-        interval: 16
-        onTriggered: {
-            pop.open = true
-            openAnim.restart()
-        }
     }
 
     // keep the block glued to the pill while the bar re-lays itself out
@@ -413,19 +356,13 @@ PanelWindow {
             width: Math.max(0, block.width - 36)
             height: Math.max(0, block.height - pop.shoulderY - 28)
             spacing: 8
-            opacity: pop.revealed ? 1 : 0
+            opacity: Motion.phase(life.progress, 0.68, 1)
             visible: opacity > 0.01
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
 
         // hover opens, leaving closes; clicking the pill keeps its own action
         HoverHandler {
+            id: blockHover
             onHoveredChanged: {
                 if (hovered) {
                     hoverClose.stop()
@@ -434,6 +371,11 @@ PanelWindow {
                     hoverOpen.stop()
                     hoverClose.restart()
                 }
+            }
+
+            function stopTimers() {
+                hoverOpen.stop()
+                hoverClose.stop()
             }
         }
 
@@ -454,17 +396,21 @@ PanelWindow {
 
         Timer {
             id: hoverOpen
-            interval: 80
-            onTriggered: Panels.open(pop.panelId)
+            interval: Motion.hoverIn
+            onTriggered: {
+                if (blockHover.hovered && Panels.active !== pop.panelId)
+                    Panels.open(pop.panelId)
+            }
         }
 
         Timer {
             id: hoverClose
-            interval: 280
+            interval: Motion.hoverOut
             // only close what this block opened; a stale timer from the pill we
             // just left must not close the panel we just hovered
             onTriggered: {
-                if (Panels.active === pop.panelId) Panels.close()
+                if (Panels.active === pop.panelId && life.open
+                        && !blockHover.hovered && !Panels.hold) Panels.close()
             }
         }
     }

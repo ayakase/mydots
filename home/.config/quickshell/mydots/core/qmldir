@@ -1,10 +1,14 @@
 singleton Theme 1.0 Theme.qml
+singleton Motion 1.0 Motion.qml
 singleton Colorway 1.0 Colorway.qml
 singleton ShellLayout 1.0 ShellLayout.qml
 singleton Panels 1.0 Panels.qml
 singleton SystemStats 1.0 SystemStats.qml
 Keycap 1.0 Keycap.qml
 LockScreen 1.0 LockScreen.qml
+NotificationCard 1.0 NotificationCard.qml
 Notifications 1.0 Notifications.qml
 ShellMenu 1.0 ShellMenu.qml
+SurfaceState 1.0 SurfaceState.qml
+SurfaceHost 1.0 SurfaceHost.qml
 singleton Preview 1.0 Preview.qml

@@ -3,5 +3,7 @@ import QtQuick
 import "."
 
 Item {
-    Menu {}
+    property alias surface: surfaceRoot
+
+    Menu { id: surfaceRoot }
 }

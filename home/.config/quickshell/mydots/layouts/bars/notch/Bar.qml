@@ -63,38 +63,21 @@ PanelWindow {
 
     Timer {
         id: hoverOpenTimer
-        interval: 80
+        interval: Motion.hoverIn
         property string panelId: ""
         onTriggered: Panels.open(panelId)
     }
 
     Timer {
         id: hoverCloseTimer
-        interval: 280
+        interval: Motion.hoverOut
         property string panelId: ""
         onTriggered: {
             if (Panels.active === panelId && !Panels.hold) Panels.close()
         }
     }
 
-    IpcHandler {
-        target: "panels"
-        function toggle(id: string) { Panels.toggle(id) }
-        function close() { Panels.close() }
-        function state(): string { return Panels.active }
-    }
 
-    IpcHandler {
-        target: "openrouter"
-        function toggle() { root.togglePanel("openrouter") }
-        function state(): string {
-            return JSON.stringify({
-                pill: orWidget.pillText,
-                open: orPop.open,
-                visible: orPop.open
-            })
-        }
-    }
 
     // ── left notch ──────────────────────────────────────────────────────
     // Same silhouette as the centre notch: flush with the screen edge, only
@@ -234,7 +217,7 @@ PanelWindow {
                             border.width: 1
                             border.color: modelData.focused ? Theme.accent : Theme.accentSoft
 
-                            Behavior on color { ColorAnimation { duration: 140 } }
+                            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                             Text {
                                 anchors.centerIn: parent

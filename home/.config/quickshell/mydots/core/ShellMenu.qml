@@ -15,11 +15,21 @@ import Quickshell.Hyprland
 Scope {
     id: root
 
-    property bool open: false
-    property bool closing: false
-    property bool overlayIn: false
-    property bool panelIn: false
     property string scrollTarget: "colours"
+
+    readonly property alias open: life.open
+    readonly property alias lifeState: life.state
+    readonly property alias lifeProgress: life.progress
+
+    SurfaceState {
+        id: life
+        openDuration: Motion.slow
+        closeDuration: Motion.normal
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onOpened: root.applyScroll()
+        onClosed: root.cursor = root.committedIndex()
+    }
 
     // palette cursor: hover or arrow keys move it and preview that palette
     property int cursor: -1
@@ -156,70 +166,41 @@ Scope {
         ShellLayout.clearAllPreviews()
     }
 
+    function applyScroll() {
+        if (!life.open) return
+        const y = root.scrollTarget === "layout" ? layoutStart.y - 6 : 0
+        const maxY = Math.max(0, flick.contentHeight - flick.height)
+        flick.contentY = Math.max(0, Math.min(maxY, y))
+    }
+
     function show(section) {
         root.scrollTarget = section || "colours"
         root.cursor = root.committedIndex()
         root.keyboardNav = false
         Colorway.reapply()
-        root.open = true
-        root.closing = false
-        root.overlayIn = true
-        root.panelIn = false
-        panelTimer.restart()
-        scrollTimer.restart()
+        life.show()
+        Qt.callLater(root.applyScroll)
     }
 
     function dismiss() {
-        if (!root.open && !root.closing) return
-        root.closing = true
-        root.open = false
-        root.panelIn = false
+        if (!life.open && !life.shown) return
         root.keyboardNav = false
         Colorway.reapply()
         root.clearLayoutPreviews()
-        overlayOutTimer.restart()
-        closeTimer.restart()
+        life.hide()
     }
 
     function toggle(section) {
-        if (root.open) root.dismiss()
+        if (life.open) root.dismiss()
         else root.show(section)
     }
 
     Timer {
-        id: panelTimer
-        interval: 90
-        onTriggered: if (root.open) root.panelIn = true
-    }
-
-    Timer {
-        id: overlayOutTimer
-        interval: 110
-        onTriggered: if (!root.open) root.overlayIn = false
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 280
-        onTriggered: root.closing = false
-    }
-
-    Timer {
-        id: scrollTimer
-        interval: 280
-        onTriggered: {
-            if (!root.open) return
-            const y = root.scrollTarget === "layout" ? layoutStart.y - 6 : 0
-            flick.contentY = Math.max(0, y)
-        }
-    }
-
-    Timer {
         id: layoutPreviewTimer
-        interval: 130
+        interval: Motion.previewDebounce
         onTriggered: {
             const key = root.pendingPreview
-            if (key === "") return
+            if (key === "" || !life.open) return
             root.shownPreview = key
             const parts = key.split(":")
             ShellLayout.previewPart(parts[0], parts[1])
@@ -230,9 +211,9 @@ Scope {
 
     Timer {
         id: layoutClearTimer
-        interval: 110
+        interval: Motion.previewLeave
         onTriggered: {
-            if (root.pendingPreview !== "") return
+            if (root.pendingPreview !== "" || !life.open) return
             Preview.clear()
             if (root.shownPreview !== "") {
                 ShellLayout.clearPreview(root.shownPreview.split(":")[0])
@@ -244,7 +225,7 @@ Scope {
     PanelWindow {
         id: win
 
-        visible: root.open || root.closing
+        visible: life.shown
         screen: root.targetScreen
         anchors {
             top: true
@@ -256,7 +237,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-layout"
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Shortcut { sequence: "Escape"; onActivated: root.dismiss() }
         Shortcut { sequence: "Left"; onActivated: root.navigatePalette(-1) }
@@ -284,15 +265,11 @@ Scope {
         Rectangle {
             anchors.fill: parent
             color: Theme.overlay
-            opacity: root.overlayIn ? 0.7 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-            }
+            opacity: 0.7 * life.progress
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.dismiss()
+                onClicked: if (life.open) root.dismiss()
             }
         }
 
@@ -301,23 +278,13 @@ Scope {
 
             width: root.cardW
             height: Math.min(parent.height - 24, contentColumn.implicitHeight + root.pad * 2)
-            x: root.panelIn ? 12 : -(root.cardW + 32)
+            x: Motion.lerp(-(root.cardW + 32), 12, life.progress)
             y: 12
             radius: 22
             color: Theme.bg
             border.width: 1
             border.color: Theme.line
-
-
-
-            opacity: root.panelIn ? 1 : 0.4
-
-            Behavior on x {
-                NumberAnimation { duration: root.panelIn ? 260 : 200; easing.type: Easing.OutCubic }
-            }
-            Behavior on opacity {
-                NumberAnimation { duration: root.panelIn ? 200 : 150; easing.type: Easing.OutCubic }
-            }
+            opacity: Math.min(1, life.progress * 1.8)
 
             MouseArea { anchors.fill: parent }
 
@@ -439,7 +406,7 @@ Scope {
                                     ? Theme.accent
                                     : (palTile.active ? Theme.accentSoft : Theme.line)
 
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                                 // preview chip
                                 Rectangle {
@@ -600,7 +567,7 @@ Scope {
                                 scale: dotMouse.containsMouse ? 1.08 : 1
 
                                 Behavior on scale {
-                                    NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+                                    NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
                                 }
 
                                 MouseArea {
@@ -685,7 +652,7 @@ Scope {
                                         border.width: 1
                                         border.color: optTile.on ? Theme.accent : Theme.line
 
-                                        Behavior on color { ColorAnimation { duration: 100 } }
+                                        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                                         Text {
                                             x: 9

@@ -3,5 +3,7 @@ import QtQuick
 import "."
 
 Item {
-    Launcher {}
+    property alias surface: surfaceRoot
+
+    Launcher { id: surfaceRoot }
 }

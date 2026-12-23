@@ -133,7 +133,7 @@ Item {
                 color: root.pct <= 15 && !root.plugged ? Theme.red : Theme.green
 
                 Behavior on width {
-                    NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Motion.dur(Motion.slow); easing.type: Motion.enter }
                 }
             }
         }
@@ -260,7 +260,7 @@ Item {
                 color: root.memPct >= 90 ? Theme.red : Theme.teal
 
                 Behavior on width {
-                    NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Motion.dur(Motion.slow); easing.type: Motion.enter }
                 }
             }
         }

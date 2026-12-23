@@ -21,12 +21,16 @@ Scope {
     readonly property real centerY: 286
 
     property string mode: "apps"      // apps | windows
-    property bool open: false
+    property bool hosted: true
     property bool previewOn: false
-    property bool closing: false
-    property bool overlayIn: false
-    property bool panelIn: false
     property bool hoverReady: false
+
+    readonly property alias open: life.open
+    readonly property alias shown: life.shown
+    readonly property alias lifeState: life.state
+    readonly property alias lifeProgress: life.progress
+
+    signal surfaceIdle()
     property string query: ""
     property int selected: 0
 
@@ -126,34 +130,21 @@ Scope {
         root.previewOn = !!preview
         root.mode = m
         root.query = ""
-        root.open = true
-        root.closing = false
-        root.overlayIn = true
-        root.panelIn = false
         root.hoverReady = false
         input.text = ""
         root.refresh(false, true)
+        life.show()
         if (!root.previewOn) {
             input.forceActiveFocus()
             focusTimer.restart()
         }
         hoverTimer.restart()
-        panelTimer.restart()
     }
 
     function dismiss() {
-        if (!root.open && !root.closing) return
-        // closing must be true before open flips false, otherwise the
-        // visible binding evaluates false for one frame and the layer
-        // surface is unmapped + remapped -> flash/flicker
-        root.closing = true
+        if (!life.open && !life.shown) return
         root.previewOn = false
-        root.open = false
-        root.panelIn = false
-        overlayOutTimer.restart()
-        closeTimer.restart()
-        root.query = ""
-        input.text = ""
+        life.hide()
     }
 
     function moveSel(delta) {
@@ -185,17 +176,6 @@ Scope {
         }
     }
 
-    IpcHandler {
-        target: "launcher"
-        function apps() { root.openWith("apps") }
-        function windows() { root.openWith("windows") }
-        function toggle() { root.open ? root.dismiss() : root.openWith("apps") }
-        function dismiss() { root.dismiss() }
-        function state(): string {
-            return JSON.stringify({ open: root.open, mode: root.mode, selected: root.selected,
-                                    count: root.filtered.length })
-        }
-    }
 
     Process {
         id: usageLoad
@@ -221,7 +201,7 @@ Scope {
     Component.onCompleted: {
         root.refresh(false, true)
         usageLoad.running = true
-        if (Preview.active && Preview.kind === "launcher")
+        if (root.hosted && Preview.active && Preview.kind === "launcher")
             root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
     }
 
@@ -244,44 +224,51 @@ Scope {
     }
 
     Timer {
-        id: panelTimer
-        interval: 120
-        onTriggered: if (root.open) root.panelIn = true
-    }
-
-    Timer {
-        id: overlayOutTimer
-        interval: 100
-        onTriggered: if (!root.open) root.overlayIn = false
-    }
-
-    Timer {
-        id: closeTimer
-        interval: 260
-        onTriggered: root.closing = false
-    }
-
-    Timer {
         id: hoverTimer
-        interval: 240
+        interval: Motion.hoverSelect
         onTriggered: root.hoverReady = true
     }
 
     Timer {
         id: focusTimer
-        interval: 70
+        interval: Motion.focusDelay
         onTriggered: {
-            if (!root.open) return
+            if (!life.open || root.previewOn) return
             input.forceActiveFocus()
             // drop any stale IME preedit carried over from the previous window
             Qt.inputMethod.reset()
         }
     }
 
+    SurfaceState {
+        id: life
+        openDuration: Motion.card
+        closeDuration: Motion.fast
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onClosed: root.surfaceClosed()
+    }
+
+    onHostedChanged: {
+        if (!root.hosted) root.dismiss()
+        else if (Preview.active && Preview.kind === "launcher")
+            root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
+        else if (life.shown)
+            root.openWith(root.mode, false)
+    }
+
+    function surfaceClosed() {
+        root.previewOn = false
+        root.query = ""
+        input.text = ""
+        root.hoverReady = false
+        root.surfaceIdle()
+    }
+
     PanelWindow {
         id: win
 
-        visible: root.open || root.closing
+        visible: life.shown
         screen: root.targetScreen
         anchors {
             top: true
@@ -291,7 +278,7 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: (root.previewOn || root.closing) ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: (root.previewOn || life.closing) ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-launcher"
         WlrLayershell.keyboardFocus: root.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
@@ -344,11 +331,7 @@ Scope {
         Rectangle {
             anchors.fill: parent
             color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.85)
-            opacity: root.overlayIn ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
-            }
+            opacity: life.progress
 
             MouseArea {
                 anchors.fill: parent
@@ -365,15 +348,8 @@ Scope {
             x: Math.round((parent.width - root.panelW) / 2)
             y: Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24)
 
-            opacity: root.panelIn ? 1 : 0
-            scale: root.panelIn ? 1 : 0.96
-
-            Behavior on opacity {
-                NumberAnimation { duration: root.panelIn ? 190 : 130; easing.type: Easing.OutCubic }
-            }
-            Behavior on scale {
-                NumberAnimation { duration: root.panelIn ? 220 : 130; easing.type: Easing.OutCubic }
-            }
+            opacity: life.progress
+            scale: 0.96 + 0.04 * life.progress
 
             // faint dial ring
             Rectangle {
@@ -396,7 +372,7 @@ Scope {
                 visible: root.cur !== null
                 opacity: root.cur !== null ? 1 : 0
 
-                Behavior on opacity { NumberAnimation { duration: 120 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -566,20 +542,20 @@ Scope {
                     scale: !node.armed ? 0.4 : (node.shown ? (node.sel ? 1.32 : 1) : 0.4)
 
                     Behavior on x {
-                        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter }
                     }
                     Behavior on y {
-                        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter }
                     }
                     Behavior on opacity {
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter }
                     }
                     Behavior on scale {
-                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter }
                     }
 
                     Timer {
-                        interval: 20 + Math.min(node.index, root.maxVisible) * 14
+                        interval: Motion.stagger + Math.min(node.index, root.maxVisible) * Motion.staggerStep
                         running: true
                         onTriggered: node.armed = true
                     }
@@ -610,7 +586,7 @@ Scope {
                             ? Theme.alpha(Theme.accent, 0.75)
                             : Theme.alpha(Theme.fg, 0.09)
 
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                         Image {
                             id: nodeIcon
@@ -644,7 +620,7 @@ Scope {
                         border.color: Theme.alpha(Theme.accent, 0.5)
 
                         SequentialAnimation on opacity {
-                            running: node.sel
+                            running: node.sel && !Motion.reduced
                             loops: Animation.Infinite
                             NumberAnimation { from: 0.25; to: 0.85; duration: 1000; easing.type: Easing.InOutSine }
                             NumberAnimation { from: 0.85; to: 0.25; duration: 1000; easing.type: Easing.InOutSine }
@@ -678,7 +654,7 @@ Scope {
                     ? Theme.alpha(Theme.accent, 0.42)
                     : Theme.alpha(Theme.fg, 0.09)
 
-                Behavior on border.color { ColorAnimation { duration: 140 } }
+                Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                 RowLayout {
                     anchors.fill: parent
@@ -778,6 +754,7 @@ Scope {
     Connections {
         target: Preview
         function onChanged() {
+            if (!root.hosted) return
             if (Preview.active && Preview.kind === "launcher")
                 root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
             else if (root.previewOn)

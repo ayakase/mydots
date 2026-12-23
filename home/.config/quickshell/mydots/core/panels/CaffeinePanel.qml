@@ -48,7 +48,7 @@ Item {
                                            : Theme.line
 
                 Behavior on color {
-                    ColorAnimation { duration: 200 }
+                    ColorAnimation { duration: Motion.dur(Motion.normal) }
                 }
 
                 Text {
@@ -60,7 +60,7 @@ Item {
                     scale: cafeHover.hovered ? 1.06 : 1
 
                     Behavior on scale {
-                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
                     }
                 }
 

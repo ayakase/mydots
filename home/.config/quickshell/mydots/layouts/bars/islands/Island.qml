@@ -22,6 +22,9 @@ Rectangle {
     border.width: 1
     border.color: active ? Theme.accentSoft : Theme.line
 
+    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+    Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton

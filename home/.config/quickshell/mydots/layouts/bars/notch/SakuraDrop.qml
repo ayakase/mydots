@@ -1,5 +1,7 @@
 // SakuraDrop.qml — soft washi card that drops out from under the sakura bar
 // with a gentle overshoot. Kept mapped; only the card captures input.
+// SurfaceState owns the open/close transition so a quick reopen reverses the
+// close from its current progress instead of snapping.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
@@ -12,7 +14,8 @@ PanelWindow {
     property string panelId: ""
     property Item anchorItem
     property real panelWidth: 420
-    property bool open: false
+
+    readonly property alias open: life.open
 
     default property alias content: body.data
 
@@ -42,12 +45,22 @@ PanelWindow {
 
     mask: Region { item: maskItem }
 
+    SurfaceState {
+        id: life
+        openDuration: Motion.slow
+        closeDuration: Motion.fast
+        openEasing: Motion.overshoot
+        closeEasing: Motion.exit
+        openOvershoot: 1.25
+        onClosed: Panels.endClose(pop.panelId)
+    }
+
     Item {
         id: maskItem
         x: card.x
         y: card.y
-        width: pop.open ? card.width : 0
-        height: pop.open ? card.height : 0
+        width: life.open ? card.width : 0
+        height: life.open ? card.height : 0
     }
 
     function refreshAnchor() {
@@ -57,17 +70,23 @@ PanelWindow {
         pop.anchorW = pop.anchorItem.width
     }
 
-    Component.onCompleted: refreshAnchor()
+    Component.onCompleted: {
+        pop.refreshAnchor()
+        if (Panels.active === pop.panelId) life.show()
+    }
     onAnchorItemChanged: refreshAnchor()
 
     Connections {
         target: Panels
         function onActiveChanged() {
+            hoverClose.stop()
             if (Panels.active === pop.panelId) {
+                Panels.cancelClose(pop.panelId)
                 pop.refreshAnchor()
-                pop.open = true
+                life.show()
             } else {
-                pop.open = false
+                if (life.open || life.shown) Panels.beginClose(pop.panelId)
+                life.hide()
             }
         }
     }
@@ -92,20 +111,9 @@ PanelWindow {
 
         border.width: 1
         border.color: Theme.accentSoft
-        opacity: pop.open ? 1 : 0
-        scale: pop.open ? 1 : 0.9
+        opacity: Math.min(1, life.progress)
+        scale: 0.9 + 0.1 * life.progress
         transformOrigin: Item.Top
-
-        Behavior on opacity {
-            NumberAnimation { duration: pop.open ? 180 : 120; easing.type: Easing.OutCubic }
-        }
-        Behavior on scale {
-            NumberAnimation {
-                duration: pop.open ? 260 : 120
-                easing.type: pop.open ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: 1.25
-            }
-        }
 
         Column {
             id: body
@@ -113,15 +121,12 @@ PanelWindow {
             y: 16
             width: card.width - 36
             spacing: 8
-            opacity: pop.open ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
+            opacity: Motion.phase(life.progress, 0.35, 1)
         }
 
         HoverHandler {
-            enabled: pop.open
+            id: cardHover
+            enabled: life.open
             onHoveredChanged: {
                 Panels.hold = hovered
                 if (hovered) hoverClose.stop()
@@ -131,9 +136,10 @@ PanelWindow {
 
         Timer {
             id: hoverClose
-            interval: 280
+            interval: Motion.hoverOut
             onTriggered: {
-                if (Panels.active === pop.panelId && !Panels.hold) Panels.close()
+                if (Panels.active === pop.panelId && life.open
+                        && !Panels.hold && !cardHover.hovered) Panels.close()
             }
         }
     }
