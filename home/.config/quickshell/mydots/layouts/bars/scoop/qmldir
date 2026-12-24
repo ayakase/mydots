@@ -2,5 +2,6 @@ BlobPhysics 1.0 BlobPhysics.qml
 BlobBackdrop 1.0 BlobBackdrop.qml
 BandSlot 1.0 BandSlot.qml
 BandDrop 1.0 BandDrop.qml
+WallpaperPanel 1.0 WallpaperPanel.qml
 Bar 1.0 Bar.qml
 Host 1.0 Host.qml

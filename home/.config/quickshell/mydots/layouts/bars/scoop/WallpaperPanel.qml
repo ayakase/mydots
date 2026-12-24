@@ -1,0 +1,863 @@
+// WallpaperPanel.qml — full-width bottom wallpaper carousel.
+//
+// Owned by the scoop bar family. Opens from the bottom edge, keeps the
+// selected wallpaper scaled and centred, lays every wallpaper out as an
+// adjacent slanted parallelogram, and remembers the chosen folder/file.
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "../../../core"
+
+PanelWindow {
+    id: panel
+
+    required property ShellScreen targetScreen
+    property string panelId: "wallpaper"
+
+    readonly property alias open: life.open
+    readonly property alias shown: life.shown
+    readonly property alias progress: life.progress
+
+    property string homeDir: ""
+    property string wallFolder: ""
+    property string currentPath: ""
+    property string pendingSelectPath: ""
+    property var files: []
+    property int selectedIndex: -1
+    property bool stateLoaded: false
+    property bool ready: false
+
+    property bool pickerOpen: false
+    property string browseFolder: ""
+    property string browseParent: ""
+    property var browseDirs: []
+    property bool browseOk: false
+
+    property string pendingApplyPath: ""
+    property string queuedApplyPath: ""
+
+    readonly property string scriptPath: Qt.resolvedUrl("../../../scripts/wallpapers.py").toString().replace("file://", "")
+    readonly property int sheetH: 360
+    readonly property int cardW: 220
+    readonly property int cardH: 140
+    readonly property int slant: 36
+
+    readonly property string selectedName: {
+        if (panel.selectedIndex < 0 || panel.selectedIndex >= panel.files.length) return ""
+        return panel.files[panel.selectedIndex].name || ""
+    }
+
+    function prettyPath(p) {
+        if (!p) return "~/Documents/Wallpapers"
+        let s = String(p)
+        if (panel.homeDir && s === panel.homeDir) return "~"
+        if (panel.homeDir && s.indexOf(panel.homeDir + "/") === 0)
+            return "~" + s.slice(panel.homeDir.length)
+        return s
+    }
+
+    function dismiss() {
+        if (Panels.active === panel.panelId) Panels.close()
+        else life.hide()
+    }
+
+    function loadState() {
+        stateProc.running = true
+    }
+
+    function runList(folder) {
+        if (!folder) return
+        listProc.command = ["python3", panel.scriptPath, "list", folder]
+        listProc.running = true
+    }
+
+    function loadFolder(folder) {
+        panel.wallFolder = folder
+        panel.runList(folder)
+    }
+
+    function saveState(folder, path) {
+        saveProc.command = ["python3", panel.scriptPath, "save", folder || "", path || ""]
+        saveProc.running = true
+    }
+
+    function loadDirs(folder) {
+        if (!folder) return
+        panel.browseFolder = folder
+        dirsProc.command = ["python3", panel.scriptPath, "dirs", folder]
+        dirsProc.running = true
+    }
+
+    function togglePicker() {
+        if (panel.pickerOpen) {
+            panel.pickerOpen = false
+            return
+        }
+        panel.pickerOpen = true
+        panel.loadDirs(panel.wallFolder || (panel.homeDir + "/Documents/Wallpapers"))
+    }
+
+    function browseTo(folder) {
+        if (!folder || folder === panel.browseFolder) return
+        panel.loadDirs(folder)
+    }
+
+    function useBrowseFolder() {
+        if (!panel.browseOk || !panel.browseFolder) return
+        const chosen = panel.browseFolder
+        panel.pickerOpen = false
+        if (chosen === panel.wallFolder) return
+        panel.wallFolder = chosen
+        panel.pendingSelectPath = panel.currentPath
+        panel.saveState(chosen, panel.currentPath)
+        panel.runList(chosen)
+    }
+
+    function requestApply(path) {
+        if (!path) return
+        panel.currentPath = path
+        panel.pendingApplyPath = path
+        applyTimer.restart()
+    }
+
+    function applyNow(path) {
+        if (!path) return
+        panel.saveState(panel.wallFolder, path)
+        if (applyProc.running) {
+            panel.queuedApplyPath = path
+            return
+        }
+        applyProc.command = [
+            "awww", "img", path,
+            "--resize", "crop",
+            "--transition-type", "grow",
+            "--transition-duration", "0.8"
+        ]
+        applyProc.running = true
+    }
+
+    function selectIndex(index, apply) {
+        if (panel.files.length === 0) return
+        const next = Math.max(0, Math.min(panel.files.length - 1, index))
+        if (next === panel.selectedIndex) {
+            if (apply) panel.requestApply(panel.files[next].path)
+            return
+        }
+        panel.selectedIndex = next
+        if (apply) panel.requestApply(panel.files[next].path)
+    }
+
+    function step(delta) {
+        if (panel.pickerOpen) return
+        panel.selectIndex(panel.selectedIndex + delta, true)
+    }
+
+    function applySelected() {
+        if (panel.selectedIndex >= 0 && panel.selectedIndex < panel.files.length)
+            panel.selectIndex(panel.selectedIndex, true)
+    }
+
+    SurfaceState {
+        id: life
+        openDuration: Motion.slide
+        closeDuration: Motion.normal
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onClosed: Panels.endClose(panel.panelId)
+    }
+
+    screen: panel.targetScreen
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+    color: "transparent"
+    visible: life.shown
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-morph"
+    WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+    Shortcut { sequence: "Escape"; onActivated: panel.dismiss() }
+    Shortcut { sequence: "Left"; onActivated: panel.step(-1) }
+    Shortcut { sequence: "Right"; onActivated: panel.step(1) }
+    Shortcut { sequence: "Return"; onActivated: panel.applySelected() }
+    Shortcut { sequence: "Enter"; onActivated: panel.applySelected() }
+    Shortcut { sequence: "F"; onActivated: panel.togglePicker() }
+
+    Connections {
+        target: Panels
+        function onActiveChanged() {
+            if (Panels.active === panel.panelId) {
+                Panels.cancelClose(panel.panelId)
+                panel.pickerOpen = false
+                panel.pendingSelectPath = panel.currentPath
+                if (panel.stateLoaded) panel.runList(panel.wallFolder)
+                else panel.loadState()
+                life.show()
+            } else {
+                panel.pickerOpen = false
+                if (life.open || life.shown) Panels.beginClose(panel.panelId)
+                life.hide()
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        panel.loadState()
+        if (Panels.active === panel.panelId) life.show()
+    }
+
+    // Clicking above the sheet closes the picker; clicking the sheet is
+    // consumed by the sheet MouseArea below.
+    MouseArea {
+        anchors.fill: parent
+        enabled: life.open
+        onClicked: panel.dismiss()
+    }
+
+    Rectangle {
+        id: sheet
+
+        x: 0
+        y: panel.height - panel.sheetH * Math.min(1, Math.max(0, life.progress))
+        width: panel.width
+        height: panel.sheetH
+        color: Theme.bg
+        border.width: 1
+        border.color: Theme.line
+        topLeftRadius: 22
+        topRightRadius: 22
+        clip: true
+        opacity: Math.min(1, life.progress * 1.8)
+
+        // swallow clicks/wheel on the sheet itself; the carousel cards and
+        // controls sit above this and handle their own events
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton
+            onWheel: (wheel) => {
+                wheel.accepted = true
+                panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
+            }
+        }
+
+        // ── small header ────────────────────────────────────────────────
+        RowLayout {
+            x: 24
+            y: 14
+            width: panel.width - 48
+            height: 22
+            spacing: 8
+
+            Text {
+                text: "󰸉"
+                color: Theme.accent
+                font.family: Theme.font
+                font.pixelSize: 14
+            }
+            Text {
+                text: "Wallpaper"
+                color: Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 13
+                font.bold: true
+            }
+            Text {
+                text: "· " + panel.files.length + " in folder"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 11
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: "scroll / ← → · click apply · F folder · esc"
+                color: Theme.dim
+                font.family: Theme.font
+                font.pixelSize: 9
+            }
+        }
+
+        // ── horizontal parallelogram carousel ───────────────────────────
+        Item {
+            id: carousel
+
+            x: 0
+            y: 40
+            width: panel.width
+            height: 216
+
+            Item {
+                id: track
+
+                y: (carousel.height - panel.cardH) / 2
+                width: panel.files.length * panel.cardW + panel.slant
+                height: panel.cardH
+                x: carousel.width / 2
+                    - ((Math.max(0, panel.selectedIndex)) * panel.cardW
+                       + (panel.cardW + panel.slant) / 2)
+
+                Behavior on x {
+                    NumberAnimation {
+                        duration: Motion.slide
+                        easing.type: Motion.enter
+                    }
+                }
+
+                Repeater {
+                    model: panel.files
+
+                    delegate: Item {
+                        id: card
+
+                        required property var modelData
+                        required property int index
+
+                        readonly property bool selected: card.index === panel.selectedIndex
+
+                        x: card.index * panel.cardW
+                        y: 0
+                        width: panel.cardW + panel.slant
+                        height: panel.cardH
+                        z: card.selected ? 3 : 1
+                        scale: card.selected ? 1.13 : 1.0
+                        opacity: card.selected ? 1.0 : 0.68
+                        transformOrigin: Item.Center
+
+                        Behavior on scale {
+                            NumberAnimation {
+                                duration: Motion.card
+                                easing.type: Motion.enter
+                            }
+                        }
+                        Behavior on opacity {
+                            NumberAnimation { duration: Motion.dur(Motion.fast) }
+                        }
+
+                        // placeholder / fallback fill
+                        Shape {
+                            anchors.fill: parent
+                            antialiasing: true
+
+                            ShapePath {
+                                fillColor: Theme.surface
+                                strokeWidth: 0
+
+                                startX: panel.slant
+                                startY: 0
+                                PathLine { x: panel.cardW + panel.slant; y: 0 }
+                                PathLine { x: panel.cardW; y: panel.cardH }
+                                PathLine { x: 0; y: panel.cardH }
+                                PathLine { x: panel.slant; y: 0 }
+                            }
+                        }
+
+                        Image {
+                            id: wallpaperImage
+
+                            x: 0
+                            y: 0
+                            width: panel.cardW
+                            height: panel.cardH
+                            source: card.modelData.url || ""
+                            sourceSize.width: 440
+                            sourceSize.height: 280
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: true
+                            smooth: true
+                            mipmap: true
+                            visible: status === Image.Ready
+                            // shear the image into the same parallelogram as
+                            // the outline: top edge shifted right by `slant`
+                            transform: Matrix4x4 {
+                                matrix: Qt.matrix4x4(
+                                    1, -panel.slant / panel.cardH, 0, panel.slant,
+                                    0, 1, 0, 0,
+                                    0, 0, 1, 0,
+                                    0, 0, 0, 1)
+                            }
+                        }
+
+                        // outline / selected accent stroke
+                        Shape {
+                            anchors.fill: parent
+                            antialiasing: true
+
+                            ShapePath {
+                                fillColor: "transparent"
+                                strokeColor: card.selected ? Theme.accent : Theme.alpha(Theme.line, 0.9)
+                                strokeWidth: card.selected ? 2 : 1
+
+                                startX: panel.slant
+                                startY: 0
+                                PathLine { x: panel.cardW + panel.slant; y: 0 }
+                                PathLine { x: panel.cardW; y: panel.cardH }
+                                PathLine { x: 0; y: panel.cardH }
+                                PathLine { x: panel.slant; y: 0 }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+
+                            onClicked: panel.selectIndex(card.index, true)
+                            onWheel: (wheel) => {
+                                wheel.accepted = true
+                                panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                visible: panel.files.length === 0
+                width: parent.width - 80
+                horizontalAlignment: Text.AlignHCenter
+                text: panel.ready
+                    ? "No wallpapers in " + panel.prettyPath(panel.wallFolder)
+                    : "Loading wallpapers…"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 11
+                elide: Text.ElideMiddle
+            }
+        }
+
+        // ── bottom info: selected name + source folder corner ───────────
+        Item {
+            id: bottomBar
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 24
+            anchors.rightMargin: 24
+            anchors.bottomMargin: 18
+            height: 30
+
+            Text {
+                anchors.left: parent.left
+                anchors.right: folderBtn.left
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                text: panel.selectedName !== "" ? panel.selectedName : "—"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 10
+                elide: Text.ElideMiddle
+            }
+
+            Rectangle {
+                id: folderBtn
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(panel.width * 0.44, folderLabel.implicitWidth + 56)
+                height: 30
+                radius: 9
+                color: folderMouse.containsMouse || panel.pickerOpen
+                    ? Theme.alpha(Theme.accent, 0.14)
+                    : Theme.alpha(Theme.fg, 0.04)
+                border.width: 1
+                border.color: panel.pickerOpen ? Theme.accent : Theme.line
+
+                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 8
+                    spacing: 6
+
+                    Text {
+                        text: "󰉋"
+                        color: Theme.accent
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                    }
+                    Text {
+                        id: folderLabel
+                        Layout.fillWidth: true
+                        text: panel.prettyPath(panel.wallFolder)
+                        color: Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                        elide: Text.ElideMiddle
+                    }
+                    Text {
+                        text: "▾"
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+                }
+
+                MouseArea {
+                    id: folderMouse
+
+                    anchors.fill: parent
+                    acceptedButtons: Qt.LeftButton
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+
+                    onClicked: panel.togglePicker()
+                    onWheel: (wheel) => {
+                        wheel.accepted = true
+                        panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
+                    }
+                }
+            }
+        }
+
+        // ── folder picker popup ─────────────────────────────────────────
+        Rectangle {
+            id: picker
+
+            anchors.right: parent.right
+            anchors.rightMargin: 24
+            anchors.bottom: bottomBar.top
+            anchors.bottomMargin: 10
+            width: Math.min(parent.width - 48, 440)
+            height: 250
+            visible: panel.pickerOpen
+            z: 30
+            radius: 14
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.line
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+
+                onWheel: (wheel) => wheel.accepted = true
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 12
+                spacing: 8
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    Text {
+                        text: "󰉋"
+                        color: Theme.accent
+                        font.family: Theme.font
+                        font.pixelSize: 12
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: panel.prettyPath(panel.browseFolder)
+                        color: Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                        elide: Text.ElideMiddle
+                    }
+
+                    Rectangle {
+                        width: 46
+                        height: 24
+                        radius: 7
+                        color: upMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.fg, 0.05)
+                        border.width: 1
+                        border.color: Theme.line
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "↑"
+                            color: Theme.fg
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                        }
+                        MouseArea {
+                            id: upMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panel.browseTo(panel.browseParent)
+                        }
+                    }
+
+                    Rectangle {
+                        width: 48
+                        height: 24
+                        radius: 7
+                        color: homeMouse.containsMouse ? Theme.alpha(Theme.accent, 0.16) : Theme.alpha(Theme.fg, 0.05)
+                        border.width: 1
+                        border.color: Theme.line
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Home"
+                            color: Theme.fg
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                        }
+                        MouseArea {
+                            id: homeMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panel.browseTo(panel.homeDir)
+                        }
+                    }
+
+                    Rectangle {
+                        width: 24
+                        height: 24
+                        radius: 7
+                        color: closeMouse.containsMouse ? Theme.alpha(Theme.fg, 0.08) : "transparent"
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            color: Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                        }
+                        MouseArea {
+                            id: closeMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panel.pickerOpen = false
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 1
+                    color: Theme.line
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+
+                    ListView {
+                        id: dirList
+
+                        anchors.fill: parent
+                        clip: true
+                        spacing: 2
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: panel.browseDirs
+
+                        delegate: Rectangle {
+                            id: dirRow
+
+                            required property var modelData
+
+                            width: dirList.width
+                            height: 28
+                            radius: 6
+                            color: dirMouse.containsMouse ? Theme.alpha(Theme.accent, 0.12) : "transparent"
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                spacing: 6
+
+                                Text {
+                                    text: "󰉋"
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: dirRow.modelData.name
+                                    color: Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: "›"
+                                    color: Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                }
+                            }
+
+                            MouseArea {
+                                id: dirMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: panel.browseTo(dirRow.modelData.path)
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: panel.browseDirs.length === 0
+                        text: panel.browseOk ? "No subfolders" : "Folder not readable"
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: panel.browseDirs.length + " folders"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                    }
+
+                    Rectangle {
+                        width: 120
+                        height: 28
+                        radius: 8
+                        color: panel.browseOk
+                            ? (useMouse.containsMouse ? Theme.accent : Theme.alpha(Theme.accent, 0.85))
+                            : Theme.alpha(Theme.fg, 0.06)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "Use this folder"
+                            color: panel.browseOk ? Theme.on : Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                            font.bold: true
+                        }
+                        MouseArea {
+                            id: useMouse
+                            anchors.fill: parent
+                            enabled: panel.browseOk
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panel.useBrowseFolder()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── background processes ────────────────────────────────────────────
+    Process {
+        id: stateProc
+        command: ["python3", panel.scriptPath, "state"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const payload = JSON.parse(this.text)
+                    panel.homeDir = payload.home || panel.homeDir
+                    panel.wallFolder = payload.folder || (panel.homeDir + "/Documents/Wallpapers")
+                    panel.currentPath = payload.path || ""
+                    panel.pendingSelectPath = panel.currentPath
+                    panel.stateLoaded = true
+                    panel.runList(panel.wallFolder)
+                } catch (e) {
+                    panel.wallFolder = panel.homeDir + "/Documents/Wallpapers"
+                    panel.stateLoaded = true
+                    panel.runList(panel.wallFolder)
+                }
+            }
+        }
+    }
+
+    Process {
+        id: listProc
+        command: []
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const payload = JSON.parse(this.text)
+                    panel.homeDir = payload.home || panel.homeDir
+                    panel.wallFolder = payload.folder || panel.wallFolder
+                    panel.files = payload.files || []
+                    const want = panel.pendingSelectPath || panel.currentPath
+                    let idx = 0
+                    if (want) {
+                        const found = panel.files.findIndex(f => f.path === want)
+                        if (found >= 0) idx = found
+                    }
+                    if (panel.files.length > 0)
+                        panel.selectedIndex = Math.max(0, Math.min(panel.files.length - 1, idx))
+                    else
+                        panel.selectedIndex = -1
+                    panel.pendingSelectPath = ""
+                    panel.ready = true
+                } catch (e) {
+                    panel.files = []
+                    panel.selectedIndex = -1
+                    panel.ready = true
+                }
+            }
+        }
+    }
+
+    Process {
+        id: dirsProc
+        command: []
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const payload = JSON.parse(this.text)
+                    panel.homeDir = payload.home || panel.homeDir
+                    panel.browseOk = payload.ok === true
+                    if (payload.folder) panel.browseFolder = payload.folder
+                    panel.browseParent = payload.parent || payload.folder || panel.browseFolder
+                    panel.browseDirs = payload.dirs || []
+                } catch (e) {
+                    panel.browseOk = false
+                    panel.browseDirs = []
+                }
+            }
+        }
+    }
+
+    Process {
+        id: saveProc
+        command: []
+    }
+
+    Process {
+        id: applyProc
+        command: []
+        onExited: {
+            if (panel.queuedApplyPath !== "") {
+                const next = panel.queuedApplyPath
+                panel.queuedApplyPath = ""
+                panel.applyNow(next)
+            }
+        }
+    }
+
+    Timer {
+        id: applyTimer
+        interval: 120
+        onTriggered: {
+            if (panel.pendingApplyPath !== "") {
+                const path = panel.pendingApplyPath
+                panel.pendingApplyPath = ""
+                panel.applyNow(path)
+            }
+        }
+    }
+}

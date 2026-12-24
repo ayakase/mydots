@@ -29,7 +29,7 @@ not vendored — install them from the list below.
 |---|---|---|
 | Compositor | Hyprland (animations, workspaces, binds, rules) | `.config/hypr/hyprland.lua` |
 | Shell | Quickshell: bar, launcher, power, lock, menus, notifications | `.config/quickshell/mydots/` |
-| Shell data | small Python helpers (stats, bluetooth, cava, openrouter) | `.config/quickshell/mydots/scripts/` |
+| Shell data | small Python helpers (stats, bluetooth, cava, openrouter, wallpapers) | `.config/quickshell/mydots/scripts/` |
 | Idle / night light | `hypridle`, `hyprsunset` | `.config/hypr/` |
 | Wallpaper | `awww` | `share/mydots/bin/wallpaper-start.sh` |
 | Clipboard store | `cliphist` + `wl-clipboard` | — |
@@ -114,8 +114,8 @@ home/.config/quickshell/mydots/
         Notifications.qml NotificationCard.qml
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
     layouts/bars/scoop/            self-contained top bar family: Bar, Host, BandSlot,
-                                   BandDrop, BlobBackdrop, BlobPhysics, shaders/,
-                                   widgets/, panels/
+                                   BandDrop, BlobBackdrop, BlobPhysics, WallpaperPanel,
+                                   shaders/, widgets/, panels/
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
@@ -179,6 +179,23 @@ bar variant can be copied from it and own its own panels.
 
 The radial-dial launcher has no card: the dial floats on a themed scrim (the
 overlay itself). State: `~/.local/state/mydots/layouts.json`.
+
+### Wallpaper panel
+
+The wall icon in the bar (or `qs -c mydots ipc call panels toggle wallpaper`)
+opens a full-width bottom sheet from below the screen. Wallpapers are laid out
+as one touching row of slanted parallelogram thumbnails; the selected tile
+scales up and animates to the centre. Click a tile (or `Enter`) to set it with
+`awww`; rest the wheel or use `←`/`→` to move the selection (it applies after
+a short debounce). `Esc` or clicking above the sheet closes it.
+
+The source folder defaults to `~/Documents/Wallpapers`. The small folder
+button in the bottom-right corner (or `F`) opens a folder browser (`↑`/Up,
+`Home`, directory list, **Use this folder**) to pick another folder. The
+chosen folder and wallpaper path are saved to
+`~/.local/state/mydots/wallpaper.json`; `wallpaper-start.sh` reads that file at
+login and restores the selected wallpaper (falling back to the bundled
+wallpaper if missing).
 
 IPC:
 `qs -c mydots ipc call theme menu | toggle | dismiss | state | next | prev |

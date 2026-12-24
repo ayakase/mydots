@@ -201,6 +201,24 @@ PanelWindow {
             Media { id: mediaWidget }
             Cava { id: cavaWidget }
         }
+
+        Rectangle {
+            width: 1
+            height: 16
+            color: Theme.alpha(Theme.fg, 0.14)
+        }
+
+        // click-only: opens the full-width bottom wallpaper carousel
+        BandSlot {
+            id: wallpaperSlot
+            onClicked: root.togglePanel("wallpaper")
+            Text {
+                text: "󰸉"
+                color: Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 13
+            }
+        }
     }
 
     // ── centre section: workspaces ─────────────────────────────────────
@@ -425,5 +443,10 @@ PanelWindow {
         panelWidth: 320
         TrayPanel {}
     }
+    }
+
+    WallpaperPanel {
+        id: wallpaperPanel
+        targetScreen: root.screen
     }
 }

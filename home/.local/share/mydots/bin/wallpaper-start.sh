@@ -19,7 +19,21 @@ for _ in $(seq 1 40); do
   sleep 0.1
 done
 
-awww img "$DATA/assets/wallpaper.jpg" \
+WALL="$DATA/assets/wallpaper.jpg"
+if [ -r "$STATE/wallpaper.json" ]; then
+  SAVED="$(python3 - "$STATE/wallpaper.json" <<'PY'
+import json, sys
+try:
+    data = json.load(open(sys.argv[1]))
+    print(data.get("path") or "")
+except Exception:
+    pass
+PY
+)"
+  [ -n "$SAVED" ] && [ -r "$SAVED" ] && WALL="$SAVED"
+fi
+
+awww img "$WALL" \
   --resize crop \
   --transition-type grow \
   --transition-duration 1 >>"$LOG" 2>&1 || true
