@@ -35,7 +35,7 @@ Text {
 
     Process {
         id: orProc
-        command: ["python3", Qt.resolvedUrl("../../scripts/openrouter-panel.py").toString().replace("file://", "")]
+        command: ["python3", Qt.resolvedUrl("../../../../scripts/openrouter-panel.py").toString().replace("file://", "")]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

@@ -17,7 +17,7 @@ Item {
 
     Process {
         id: privacyProc
-        command: ["python3", Qt.resolvedUrl("../../scripts/privacy.py").toString().replace("file://", "")]
+        command: ["python3", Qt.resolvedUrl("../../../../scripts/privacy.py").toString().replace("file://", "")]
         stdout: SplitParser {
             onRead: (line) => {
                 try {
