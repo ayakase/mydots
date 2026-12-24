@@ -114,7 +114,8 @@ home/.config/quickshell/mydots/
         Notifications.qml NotificationCard.qml
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
     layouts/bars/scoop/            self-contained top bar family: Bar, Host, BandSlot,
-                                   BandDrop, AttachedPanel, widgets/, panels/
+                                   BandDrop, BlobBackdrop, BlobPhysics, shaders/,
+                                   widgets/, panels/
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
@@ -161,9 +162,12 @@ Resting on a launcher, power menu or card option for ~380 ms opens the real
 overlay in a non-interactive preview behind the drawer. Moving away restores
 the committed layout, clicking commits. The top bar is a single self-contained
 variant: **Unified band** (`layouts/bars/scoop`) — one continuous Waybar-style
-band with left / centre / right sections; its dropdown cards flare from the bar
-through `AttachedPanel` and slide out from behind it (`BandDrop`). The bar,
-its slots, its widgets and all detail panels live inside that folder so another
+band with left / centre / right sections. The bar and its dropdowns share one
+full-screen layer window and one SDF blob background (`BlobBackdrop`): the
+open panel is smooth-min unioned into the bar underside, with a single border
+and shadow, while `BandDrop` hides/slides the panel behind the bar and
+`BlobPhysics` adds the velocity spring deformation. The bar, its slots, its
+widgets, its shader and all detail panels live inside that folder so another
 bar variant can be copied from it and own its own panels.
 
 | Part | Options |
@@ -199,12 +203,17 @@ lifecycle and collapse their row so the stack reflows smoothly.
 
 Timing and curves live in `core/Motion.qml` (`fast`, `normal`, `slow`, `card`,
 `slide`, `overlay`, `morph`, `spatial`, plus hover / preview dwell timings and
-enter / exit / soft / overshoot easings). The scoop bar dropdowns follow
-Caelestia's wrapper reveal: clipped at the band underside, the whole card
-slides down out of the bar and fades with `Motion.spatial` (500 ms expressive
-spatial cubic-bezier `0.38, 1.21, 0.22, 1`), with a same-colour neck covering
-its small overshoot. Durations bound to these tokens snap to zero when reduced
-motion is requested:
+enter / exit / soft / overshoot easings). The scoop bar follows Caelestia's
+blob implementation: `BlobBackdrop` runs a compiled fragment shader
+(`shaders/blob.frag` → `shaders/blob.frag.qsb`) with circular smooth-min
+between the bar and up to two panel rects, Caelestia corner-fill, one border
+and one soft shadow; `BandDrop` uses Caelestia's dashboard wrapper reveal
+(opaque blob slides down from behind the bar while content fades, 500 ms
+expressive spatial cubic-bezier `0.38, 1.21, 0.22, 1`); `BlobPhysics` copies
+BlobRect's 200/16 velocity spring (symmetric stretch around the motion axis,
+applied to both shader rect and content). Rebuild the shader with `qsb --glsl
+"300es,330" -o blob.frag.qsb blob.frag` if `blob.frag` changes. Durations bound
+to these tokens snap to zero when reduced motion is requested:
 
 ```bash
 MYDOTS_REDUCED_MOTION=1 qs -c mydots

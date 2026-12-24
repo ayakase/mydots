@@ -1,65 +1,63 @@
 // BandDrop.qml — dropdown panel owned by the scoop bar.
 //
-// Geometry: the card meets the band flush across its top edge and flares
-// through AttachedPanel shoulders into the body below.
-// Motion: Caelestia-style reveal — the whole card is clipped at the band's
-// underside and slides down out of the bar while fading with the same
-// progress (Motion.spatial: 500ms expressive spatial cubic-bezier).
-// Kept mapped at all times; only the card takes pointer input while open.
+// Caelestia dashboard-style reveal: the full panel blob slides down from behind
+// the bar (opaque background driven by BlobBackdrop, content fades/moves with
+// it, BlobPhysics stretches the blob while it travels). The smooth-min fillet
+// stays attached to the bar through the whole reveal. No separate window/card.
 import QtQuick
-import Quickshell
-import Quickshell.Wayland
 import "."
 import "../../../core"
 
-PanelWindow {
+Item {
     id: pop
 
-    required property ShellScreen targetScreen
-    property string panelId: ""
+    anchors.fill: parent
+    visible: life.shown
+    z: 2
+
+    required property string panelId
     property Item anchorItem
     property real panelWidth: 420
-
-    readonly property alias open: life.open
-
-    default property alias content: body.data
+    property real barBottom: 42
 
     property real anchorX: 0
     property real anchorW: 0
-    property real barBottom: 42
-    readonly property real shoulder: 18
-    readonly property real cardW: pop.panelWidth + pop.shoulder * 2
-    readonly property real cardH: Math.max(80, body.implicitHeight + 32)
 
-    // overlap the bar's 1px bottom border where the card meets it (stays
-    // above the slot widgets)
-    readonly property real tuck: 2
-    // full travel including a small margin so progress 0 clears the clip
-    readonly property real slide: pop.cardH + pop.tuck + 4
-    // spatial easing overshoots ~1.4%; the card settles a few px below the
-    // bar while a same-colour neck keeps the top edge visually attached
-    readonly property real cardY: -pop.slide * (1 - life.progress)
+    default property alias content: body.data
 
-    readonly property real winX: {
+    readonly property alias open: life.open
+    readonly property alias shown: life.shown
+    readonly property alias progress: life.progress
+    readonly property alias blobPhysics: phys
+
+    readonly property real targetW: pop.panelWidth
+    // same content metrics as the old attached card
+    readonly property real targetH: Math.max(80, body.implicitHeight + 32)
+
+    readonly property real panelX: {
         const cx = pop.anchorX + pop.anchorW / 2
-        const maxX = Math.max(8, pop.targetScreen.width - pop.cardW - 8)
-        return Math.round(Math.max(8, Math.min(maxX, cx - pop.cardW / 2)))
+        const maxX = Math.max(8, pop.width - pop.targetW - 8)
+        return Math.round(Math.max(8, Math.min(maxX, cx - pop.targetW / 2)))
     }
 
-    screen: pop.targetScreen
-    anchors.top: true
-    anchors.left: true
-    margins.top: 0
-    margins.left: pop.winX
-    implicitWidth: pop.cardW
-    implicitHeight: pop.barBottom + pop.cardH + 12
-    color: "transparent"
-    visible: true
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-morph"
+    // Caelestia dashboard wrapper: hidden panel sits behind the bar at
+    // -(height + 5); as progress goes 1 -> 0 (closing) it lifts back under the
+    // bar. Both rect and content move together; only the blob is opaque.
+    readonly property real hiddenOffset: pop.targetH + 5
+    readonly property real panelY: pop.barBottom - pop.hiddenOffset * (1 - life.progress)
 
-    mask: Region { item: maskItem }
+    readonly property real blobW: pop.targetW
+    readonly property real blobH: pop.targetH
+    readonly property real blobX: pop.panelX
+    readonly property real blobY: pop.panelY
+    readonly property real blobCX: pop.panelX + pop.targetW / 2
+    readonly property real blobCY: pop.panelY + pop.targetH / 2
+    readonly property real blobHW: pop.targetW / 2
+    readonly property real blobHH: pop.targetH / 2
+
+    readonly property bool blobVisible: life.shown && life.progress > 0.0001
+    // wrapper opacity in Caelestia is 1 - offsetScale = progress
+    readonly property real contentOpacity: Math.max(0, Math.min(1, life.progress))
 
     SurfaceState {
         id: life
@@ -72,17 +70,15 @@ PanelWindow {
         onClosed: Panels.endClose(pop.panelId)
     }
 
-    Item {
-        id: maskItem
-        x: 0
-        y: pop.barBottom - pop.tuck
-        width: life.open ? pop.cardW : 0
-        height: life.open ? pop.cardH : 0
+    BlobPhysics {
+        id: phys
+        active: life.shown
+        center: Qt.point(pop.blobCX, pop.blobCY)
     }
 
     function refreshAnchor() {
         if (!pop.anchorItem) return
-        const q = pop.anchorItem.mapToItem(null, 0, 0)
+        const q = pop.anchorItem.mapToItem(pop, 0, 0)
         pop.anchorX = q.x
         pop.anchorW = pop.anchorItem.width
     }
@@ -115,66 +111,93 @@ PanelWindow {
         onTriggered: pop.refreshAnchor()
     }
 
-    // Clip at the bar underside: the card emerges from behind the band.
+    // Full target area while the panel is open. Content is clipped inside it;
+    // the HoverHandler lives on the parent so hold still works while the blob
+    // is expanding and over child controls.
     Item {
-        id: viewport
+        id: hitArea
 
-        x: 0
-        y: pop.barBottom - pop.tuck
-        width: pop.cardW
-        height: pop.cardH + pop.tuck + 12
-        clip: true
+        x: pop.panelX
+        y: pop.barBottom
+        width: pop.targetW
+        height: pop.targetH
+        visible: life.shown
 
-        // Same-colour neck bridging the few px of spatial overshoot so the
-        // card never shows a gap against the bar.
-        Rectangle {
-            x: 0
-            y: 0
-            width: pop.cardW
-            height: Math.max(0, card.y)
-            color: Theme.bg
-            visible: height > 0
+        HoverHandler {
+            id: cardHover
+            enabled: life.open
+            onHoveredChanged: {
+                Panels.hold = hovered
+                if (hovered) hoverClose.stop()
+                else hoverClose.restart()
+            }
         }
 
-        AttachedPanel {
-            id: card
+        Timer {
+            id: hoverClose
+            interval: Motion.hoverOut
+            onTriggered: {
+                if (Panels.active === pop.panelId && life.open
+                        && !Panels.hold && !cardHover.hovered) Panels.close()
+            }
+        }
+
+        // Clip starts at the bar underside so the part of the content still
+        // behind the bar is hidden (as if the bar covered it, like Caelestia's
+        // draw order). The content block itself translates from above the bar
+        // down to its final position, so the bottom of the panel emerges first.
+        Item {
+            id: contentClip
 
             x: 0
-            y: pop.cardY
-            width: pop.cardW
-            height: pop.cardH
-            radius: 22
-            shoulder: pop.shoulder
-            fillColor: Theme.bg
-            borderWidth: 1
-            borderColor: Theme.alpha(Theme.cardTop, 0.85)
-            // Caelestia wrapper: opacity = 1 - offsetScale = progress
-            opacity: Math.max(0, Math.min(1, life.progress))
+            y: 0
+            width: pop.targetW
+            height: pop.targetH + 12
+            clip: true
+            opacity: pop.contentOpacity
 
-            Column {
-                id: body
-                x: 16
-                y: 14
-                width: card.bodyWidth - 32
-                spacing: 8
-            }
+            Item {
+                id: contentMover
 
-            HoverHandler {
-                id: cardHover
-                enabled: life.open
-                onHoveredChanged: {
-                    Panels.hold = hovered
-                    if (hovered) hoverClose.stop()
-                    else hoverClose.restart()
-                }
-            }
+                x: 0
+                y: pop.panelY - pop.barBottom
+                width: pop.targetW
+                height: pop.targetH
 
-            Timer {
-                id: hoverClose
-                interval: Motion.hoverOut
-                onTriggered: {
-                    if (Panels.active === pop.panelId && life.open
-                            && !Panels.hold && !cardHover.hovered) Panels.close()
+                Item {
+                    id: pivot
+
+                    x: pop.targetW / 2
+                    y: pop.targetH / 2
+                    width: 0
+                    height: 0
+
+                    // symmetric 2x2 deformation around the panel centre,
+                    // matching the shader's inverse-deformed background rect
+                    transform: Matrix4x4 {
+                        matrix: Qt.matrix4x4(
+                            phys.m00, phys.m01, 0, 0,
+                            phys.m01, phys.m11, 0, 0,
+                            0, 0, 1, 0,
+                            0, 0, 0, 1)
+                    }
+
+                    Item {
+                        id: bodyHost
+
+                        x: -pop.targetW / 2
+                        y: -pop.targetH / 2
+                        width: pop.targetW
+                        height: pop.targetH
+
+                        Column {
+                            id: body
+                            x: 16
+                            y: 14
+                            width: pop.targetW - 32
+                            spacing: 8
+                        }
+                    }
                 }
             }
         }

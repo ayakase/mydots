@@ -1,16 +1,17 @@
 // layouts/bars/scoop/Bar.qml — the top bar (single kept variant).
 //
-// Self-contained bar family: the band, slots, dropdown host, attached panel
-// shape, bar widgets and detail panels all live in this folder so another bar
-// variant can be copy-pasted from here without sharing panel code.
-// One continuous full-width band split into left / centre / right sections
-// with slim separators; opened dropdown cards hang flush beneath it with
-// flared shoulders and slide out from behind the band (BandDrop).
+// Self-contained bar family: the full-window blob surface, bar slots, dropdown
+// hosts, physics, widgets and detail panels all live in this folder so another
+// bar variant can be copy-pasted from here without sharing panel code.
+// One full-screen layer window holds a Caelestia-style merged SDF background
+// (BlobBackdrop) for the continuous band plus its open dropdown blobs, with the
+// bar widgets and panel content layered above it.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Wayland
 import "."
 import "panels"
 import "widgets"
@@ -24,17 +25,52 @@ PanelWindow {
 
     anchors {
         top: true
+        bottom: true
         left: true
         right: true
     }
     margins.top: 0
+    margins.bottom: 0
     margins.left: 0
     margins.right: 0
-    implicitHeight: 42
     color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.namespace: "quickshell-morph"
 
     readonly property real bandHeight: 42
     readonly property real edgeInset: 20
+
+    // the open panel (or null) for the window input mask
+    property Item activeDrop: null
+    function refreshActiveDrop() {
+        const list = dropLayer ? dropLayer.children : []
+        root.activeDrop = null
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].panelId === Panels.active) {
+                root.activeDrop = list[i]
+                break
+            }
+        }
+    }
+    Connections {
+        target: Panels
+        function onActiveChanged() { root.refreshActiveDrop() }
+    }
+    Component.onCompleted: Qt.callLater(root.refreshActiveDrop)
+
+    mask: Region {
+        x: 0
+        y: 0
+        width: root.width
+        height: root.bandHeight
+        Region {
+            x: root.activeDrop && root.activeDrop.open ? root.activeDrop.panelX : 0
+            y: root.bandHeight
+            width: root.activeDrop && root.activeDrop.open ? root.activeDrop.targetW : 0
+            height: root.activeDrop && root.activeDrop.open ? root.activeDrop.targetH : 0
+        }
+    }
 
     readonly property var stats: SystemStats.stats
     readonly property real vol: SystemStats.vol
@@ -87,24 +123,30 @@ PanelWindow {
 
 
 
-    // ── normal continuous band ─────────────────────────────────────────
-    // The bar itself is an ordinary full-width strip: straight top flush
-    // with the screen edge and conventional convex bottom corners. The
-    // flared, attached dropdown shoulders belong to the panels
-    // (AttachedPanel), never to the bar.
-    Rectangle {
-        id: band
+    // ── one merged blob background: bar + any open panel(s) ────────────
+    BlobBackdrop {
+        id: backdrop
 
         anchors.fill: parent
-        color: Theme.bg
-        border.width: 1
-        border.color: Theme.line
-        topLeftRadius: 0
-        topRightRadius: 0
-        bottomLeftRadius: 14
-        bottomRightRadius: 14
-        antialiasing: true
+        dropLayer: dropLayer
+        busy: Panels.busy
+        barHeight: root.bandHeight
+        barRadius: 14
+        panelRadius: 28
+        smoothing: 20
+        borderWidth: 1
+        fillColor: Theme.bg
+        borderColor: Theme.line
     }
+
+    // ── bar widgets live inside the top band strip ─────────────────────
+    Item {
+        id: barContent
+
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: root.bandHeight
 
     // ── left section: system · power · caffeine · media ────────────────
     RowLayout {
@@ -269,11 +311,17 @@ PanelWindow {
         }
     }
 
+    }
+
     // ── dropdown panels (owned by this bar family) ─────────────────────
+    Item {
+        id: dropLayer
+
+        anchors.fill: parent
+
     BandDrop {
         id: orPop
         panelId: "openrouter"
-        targetScreen: root.screen
         anchorItem: orSlot
         barBottom: root.bandHeight
         panelWidth: 470
@@ -283,7 +331,6 @@ PanelWindow {
     BandDrop {
         id: sysPop
         panelId: "system"
-        targetScreen: root.screen
         anchorItem: sysSlot
         barBottom: root.bandHeight
         panelWidth: 420
@@ -293,7 +340,6 @@ PanelWindow {
     BandDrop {
         id: clockPop
         panelId: "clock"
-        targetScreen: root.screen
         anchorItem: clockSlot
         barBottom: root.bandHeight
         panelWidth: 360
@@ -303,7 +349,6 @@ PanelWindow {
     BandDrop {
         id: mediaPop
         panelId: "media"
-        targetScreen: root.screen
         anchorItem: mediaSlot
         barBottom: root.bandHeight
         panelWidth: 340
@@ -313,7 +358,6 @@ PanelWindow {
     BandDrop {
         id: netPop
         panelId: "network"
-        targetScreen: root.screen
         anchorItem: netSlot
         barBottom: root.bandHeight
         panelWidth: 420
@@ -323,7 +367,6 @@ PanelWindow {
     BandDrop {
         id: powerPop
         panelId: "power"
-        targetScreen: root.screen
         anchorItem: powerSlot
         barBottom: root.bandHeight
         panelWidth: 400
@@ -333,7 +376,6 @@ PanelWindow {
     BandDrop {
         id: caffPop
         panelId: "caffeine"
-        targetScreen: root.screen
         anchorItem: caffeineSlot
         barBottom: root.bandHeight
         panelWidth: 360
@@ -343,7 +385,6 @@ PanelWindow {
     BandDrop {
         id: wsPop
         panelId: "workspaces"
-        targetScreen: root.screen
         anchorItem: wsSlot
         barBottom: root.bandHeight
         panelWidth: 470
@@ -353,7 +394,6 @@ PanelWindow {
     BandDrop {
         id: btPop
         panelId: "bluetooth"
-        targetScreen: root.screen
         anchorItem: btSlot
         barBottom: root.bandHeight
         panelWidth: 300
@@ -363,7 +403,6 @@ PanelWindow {
     BandDrop {
         id: quickPop
         panelId: "quick"
-        targetScreen: root.screen
         anchorItem: quickSlot
         barBottom: root.bandHeight
         panelWidth: 380
@@ -381,10 +420,10 @@ PanelWindow {
     BandDrop {
         id: trayPop
         panelId: "tray"
-        targetScreen: root.screen
         anchorItem: traySlot
         barBottom: root.bandHeight
         panelWidth: 320
         TrayPanel {}
+    }
     }
 }
