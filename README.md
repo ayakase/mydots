@@ -7,12 +7,15 @@ sheet and notification daemon. Look and feel has two independent axes:
 - **colour palette** — presets grouped as sci-fi / Frutiger Aero / Sakura, plus
   a custom base+accent palette. Colours drive the shell, the Hyprland window
   borders and kitty.
-- **layout** — which bar, launcher, power menu and clipboard/keys card you use.
+- **layout** — which launcher, power menu and clipboard/keys card you use.
   Any palette works with any layout.
 
-Both live in one drawer, `Super + U` (U for UI): a colour is applied the moment
-you hover it, and every layout except the top bar shows a small preview of what
-it looks like.
+Both live in one drawer, `Super + U` (U for UI): rest on a colour for a short
+dwell and it previews live; resting on a layout option previews the real
+launcher / power menu / card. Sweeping across tiles does not flicker.
+
+Pressing a launcher/clipboard/keys/shell-menu shortcut again while its surface
+is open closes it.
 
 The compositor side (animations, workspaces, keybinds, rules) is plain
 Hyprland Lua.
@@ -104,15 +107,14 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 ```
 home/.config/hypr/                 Hyprland Lua config, hypridle, hyprsunset
 home/.config/quickshell/mydots/
-    shell.qml                      entry point: loads one bar + launcher + power + menu
-    core/                          shared tokens, palette/layout state, stats, widgets, panels
+    shell.qml                      entry point: loads the bar + launcher + power + menu
+    core/                          shared tokens, palette/layout state, stats, shell surfaces
         Theme.qml Motion.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
-        SurfaceState.qml SurfaceHost.qml AttachedPanel.qml LockScreen.qml ShellMenu.qml
+        SurfaceState.qml SurfaceHost.qml Preview.qml LockScreen.qml ShellMenu.qml
         Notifications.qml NotificationCard.qml
-        panels/                    detail panels (system, clock, media, network, openrouter…)
-        widgets/                   bar widgets
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
-    layouts/bars/                  islands (pills) · glass (band) · notch (three hanging segments) · scoop (unified Waybar-style band)
+    layouts/bars/scoop/            self-contained top bar family: Bar, Host, BandSlot,
+                                   BandDrop, AttachedPanel, widgets/, panels/
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
@@ -129,15 +131,18 @@ home/.local/share/mydots/          session scripts + wallpaper
 `Super + U` opens the drawer from the left edge. Colours are
 at the top, layouts below (scroll with the wheel if the screen is short).
 `Esc` closes, `1`–`9` quick-pick a palette, and clicking a layout applies it.
+Pressing `Super + U` again closes the drawer.
 
-IPC still exposes both sections, e.g. `theme menu` and `layout menu` open the
+IPC still exposes both sections, e.g. `theme menu` and `layout menu` toggle the
 same drawer at the colour / layout section.
 
-### Colours (hover previews, click commits)
+### Colours (rest-to-preview, click commits)
 
-Hovering a palette (or moving with the arrow keys) previews it live across the
-shell; moving away or pressing `Esc` restores the committed palette. Click or
-`Enter` commits it. Presets live in `palettes/palettes.json`:
+Resting the pointer on a palette tile for ~380 ms previews it live across the
+shell; moving away (after a short grace period) or pressing `Esc` restores the
+committed palette. Sweeping across tiles only previews the one you settle on.
+Arrow keys preview immediately. Click or `Enter` commits it. Presets live in
+`palettes/palettes.json`:
 
 - **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
 - **Frutiger Aero** — Sky Glass, Lagoon, Lime Fresh (light, blue/green/teal)
@@ -150,15 +155,20 @@ Applying a palette updates the whole shell, pushes
 Hyprland, and regenerates `~/.config/kitty/palette.conf` (kitty reloads it
 through `SIGUSR1`). State: `~/.local/state/mydots/palette.json`.
 
-### Layouts (hover previews the real thing)
+### Layouts (rest-to-preview the real thing)
 
-Hovering a top-bar option switches the real bar live; hovering a launcher,
-power menu or card option opens the real overlay in a non-interactive preview
-behind the drawer. Moving away restores the committed layout, clicking commits.
+Resting on a launcher, power menu or card option for ~380 ms opens the real
+overlay in a non-interactive preview behind the drawer. Moving away restores
+the committed layout, clicking commits. The top bar is a single self-contained
+variant: **Unified band** (`layouts/bars/scoop`) — one continuous Waybar-style
+band with left / centre / right sections; its dropdown cards flare from the bar
+through `AttachedPanel` and slide out from behind it (`BandDrop`). The bar,
+its slots, its widgets and all detail panels live inside that folder so another
+bar variant can be copied from it and own its own panels.
 
 | Part | Options |
 |---|---|
-| top bar | **Pill islands** (separate pills + morph panels), **Glass band** (one glossy bar + dropdowns), **Notch** (three hanging segments — left, centre, right are all notches), **Unified band** (`scoop`: one continuous Waybar-style bar with left / centre / right sections; its dropdown cards hang flush below and flare smoothly out of the bar through the shared `AttachedPanel` shoulders — no square junction and no inward-cut scoops; `notch` cards fall back to ordinary convex rounding because their bar is segmented) |
+| top bar | **Unified band** (`scoop`) |
 | launcher | **Radial dial**, **Grid** (4×4), **Vertical list** |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
@@ -188,9 +198,13 @@ dropdown before swapping too. Notification cards animate out from their own
 lifecycle and collapse their row so the stack reflows smoothly.
 
 Timing and curves live in `core/Motion.qml` (`fast`, `normal`, `slow`, `card`,
-`slide`, `overlay`, `morph`, plus hover / debounce timings and enter / exit /
-soft / overshoot easings). Durations bound to these tokens snap to zero when
-reduced motion is requested:
+`slide`, `overlay`, `morph`, `spatial`, plus hover / preview dwell timings and
+enter / exit / soft / overshoot easings). The scoop bar dropdowns follow
+Caelestia's wrapper reveal: clipped at the band underside, the whole card
+slides down out of the bar and fades with `Motion.spatial` (500 ms expressive
+spatial cubic-bezier `0.38, 1.21, 0.22, 1`), with a same-colour neck covering
+its small overshoot. Durations bound to these tokens snap to zero when reduced
+motion is requested:
 
 ```bash
 MYDOTS_REDUCED_MOTION=1 qs -c mydots
@@ -201,12 +215,14 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
 - `LockScreen.qml` authenticates through PAM (`login`). Emergency unlock:
   `qs -c mydots ipc call lock deactivate`, or kill Quickshell.
 - The bar and menus are driven over IPC, e.g.
-  `qs -c mydots ipc call launcher apps`.
-- Hovering a pill morphs it into its detail panel; moving away folds it.
-  Panels: system, clock, media, network, openrouter, power, caffeine,
-  workspaces, bluetooth, quick settings (volume / mic / brightness / updates),
-  tray. Clicking a pill keeps its own action (power cycles
-  the profile, caffeine toggles, media play/pause, bluetooth opens blueman).
+  `qs -c mydots ipc call launcher apps`. Pressing the same shortcut again
+  (`Super + A`, `Super + Tab`, `Super + V`, `Super + /`, `Super + U`,
+  `Ctrl + Alt + Delete`) while that surface is open closes it.
+- Hovering a bar slot opens its detail panel; moving away closes it. The same
+  panels are available from IPC as `system`, `clock`, `media`, `network`,
+  `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`,
+  `tray`. Clicking a slot keeps its own action (power cycles the profile,
+  caffeine toggles, media play/pause, bluetooth opens blueman).
 - `qs -c mydots ipc call panels toggle system` (or `clock`, `media`, `network`,
   `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`,
   `tray`) opens one

@@ -1,11 +1,13 @@
 // ShellMenu.qml — the one control drawer (Super+U). It slides in from the
 // left and holds both axes of the shell:
 //
-//   * colours — hovering / arrow-keying only previews a palette; the pointer
+//   * colours — resting on a preset (or arrow-keying) previews it; the pointer
 //               leaving (or Esc) restores the committed one. Click / Enter
 //               commits. Window borders + kitty follow the commit.
-//   * layouts — hovering shows the real bar / launcher / power menu / card,
-//               leaving puts the committed one back, clicking commits.
+//   * layouts — resting on an option shows the real launcher / power menu /
+//               card preview, leaving puts the committed one back, clicking
+//               commits. Hover previews wait for a pointer dwell so sweeping
+//               across tiles never flickers between states.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -28,7 +30,12 @@ Scope {
         openEasing: Motion.enter
         closeEasing: Motion.exit
         onOpened: root.applyScroll()
-        onClosed: root.cursor = root.committedIndex()
+        onClosed: {
+            root.clearColorHover()
+            root.clearLayoutPreviews()
+            Colorway.reapply()
+            root.cursor = root.committedIndex()
+        }
     }
 
     // palette cursor: hover or arrow keys move it and preview that palette
@@ -36,6 +43,10 @@ Scope {
     property bool keyboardNav: false
     property string pendingPreview: ""
     property string shownPreview: ""
+    // pointer-rest preview for colours (same dwell/grace as layout previews)
+    property string pendingColorKey: ""
+    property var pendingColorTarget: null
+    property string shownColorKey: ""
 
     readonly property int cardW: 440
     readonly property int pad: 18
@@ -90,6 +101,8 @@ Scope {
 
     function commitPalette(it) {
         if (!it) return
+        root.stopColorHover()
+        root.shownColorKey = ""
         if (it.kind === "custom") Colorway.applyCustom(Colorway.custom.base, Colorway.custom.accent)
         else Colorway.applyId(it.id)
         root.keyboardNav = false
@@ -102,9 +115,53 @@ Scope {
         root.keyboardNav = false
     }
 
+    function stopColorHover() {
+        colorPreviewTimer.stop()
+        colorClearTimer.stop()
+        root.pendingColorKey = ""
+        root.pendingColorTarget = null
+    }
+
+    function clearColorHover() {
+        root.stopColorHover()
+        root.shownColorKey = ""
+    }
+
+    function applyColorTarget(target) {
+        if (!target) return
+        if (target.kind === "palette") {
+            const it = root.paletteItems[target.index]
+            if (it) root.previewPalette(it)
+        } else if (target.kind === "base") {
+            root.previewCustom(target.base, Colorway.custom.accent)
+        } else if (target.kind === "accent") {
+            root.previewCustom(Colorway.custom.base, target.accent)
+        }
+    }
+
+    function hoverColor(key, target) {
+        if (!life.open) return
+        colorClearTimer.stop()
+        root.pendingColorKey = key
+        root.pendingColorTarget = target
+        colorPreviewTimer.restart()
+    }
+
+    function leaveColor(key) {
+        if (root.pendingColorKey === key) {
+            colorPreviewTimer.stop()
+            root.pendingColorKey = ""
+            root.pendingColorTarget = null
+        }
+        if (root.shownColorKey !== "" && !root.keyboardNav && root.pendingColorKey === "")
+            colorClearTimer.restart()
+    }
+
     function navigatePalette(delta) {
         const n = root.paletteItems.length
         if (n === 0) return
+        root.stopColorHover()
+        root.shownColorKey = ""
         root.keyboardNav = true
         let i = root.cursor
         if (i < 0) i = root.committedIndex()
@@ -119,6 +176,8 @@ Scope {
     }
 
     function commitCustom(base, accent) {
+        root.stopColorHover()
+        root.shownColorKey = ""
         Colorway.applyCustom(base, accent)
         root.keyboardNav = false
         root.cursor = root.committedIndex()
@@ -144,7 +203,7 @@ Scope {
             layoutPreviewTimer.stop()
             root.pendingPreview = ""
         }
-        if (root.shownPreview === key)
+        if (!root.keyboardNav)
             layoutClearTimer.restart()
     }
 
@@ -153,6 +212,8 @@ Scope {
         layoutClearTimer.stop()
         root.pendingPreview = ""
         root.shownPreview = ""
+        root.clearColorHover()
+        Colorway.reapply()
         Preview.clear()
         ShellLayout.setPart(part, id)
     }
@@ -177,6 +238,8 @@ Scope {
         root.scrollTarget = section || "colours"
         root.cursor = root.committedIndex()
         root.keyboardNav = false
+        root.clearColorHover()
+        root.clearLayoutPreviews()
         Colorway.reapply()
         life.show()
         Qt.callLater(root.applyScroll)
@@ -185,6 +248,7 @@ Scope {
     function dismiss() {
         if (!life.open && !life.shown) return
         root.keyboardNav = false
+        root.clearColorHover()
         Colorway.reapply()
         root.clearLayoutPreviews()
         life.hide()
@@ -193,6 +257,31 @@ Scope {
     function toggle(section) {
         if (life.open) root.dismiss()
         else root.show(section)
+    }
+
+    Timer {
+        id: colorPreviewTimer
+        interval: Motion.previewDebounce
+        onTriggered: {
+            const key = root.pendingColorKey
+            const target = root.pendingColorTarget
+            root.pendingColorKey = ""
+            root.pendingColorTarget = null
+            if (key === "" || !life.open) return
+            root.shownColorKey = key
+            root.applyColorTarget(target)
+        }
+    }
+
+    Timer {
+        id: colorClearTimer
+        interval: Motion.previewLeave
+        onTriggered: {
+            if (root.pendingColorKey !== "" || root.keyboardNav || !life.open) return
+            if (root.shownColorKey === "") return
+            root.shownColorKey = ""
+            root.restorePalette()
+        }
     }
 
     Timer {
@@ -324,7 +413,7 @@ Scope {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "hover previews · click commits"
+                            text: "rest to preview · click commits"
                             color: Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 11
@@ -480,11 +569,10 @@ Scope {
                                     onEntered: {
                                         root.keyboardNav = false
                                         root.cursor = palTile.index
-                                        root.previewPalette(palTile.item)
+                                        root.hoverColor("pal:" + palTile.index,
+                                            { kind: "palette", index: palTile.index })
                                     }
-                                    onExited: {
-                                        if (!root.keyboardNav) root.restorePalette()
-                                    }
+                                    onExited: root.leaveColor("pal:" + palTile.index)
                                     onClicked: root.commitPalette(palTile.item)
                                 }
                             }
@@ -534,8 +622,9 @@ Scope {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
 
-                                    onEntered: root.previewCustom(baseChip.modelData.id, Colorway.custom.accent)
-                                    onExited: if (!root.keyboardNav) root.restorePalette()
+                                    onEntered: root.hoverColor("base:" + baseChip.modelData.id,
+                                        { kind: "base", base: baseChip.modelData.id })
+                                    onExited: root.leaveColor("base:" + baseChip.modelData.id)
                                     onClicked: root.commitCustom(baseChip.modelData.id, Colorway.custom.accent)
                                 }
                             }
@@ -577,8 +666,9 @@ Scope {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
 
-                                    onEntered: root.previewCustom(Colorway.custom.base, dot.modelData)
-                                    onExited: if (!root.keyboardNav) root.restorePalette()
+                                    onEntered: root.hoverColor("accent:" + dot.modelData,
+                                        { kind: "accent", accent: dot.modelData })
+                                    onExited: root.leaveColor("accent:" + dot.modelData)
                                     onClicked: root.commitCustom(Colorway.custom.base, dot.modelData)
                                 }
                             }

@@ -7,7 +7,6 @@ singleton SystemStats 1.0 SystemStats.qml
 Keycap 1.0 Keycap.qml
 LockScreen 1.0 LockScreen.qml
 NotificationCard 1.0 NotificationCard.qml
-AttachedPanel 1.0 AttachedPanel.qml
 Notifications 1.0 Notifications.qml
 ShellMenu 1.0 ShellMenu.qml
 SurfaceState 1.0 SurfaceState.qml

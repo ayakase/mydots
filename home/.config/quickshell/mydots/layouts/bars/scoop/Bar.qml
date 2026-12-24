@@ -1,18 +1,20 @@
-// layouts/bars/scoop/Bar.qml — Waybar-style unified top bar.
+// layouts/bars/scoop/Bar.qml — the top bar (single kept variant).
 //
+// Self-contained bar family: the band, slots, dropdown host, attached panel
+// shape, bar widgets and detail panels all live in this folder so another bar
+// variant can be copy-pasted from here without sharing panel code.
 // One continuous full-width band split into left / centre / right sections
-// with slim separators. The bar itself is a completely normal horizontal
-// strip with conventional outer (bottom) corners; the opened dropdown cards
-// hang flush beneath it with flared shoulders (AttachedPanel).
+// with slim separators; opened dropdown cards hang flush beneath it with
+// flared shoulders and slide out from behind the band (BandDrop).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import "../glass"
+import "."
+import "panels"
+import "widgets"
 import "../../../core"
-import "../../../core/panels"
-import "../../../core/widgets"
 
 PanelWindow {
     id: root
@@ -111,7 +113,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
 
-        AeroSlot {
+        BandSlot {
             id: sysSlot
             onHovered: (active) => active ? root.hoverOpen("system") : root.hoverLeave("system")
             onClicked: root.togglePanel("system")
@@ -129,14 +131,14 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.14)
         }
 
-        AeroSlot {
+        BandSlot {
             id: powerSlot
             onHovered: (active) => active ? root.hoverOpen("power") : root.hoverLeave("power")
             onClicked: powerWidget.cycle()
             PowerProfiles { id: powerWidget }
         }
 
-        AeroSlot {
+        BandSlot {
             id: caffeineSlot
             onHovered: (active) => active ? root.hoverOpen("caffeine") : root.hoverLeave("caffeine")
             onClicked: caffeineWidget.toggle()
@@ -149,7 +151,7 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.14)
         }
 
-        AeroSlot {
+        BandSlot {
             id: mediaSlot
             onHovered: (active) => active ? root.hoverOpen("media") : root.hoverLeave("media")
             onClicked: mediaWidget.toggle()
@@ -160,7 +162,7 @@ PanelWindow {
     }
 
     // ── centre section: workspaces ─────────────────────────────────────
-    AeroSlot {
+    BandSlot {
         id: wsSlot
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
@@ -177,7 +179,7 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 6
 
-        AeroSlot {
+        BandSlot {
             id: clockSlot
             onHovered: (active) => active ? root.hoverOpen("clock") : root.hoverLeave("clock")
             onClicked: root.togglePanel("clock")
@@ -203,7 +205,7 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.14)
         }
 
-        AeroSlot {
+        BandSlot {
             id: orSlot
             onHovered: (active) => active ? root.hoverOpen("openrouter") : root.hoverLeave("openrouter")
             onClicked: root.togglePanel("openrouter")
@@ -213,7 +215,7 @@ PanelWindow {
             }
         }
 
-        AeroSlot {
+        BandSlot {
             id: btSlot
             onHovered: (active) => active ? root.hoverOpen("bluetooth") : root.hoverLeave("bluetooth")
             onClicked: btWidget.openManager()
@@ -226,7 +228,7 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.14)
         }
 
-        AeroSlot {
+        BandSlot {
             id: quickSlot
             spacing: 8
             onHovered: (active) => active ? root.hoverOpen("quick") : root.hoverLeave("quick")
@@ -244,20 +246,20 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.14)
         }
 
-        AeroSlot {
+        BandSlot {
             id: netSlot
             onHovered: (active) => active ? root.hoverOpen("network") : root.hoverLeave("network")
             onClicked: root.togglePanel("network")
             Network { stats: root.stats }
         }
 
-        AeroSlot {
+        BandSlot {
             visible: privacy.active
             highlighted: false
             Privacy { id: privacy }
         }
 
-        AeroSlot {
+        BandSlot {
             id: traySlot
             visible: trayWidget.implicitWidth > 0
             highlighted: false
@@ -267,8 +269,8 @@ PanelWindow {
         }
     }
 
-    // ── dropdown panels (reuse the shared glass dropdown lifecycle) ────
-    AeroDrop {
+    // ── dropdown panels (owned by this bar family) ─────────────────────
+    BandDrop {
         id: orPop
         panelId: "openrouter"
         targetScreen: root.screen
@@ -278,7 +280,7 @@ PanelWindow {
         OpenRouterPanel { widget: orWidget }
     }
 
-    AeroDrop {
+    BandDrop {
         id: sysPop
         panelId: "system"
         targetScreen: root.screen
@@ -288,7 +290,7 @@ PanelWindow {
         SystemPanel { stats: root.stats }
     }
 
-    AeroDrop {
+    BandDrop {
         id: clockPop
         panelId: "clock"
         targetScreen: root.screen
@@ -298,7 +300,7 @@ PanelWindow {
         ClockPanel {}
     }
 
-    AeroDrop {
+    BandDrop {
         id: mediaPop
         panelId: "media"
         targetScreen: root.screen
@@ -308,7 +310,7 @@ PanelWindow {
         MediaPanel {}
     }
 
-    AeroDrop {
+    BandDrop {
         id: netPop
         panelId: "network"
         targetScreen: root.screen
@@ -318,7 +320,7 @@ PanelWindow {
         NetworkPanel { stats: root.stats }
     }
 
-    AeroDrop {
+    BandDrop {
         id: powerPop
         panelId: "power"
         targetScreen: root.screen
@@ -328,7 +330,7 @@ PanelWindow {
         PowerPanel { widget: powerWidget }
     }
 
-    AeroDrop {
+    BandDrop {
         id: caffPop
         panelId: "caffeine"
         targetScreen: root.screen
@@ -338,7 +340,7 @@ PanelWindow {
         CaffeinePanel { widget: caffeineWidget }
     }
 
-    AeroDrop {
+    BandDrop {
         id: wsPop
         panelId: "workspaces"
         targetScreen: root.screen
@@ -348,7 +350,7 @@ PanelWindow {
         WorkspacePanel {}
     }
 
-    AeroDrop {
+    BandDrop {
         id: btPop
         panelId: "bluetooth"
         targetScreen: root.screen
@@ -358,7 +360,7 @@ PanelWindow {
         BluetoothPanel { widget: btWidget }
     }
 
-    AeroDrop {
+    BandDrop {
         id: quickPop
         panelId: "quick"
         targetScreen: root.screen
@@ -376,7 +378,7 @@ PanelWindow {
         }
     }
 
-    AeroDrop {
+    BandDrop {
         id: trayPop
         panelId: "tray"
         targetScreen: root.screen

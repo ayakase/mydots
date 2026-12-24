@@ -76,8 +76,18 @@ ShellRoot {
 
     IpcHandler {
         target: "launcher"
-        function apps() { const s = launcherHost.surface; if (s && s.hosted) s.openWith("apps") }
-        function windows() { const s = launcherHost.surface; if (s && s.hosted) s.openWith("windows") }
+        function apps() {
+            const s = launcherHost.surface
+            if (!s || !s.hosted) return
+            if (s.open && s.mode === "apps") s.dismiss()
+            else s.openWith("apps")
+        }
+        function windows() {
+            const s = launcherHost.surface
+            if (!s || !s.hosted) return
+            if (s.open && s.mode === "windows") s.dismiss()
+            else s.openWith("windows")
+        }
         function toggle() {
             const s = launcherHost.surface
             if (!s || !s.hosted) return
@@ -125,19 +135,32 @@ ShellRoot {
 
     IpcHandler {
         target: "clipboard"
-        function open() { const s = menuHost.surface; if (s && s.hosted) s.openWith("clipboard") }
+        function open() {
+            const s = menuHost.surface
+            if (!s || !s.hosted) return
+            if (s.open && s.mode === "clipboard") s.dismiss()
+            else s.openWith("clipboard")
+        }
         function close() { const s = menuHost.surface; if (s) s.dismiss() }
     }
 
     IpcHandler {
         target: "keys"
-        function open() { const s = menuHost.surface; if (s && s.hosted) s.openWith("keys") }
+        function open() {
+            const s = menuHost.surface
+            if (!s || !s.hosted) return
+            if (s.open && s.mode === "keys") s.dismiss()
+            else s.openWith("keys")
+        }
         function close() { const s = menuHost.surface; if (s) s.dismiss() }
     }
 
     IpcHandler {
         target: "theme"
-        function menu() { shellMenu.show("colours") }
+        function menu() {
+            if (shellMenu.open) shellMenu.dismiss()
+            else shellMenu.show("colours")
+        }
         function toggle() { shellMenu.toggle("colours") }
         function dismiss() { shellMenu.dismiss() }
         function next() { Colorway.next() }
@@ -169,7 +192,10 @@ ShellRoot {
 
     IpcHandler {
         target: "layout"
-        function menu() { shellMenu.show("layout") }
+        function menu() {
+            if (shellMenu.open) shellMenu.dismiss()
+            else shellMenu.show("layout")
+        }
         function toggle() { shellMenu.toggle("layout") }
         function dismiss() { shellMenu.dismiss() }
         function set(part: string, id: string) { ShellLayout.setPart(part, id) }

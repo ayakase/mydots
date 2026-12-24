@@ -29,6 +29,8 @@ QtObject {
     property int closeDuration: Motion.fast
     property int openEasing: Motion.enter
     property int closeEasing: Motion.exit
+    property var openCurve: []
+    property var closeCurve: []
     property real openOvershoot: 1.70158
     property real closeOvershoot: 1.70158
 
@@ -87,6 +89,9 @@ QtObject {
         root._anim.duration = Math.max(1, Math.round(full * Math.max(0.2, remaining)))
         root._anim.easing.type = target === 1 ? root.openEasing : root.closeEasing
         root._anim.easing.overshoot = target === 1 ? root.openOvershoot : root.closeOvershoot
+        const curve = target === 1 ? root.openCurve : root.closeCurve
+        if (curve && curve.length >= 6)
+            root._anim.easing.bezierCurve = curve
         root._anim.to = target
         root._anim.start()
     }

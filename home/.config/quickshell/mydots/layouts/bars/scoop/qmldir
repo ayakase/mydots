@@ -1,2 +1,5 @@
+AttachedPanel 1.0 AttachedPanel.qml
+BandSlot 1.0 BandSlot.qml
+BandDrop 1.0 BandDrop.qml
 Bar 1.0 Bar.qml
 Host 1.0 Host.qml

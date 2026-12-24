@@ -14,10 +14,7 @@ QtObject {
         || (Quickshell.env("HOME") + "/.local/state")) + "/mydots"
 
     readonly property var barOptions: [
-        { id: "islands", label: "Pill islands", desc: "separate pills · morphing panels" },
-        { id: "glass", label: "Glass band", desc: "one continuous bar · dropdowns" },
-        { id: "scoop", label: "Unified band", desc: "waybar sections · flared attached panels" },
-        { id: "notch", label: "Notch", desc: "three hanging segments" }
+        { id: "scoop", label: "Unified band", desc: "waybar sections · attached panels" }
     ]
 
     readonly property var launcherOptions: [
@@ -38,7 +35,7 @@ QtObject {
         { id: "petal", label: "Petal card", desc: "soft rounded washi card" }
     ]
 
-    property string bar: "islands"
+    property string bar: "scoop"
     property string launcher: "dial"
     property string power: "tiles"
     property string menu: "solid"
@@ -59,7 +56,7 @@ QtObject {
 
     // top bar height including its own margin, for notifications and drop
     // panels that are positioned relative to the bar
-    readonly property int barInset: root.bar === "glass" ? 40 : 42
+    readonly property int barInset: 42
     readonly property int barHeight: 40
 
     function barLabel() { return root.labelOf(root.barOptions, root.bar) }
@@ -139,18 +136,16 @@ QtObject {
 
     // map an old theme name onto a matching set of layouts
     function setPreset(name) {
+        root.bar = "scoop"
         if (name === "aero") {
-            root.bar = "glass"
             root.launcher = "grid"
             root.power = "orb"
             root.menu = "glass"
         } else if (name === "sakura") {
-            root.bar = "notch"
             root.launcher = "list"
             root.power = "list"
             root.menu = "petal"
         } else if (name === "scifi") {
-            root.bar = "islands"
             root.launcher = "dial"
             root.power = "tiles"
             root.menu = "solid"

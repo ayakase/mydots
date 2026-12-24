@@ -25,8 +25,8 @@ QtObject {
     // intent / hover timings (debounce, not animation lifecycle)
     readonly property int hoverIn: 80
     readonly property int hoverOut: 280
-    readonly property int previewDebounce: 130
-    readonly property int previewLeave: 110
+    readonly property int previewDebounce: 380  // pointer must rest this long before preview
+    readonly property int previewLeave: 120     // grace period while moving between tiles
     readonly property int focusDelay: 70
     readonly property int hoverSelect: 240  // wait before hover moves selection
     readonly property int stagger: 16
@@ -38,6 +38,12 @@ QtObject {
     readonly property int soft: Easing.OutQuint    // gentle settle
     readonly property int overshoot: Easing.OutBack
     readonly property int linear: Easing.Linear
+    readonly property int spatialSpline: Easing.BezierSpline
+
+    // Caelestia / Material expressive spatial: 500ms cubic-bezier
+    // (0.38, 1.21, 0.22, 1) — fast launch with a soft settle.
+    readonly property int spatial: 500
+    readonly property var spatialCurve: [0.38, 1.21, 0.22, 1, 1, 1]
 
     // ── reduced motion ────────────────────────────────────────────────
     // Opt-in via MYDOTS_REDUCED_MOTION=1|true|yes|on in the session env.
