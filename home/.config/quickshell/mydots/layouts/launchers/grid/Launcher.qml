@@ -1,9 +1,10 @@
 // layouts/launchers/grid/Launcher.qml — "Sticker sheet" grid launcher.
 //
-// A dot-grid page of tilted washi stickers: every app is a slightly rotated
-// sticker held by a strip of coloured tape. Hovering lifts and straightens a
-// sticker, the selected one gets an accent ring + name pill, and the footer
-// shows the selected app's description. Still a 4×4 grid for keyboard arrows.
+// A floating sticker sheet over the wallpaper (no dialog card or scrim):
+// every app is a slightly rotated sticker held by a strip of coloured tape.
+// Hovering lifts and straightens a sticker, the selected one gets an accent
+// ring + name pill, and a floating info strip shows its description + usage.
+// Still a 4×4 grid for keyboard arrows.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -316,99 +317,32 @@ Scope {
         Shortcut { sequence: "Tab"; onActivated: root.setMode(root.mode === "apps" ? "windows" : "apps") }
         Shortcut { sequence: "Backtab"; onActivated: root.setMode(root.mode === "apps" ? "windows" : "apps") }
 
-        // no scrim: the wallpaper stays visible around the glass card
+        // Super+A floats directly over the wallpaper: no scrim, no dialog card
         MouseArea {
             anchors.fill: parent
             onClicked: root.dismiss()
         }
 
-        // layered soft shadows instead of a dark backdrop
-        Rectangle {
-            x: panel.x - 10
-            y: panel.y + 10
-            width: panel.width + 20
-            height: panel.height + 20
-            radius: panel.radius + 10
-            color: "#22000000"
-            opacity: life.progress
-        }
-        Rectangle {
-            x: panel.x - 4
-            y: panel.y + 5
-            width: panel.width + 8
-            height: panel.height + 10
-            radius: panel.radius + 5
-            color: "#3a000000"
-            opacity: life.progress
-        }
-
-        Rectangle {
+        Item {
             id: panel
 
             width: root.panelW
             height: root.panelH
             x: Math.round((parent.width - root.panelW) / 2)
             y: Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24)
-            radius: 30
-            clip: true
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
-                GradientStop { position: 0.48; color: Theme.alpha(Theme.bg, 0.92) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.90) }
-            }
-            border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.42)
-
             opacity: life.progress
             scale: 0.94 + 0.06 * life.progress
 
-            MouseArea { anchors.fill: parent }
-
-            // soft accent bloom behind the sheet
+            // ── floating search pill ─────────────────────────────────────
             Rectangle {
-                x: root.panelW / 2 - 190
-                y: 120
-                width: 380
-                height: 380
-                radius: 190
-                color: Theme.alpha(Theme.accent, 0.045)
-            }
-            Rectangle {
-                x: 56
-                y: root.panelH - 250
-                width: 180
-                height: 180
-                radius: 90
-                color: Theme.alpha(Theme.teal, 0.035)
+                x: searchBar.x - 2
+                y: searchBar.y + 4
+                width: searchBar.width + 4
+                height: searchBar.height + 8
+                radius: searchBar.radius + 3
+                color: "#33000000"
             }
 
-            // dot-grid paper texture, inset from the rounded corners
-            Canvas {
-                id: dots
-
-                x: 24
-                y: 24
-                width: panel.width - 48
-                height: panel.height - 48
-                antialiasing: true
-
-                onPaint: {
-                    const ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-                    const c = Theme.fg
-                    ctx.fillStyle = "rgba(" + Math.round(c.r * 255) + "," +
-                        Math.round(c.g * 255) + "," + Math.round(c.b * 255) + ",0.075)"
-                    for (let yy = 8; yy < height; yy += 20) {
-                        for (let xx = 8; xx < width; xx += 20) {
-                            ctx.beginPath()
-                            ctx.arc(xx, yy, 1.15, 0, Math.PI * 2)
-                            ctx.fill()
-                        }
-                    }
-                }
-            }
-
-            // ── search bar ───────────────────────────────────────────────
             Rectangle {
                 id: searchBar
 
@@ -419,9 +353,10 @@ Scope {
                 radius: 16
                 color: Theme.alpha(Theme.bg, 0.82)
                 border.width: 1
-                border.color: input.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.16)
+                border.color: input.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.18)
 
                 Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                MouseArea { anchors.fill: parent }
 
                 RowLayout {
                     anchors.fill: parent
@@ -702,7 +637,7 @@ Scope {
                         }
                     }
 
-                    // name takes a small accent pill when selected
+                    // floating name pill (dark glass, accent when selected)
                     Item {
                         x: 0
                         y: 96
@@ -715,9 +650,13 @@ Scope {
                             height: 19
                             width: Math.min(parent.width - 6, nameText.implicitWidth + 16)
                             radius: 9
-                            color: node.sel ? Theme.alpha(Theme.accent, 0.16) : "transparent"
-                            border.width: node.sel ? 1 : 0
-                            border.color: Theme.alpha(Theme.accent, 0.38)
+                            color: node.sel
+                                ? Theme.alpha(Theme.accent, 0.30)
+                                : Theme.alpha(Theme.bg, 0.66)
+                            border.width: 1
+                            border.color: node.sel
+                                ? Theme.alpha(Theme.accent, 0.55)
+                                : Theme.alpha(Theme.fg, 0.12)
 
                             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
                         }
@@ -750,90 +689,116 @@ Scope {
                 }
             }
 
-            // empty state
-            Column {
+            // empty state message on its own small glass plate
+            Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 270
-                width: 320
-                spacing: 10
+                width: 300
+                height: 112
+                radius: 18
                 visible: root.filtered.length === 0
+                color: Theme.alpha(Theme.bg, 0.74)
+                border.width: 1
+                border.color: Theme.alpha(Theme.fg, 0.12)
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "󰍉"
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 36
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.query !== ""
-                        ? "no matches for \u201c" + root.query + "\u201d"
-                        : (root.mode === "windows" ? "no open windows" : "loading apps…")
-                    color: Theme.muted
-                    font.family: Theme.font
-                    font.pixelSize: 12
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 8
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰍉"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 30
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.query !== ""
+                            ? "no matches for \u201c" + root.query + "\u201d"
+                            : (root.mode === "windows" ? "no open windows" : "loading apps…")
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                    }
                 }
             }
 
-            // selected app detail line
-            RowLayout {
-                x: 28
-                y: root.panelH - 76
-                width: root.panelW - 56
-                height: 20
-                spacing: 8
-                visible: root.cur !== null
+            // floating info bar: selected app detail + footer hints
+            Rectangle {
+                x: 24
+                y: root.panelH - 72
+                width: root.panelW - 48
+                height: 54
+                radius: 15
+                color: Theme.alpha(Theme.bg, 0.72)
+                border.width: 1
+                border.color: Theme.alpha(Theme.fg, 0.11)
 
-                Rectangle {
-                    width: 6
-                    height: 6
-                    radius: 3
-                    color: Theme.accent
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: root.detailText(root.cur)
-                    color: Theme.muted
-                    font.family: Theme.font
-                    font.pixelSize: 10
-                    elide: Text.ElideRight
-                }
-                Text {
-                    visible: root.mode === "apps" && root.cur !== null
-                        && (root.usage[root.cur.id || root.cur.name] || 0) > 0
-                    text: root.cur && root.mode === "apps"
-                        ? "used " + (root.usage[root.cur.id || root.cur.name] || 0) + "×" : ""
-                    color: Theme.accent
-                    font.family: Theme.font
-                    font.pixelSize: 9
-                    font.bold: true
-                }
-            }
+                MouseArea { anchors.fill: parent }
 
-            // footer hints
-            RowLayout {
-                x: 28
-                y: root.panelH - 40
-                width: root.panelW - 56
-                height: 20
-                spacing: 14
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 14
+                    anchors.rightMargin: 14
+                    anchors.topMargin: 7
+                    anchors.bottomMargin: 7
+                    spacing: 2
 
-                Text {
-                    Layout.fillWidth: true
-                    text: root.mode === "windows"
-                        ? "arrows select · ↵ focus · Tab apps · esc"
-                        : "arrows select · ↵ launch · Tab windows · esc"
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 9
-                    elide: Text.ElideRight
-                }
-                Text {
-                    text: root.shownCount + " / " + root.filtered.length
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 9
+                    RowLayout {
+                        Layout.fillWidth: true
+                        height: 18
+                        spacing: 8
+                        visible: root.cur !== null
+
+                        Rectangle {
+                            width: 6
+                            height: 6
+                            radius: 3
+                            color: Theme.accent
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.detailText(root.cur)
+                            color: Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            visible: root.mode === "apps"
+                                && (root.usage[root.cur.id || root.cur.name] || 0) > 0
+                            text: root.cur && root.mode === "apps"
+                                ? "used " + (root.usage[root.cur.id || root.cur.name] || 0) + "×" : ""
+                            color: Theme.accent
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        height: 14
+                        spacing: 14
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: root.mode === "windows"
+                                ? "arrows select · ↵ focus · Tab apps · esc"
+                                : "arrows select · ↵ launch · Tab windows · esc"
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            text: root.shownCount + " / " + root.filtered.length
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                        }
+                    }
                 }
             }
         }

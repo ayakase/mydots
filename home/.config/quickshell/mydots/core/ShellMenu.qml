@@ -1,10 +1,13 @@
 // ShellMenu.qml — the one control drawer (Super+U). It slides in from the
 // left and has two tabs that slide horizontally into each other:
 //
+//   * Custom (first, default) — colours and layouts: resting on a preset (or
+//               arrow-keying) previews it; hovering a layout option previews
+//               the real launcher / power menu after a pointer dwell. Click
+//               commits; window borders + kitty follow the palette commit.
 //   * System — live hardware + pointer controls (ShellSystemTab): screen and
 //               keyboard backlight, output/mic volume, mouse/touchpad speed,
 //               touchpad scroll and switches. No commit step.
-//   * Custom — colours and layouts: resting on a preset (or arrow-keying)
 //               previews it; the pointer leaving (or Esc) restores the
 //               committed one. Click / Enter commits. Window borders + kitty
 //               follow the commit. Layouts preview the real launcher / power /
@@ -12,16 +15,21 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
 Scope {
     id: root
 
-    property string scrollTarget: "system"
-    // active tab ("system" | "custom") and its animated 0..1 slide position
-    property string tab: "system"
+    property string scrollTarget: "top"
+    // active tab ("custom" | "system"); Custom is first (slide 0), System
+    // second (slide 1). The last chosen tab is remembered in
+    // ~/.local/state/mydots/shell-menu.json.
+    property string tab: "custom"
     property real tabSlide: 0
+    property bool tabLoaded: false
+    property bool tabTouched: false
 
     readonly property alias open: life.open
     readonly property alias lifeState: life.state
@@ -238,13 +246,21 @@ Scope {
         flick.contentY = Math.max(0, Math.min(maxY, y))
     }
 
-    // Slide between the System and Custom pages. The leading tab indicator
-    // and the two pages share `tabSlide`, so one animation moves both.
-    function setTab(next, animate) {
+    function saveTab() {
+        tabSaveProc.command = ["sh", "-c",
+            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; mkdir -p \"$d\" && printf '%s' \"$1\" > \"$d/shell-menu.json\"",
+            "sh", JSON.stringify({ "tab": root.tab })]
+        tabSaveProc.running = true
+    }
+
+    // Slide between the Custom and System pages. The leading tab indicator
+    // and the two pages share `tabSlide` (Custom 0 ←→ System 1), so one
+    // animation moves both; the chosen tab is remembered across opens.
+    function setTab(next, animate, remember) {
         if (next !== "system" && next !== "custom") return
         const changed = root.tab !== next
         root.tab = next
-        const target = next === "custom" ? 1 : 0
+        const target = next === "system" ? 1 : 0
         tabAnim.stop()
         if (animate && !Motion.reduced && Math.abs(root.tabSlide - target) > 0.0001) {
             tabAnim.from = root.tabSlide
@@ -262,24 +278,30 @@ Scope {
             root.scrollTarget = "top"
             flick.contentY = 0
         }
+        if (remember !== false) {
+            root.tabTouched = true
+            if (changed) root.saveTab()
+        }
     }
 
     function toggleTab() {
         if (!life.open) return
-        root.setTab(root.tab === "system" ? "custom" : "system", true)
+        root.setTab(root.tab === "custom" ? "system" : "custom", true)
     }
 
     function show(section) {
-        let targetTab = "system"
+        // empty section = Super+U = last remembered tab
+        let targetTab = root.tab
         let scroll = "top"
-        if (section === "custom" || section === "colours") {
+        if (section === "system") {
+            targetTab = "system"
+        } else if (section === "custom" || section === "colours") {
             targetTab = "custom"
-            scroll = "top"
         } else if (section === "layout") {
             targetTab = "custom"
             scroll = "layout"
         }
-        root.setTab(targetTab, false)
+        root.setTab(targetTab, false, true)
         root.scrollTarget = scroll
         root.cursor = root.committedIndex()
         root.keyboardNav = false
@@ -311,6 +333,29 @@ Scope {
         duration: Motion.dur(Motion.slow)
         easing.type: Motion.enter
     }
+
+    property Process tabLoadProc: Process {
+        command: ["sh", "-c",
+            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; cat \"$d/shell-menu.json\" 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let saved = ""
+                try {
+                    const s = JSON.parse(this.text.trim())
+                    if (s && (s.tab === "system" || s.tab === "custom")) saved = s.tab
+                } catch (e) {}
+                if (saved !== "" && !root.tabTouched) {
+                    root.tab = saved
+                    root.tabSlide = saved === "system" ? 1 : 0
+                }
+                root.tabLoaded = true
+            }
+        }
+    }
+
+    property Process tabSaveProc: Process { command: [] }
+
+    Component.onCompleted: root.tabLoadProc.running = true
 
     Timer {
         id: colorPreviewTimer
@@ -455,13 +500,9 @@ Scope {
             x: Motion.lerp(-(root.cardW + 32), 12, life.progress)
             y: ShellLayout.windowTop
             radius: 22
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
-                GradientStop { position: 0.55; color: Theme.alpha(Theme.bg, 0.92) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.90) }
-            }
+            color: Theme.bg
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.42)
+            border.color: Theme.line
             opacity: Math.min(1, life.progress * 1.8)
 
             MouseArea { anchors.fill: parent }
@@ -530,7 +571,7 @@ Scope {
                         color: Theme.line
                     }
 
-                    // ── tabs ──────────────────────────────────────────
+                    // ── tabs (Custom first, System second) ─────────────
                     Rectangle {
                         id: tabBar
 
@@ -566,39 +607,6 @@ Scope {
                                 spacing: 6
 
                                 Text {
-                                    text: "󰒓"
-                                    color: root.tab === "system" ? Theme.accent : Theme.muted
-                                    font.family: Theme.font
-                                    font.pixelSize: 12
-                                }
-                                Text {
-                                    text: "System"
-                                    color: root.tab === "system" ? Theme.accent : Theme.fg
-                                    font.family: Theme.font
-                                    font.pixelSize: 11
-                                    font.bold: root.tab === "system"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.setTab("system", true)
-                            }
-                        }
-
-                        Item {
-                            x: 4 + tabBar.tabWidth
-                            y: 4
-                            width: tabBar.tabWidth
-                            height: 30
-
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Text {
                                     text: "󰏘"
                                     color: root.tab === "custom" ? Theme.accent : Theme.muted
                                     font.family: Theme.font
@@ -620,9 +628,42 @@ Scope {
                                 onClicked: root.setTab("custom", true)
                             }
                         }
+
+                        Item {
+                            x: 4 + tabBar.tabWidth
+                            y: 4
+                            width: tabBar.tabWidth
+                            height: 30
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Text {
+                                    text: "󰒓"
+                                    color: root.tab === "system" ? Theme.accent : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    text: "System"
+                                    color: root.tab === "system" ? Theme.accent : Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                    font.bold: root.tab === "system"
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.setTab("system", true)
+                            }
+                        }
                     }
 
-                    // sliding pages: System ←→ Custom share tabSlide
+                    // sliding pages: Custom (0) ←→ System (1) share tabSlide
                     Item {
                         id: pageHost
 
@@ -639,7 +680,7 @@ Scope {
 
                             width: pageHost.width
                             height: systemTab.implicitHeight
-                            x: -root.tabSlide * pageHost.width
+                            x: (1 - root.tabSlide) * pageHost.width
                             enabled: root.tab === "system"
 
                             ShellSystemTab {
@@ -653,7 +694,7 @@ Scope {
 
                             width: pageHost.width
                             height: customCol.implicitHeight
-                            x: (1 - root.tabSlide) * pageHost.width
+                            x: -root.tabSlide * pageHost.width
                             enabled: root.tab === "custom"
 
                             Column {

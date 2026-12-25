@@ -12,9 +12,11 @@ sheet and notification daemon. Look and feel has two independent axes:
 
 Both live in one drawer, `Super + U` (U for UI): rest on a colour for a short
 dwell and it previews live; resting on a layout option previews the real
-launcher / power menu. Sweeping across tiles does not flicker. Overlays are
-floating **glass surfaces without a fullscreen dim backdrop** — the wallpaper
-stays visible around (and faintly through) cards, the dial and the folio.
+launcher / power menu. Sweeping across tiles does not flicker. The `Super + A`
+launchers are the only surfaces with **no dialog background** — apps, stickers
+and readout chips float directly over the wallpaper. Other overlays (the
+`Super + U` drawer, power menu and clipboard folio) keep the dark card /
+dimmed backdrop design.
 
 Pressing a launcher/clipboard/keys/shell-menu shortcut again while its surface
 is open closes it.
@@ -134,13 +136,16 @@ home/.local/share/mydots/          session scripts + wallpaper
 
 ## Shell menu
 
-`Super + U` opens the drawer from the left edge, top-aligned with the tiled
-windows below the bar (`ShellLayout.windowTop`, 52 logical px). The card has two
-tabs: **System** (opened by default) and **Custom**. Clicking the tab pill or
-pressing `Tab` / `Shift+Tab` slides between them: the active pill and both page
-columns share one 280 ms eased slide (instant under reduced motion) while the
-card height eases to the active page. `Esc` closes the drawer; pressing
-`Super + U` again closes it too.
+`Super + U` opens the classic dark-card drawer (dimmed backdrop + opaque card)
+from the left edge, top-aligned with the tiled windows below the bar
+(`ShellLayout.windowTop`, 52 logical px). The card has two tabs: **Custom**
+(first, and the default) and **System**. Clicking the tab pill or pressing
+`Tab` / `Shift+Tab` slides between them: the active pill and both page columns
+share one 280 ms eased slide (instant under reduced motion) while the card
+height eases to the active page. The last chosen tab is remembered in
+`~/.local/state/mydots/shell-menu.json`, so `Super + U` reopens that tab until
+you switch again. `Esc` closes the drawer; pressing `Super + U` again closes it
+too.
 
 ### System tab
 
@@ -169,6 +174,7 @@ IPC:
 
 ```bash
 qs -c mydots ipc call theme menu|system|tab <system|custom>|state
+# theme menu opens the remembered tab; theme system jumps to System
 qs -c mydots ipc call system state
 qs -c mydots ipc call system mouse 0.35        # touchpad, scroll likewise
 qs -c mydots ipc call system brightness 80    # kbd 0..3, volume / mic 0..100
@@ -187,11 +193,15 @@ means it cannot reserve space itself; an invisible 1×1 `BarSpace` layer surface
 holds a 42 px top exclusive zone, so Hyprland tiles windows below the bar
 instead of letting the bar cover their top edge. Monitor `reserved` reports
 `[0, 42, 0, 0]`, and tiled windows begin at y = 52 (42 bar reserve + 8
-`gaps_out` + 2 border).
+`gaps_out` + 2 border). The bar band is **square/flat** (`barRadius: 0` in
+`BlobBackdrop`) — no rounded bottom corners; open dropdown panels still get
+their own rounded panel fillet. The OpenRouter pill is hidden/removed from the
+top bar (the OpenCode pill remains).
 
-IPC can open straight to a page: `theme menu` / `theme system` open the System
-tab, `theme tab custom` slides to Custom, `layout menu` opens the Custom tab
-scrolled to the layout section. Wallpaper style can be driven with
+IPC can open straight to a page: `theme menu` opens the remembered tab,
+`theme system` opens System, `theme tab custom` slides to Custom (Custom is
+first, System second), `layout menu` opens the remembered Custom tab scrolled
+to the layout section. Wallpaper style can be driven with
 `qs -c mydots ipc call wallpaper style louver` / `current`.
 
 ### Colours (rest-to-preview, click commits)
@@ -242,25 +252,32 @@ The three launchers are deliberately different shapes while sharing search,
 `Tab` apps/windows mode, usage sorting and keyboard navigation
 (`Super + A` / `Super + Tab`):
 
-- **Radial dial** (`layouts/launchers/dial`) — no card and no scrim: a floating
-  ring of apps around a central readout on a frosted **glass lens** over the
-  wallpaper. 46 px icons (1.5× the old 30 px), the centre icon is the same
-  46 px, and the selected tile scales gently (1.10×). Arrow keys / `PageUp` /
-  `PageDown` rotate the ring; hovering an icon only highlights and lifts it
-  (the ring never spins under the cursor), and clicking any icon launches it
+**No dialog background**: the launchers use no scrim and no enclosing card /
+glass sheet — icons, stickers, cards and readout chips float directly over the
+wallpaper, with a dark glass shadow only on the interactive pieces themselves.
+
+- **Radial dial** (`layouts/launchers/dial`) — a floating ring of glass icon
+  tiles around a central readout made of small dark-glass chips (icon tile,
+  name pill, subtitle pill, `↵ launch` chip). 46 px icons (1.5× the old
+  30 px), the centre icon is the same 46 px, and the selected tile scales
+  gently (1.10×). Arrow keys / `PageUp` / `PageDown` rotate the ring; hovering
+  an icon only highlights and lifts it (the ring never spins under the cursor),
+  and clicking any icon launches it directly.
+- **Sticker grid** (`layouts/launchers/grid`) — a 4×4 **sticker sheet** floating
+  on the wallpaper: each app is a tilted washi sticker with tape, gloss cap and
+  shadow; every name has its own dark-glass pill (accent when selected), and
+  the search field + selected-app/footer strip are separate floating pills.
+  Hovering straightens/lifts the sticker; the selected one gets an accent halo
+  and tinted border; the info pill shows description and usage count. Arrows
+  move by 1 / 4, `Tab` switches to windows.
+- **Petal rolodex** (`layouts/launchers/list`) — a vertical focus wheel of
+  floating cards: the selected app expands into a full petal card at the centre
+  (62 px icon, description, usage and `↵ launch` pill) with an accent spine,
+  while neighbours above/below shrink and fade along the arc as dark-glass
+  cards with shadows. Search and footer hints are floating pills. It wraps
+  around like a rolodex; arrows / `PageUp` / `PageDown` or the mouse wheel turn
+  it, hovering a neighbour only highlights it and clicking launches that row
   directly.
-- **Sticker grid** (`layouts/launchers/grid`) — a 4×4 dot-grid **sticker
-  sheet**: each app is a tilted washi sticker with a strip of tape, a gloss cap
-  and soft shadow. Hovering straightens/lifts the sticker; the selected one
-  gets an accent halo, tinted border and name pill; the footer shows the
-  selected app's description and usage count. Arrows move by 1 / 4, `Tab`
-  switches to windows.
-- **Petal rolodex** (`layouts/launchers/list`) — a vertical focus wheel:
-  the selected app expands into a full petal card at the centre (62 px icon,
-  description, usage and `↵ launch` pill), while neighbours above/below shrink
-  and fade along the arc. It wraps around like a rolodex; arrows / `PageUp` /
-  `PageDown` or the mouse wheel turn it, hovering a neighbour only highlights
-  it and clicking launches that row directly.
 
 State: `~/.local/state/mydots/layouts.json`. Old `menu` values
 (`solid`/`glass`/`petal`) migrate automatically to `folio`.
@@ -269,9 +286,9 @@ State: `~/.local/state/mydots/layouts.json`. Old `menu` values
 
 `Super + V` (`qs -c mydots ipc call clipboard open`) opens the single fixed
 **Folio** drawer from the **right edge** — it slides in from the right below the
-bar, full height minus margins, as a glass card over the wallpaper (no dim
-backdrop; clicking outside or `Esc` closes). There are no more
-solid/glass/petal variants.
+bar, full height minus margins, as a glass card over the dimmed backdrop
+(clicking outside or `Esc` closes). There are no more solid/glass/petal
+variants.
 
 - **Search + history**: clipboard entries come from `cliphist list`; typing
   filters, ↑/↓/PgUp/PgDn select, clicking or `↵` copies the entry back with
@@ -341,7 +358,7 @@ wallpaper if missing).
 
 ### OpenCode panel
 
-The OpenCode pill next to OpenRouter (`󰘦 $today · $month`) polls
+The OpenCode pill (`󰘦 $today · $month`; OpenRouter is hidden from the bar) polls
 `scripts/opencode-panel.py` every 120 s and opens this bar family's dropdown
 panel on click/hover. It combines the Console API usage export (`GET
 /console/api/v2/usage/export?range=90d`, Bearer
@@ -420,12 +437,12 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   selection and wraps; in the dial, hover never rotates the ring.
 - Hovering a bar slot opens its detail panel; moving away closes it. The same
   panels are available from IPC as `system`, `clock`, `media`, `network`,
-  `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`,
-  `tray`. Clicking a slot keeps its own action (power cycles the profile,
-  caffeine toggles, media play/pause, bluetooth opens blueman).
+  `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`, `tray` (OpenRouter
+  is no longer shown on the bar or mounted as a dropdown). Clicking a slot
+  keeps its own action (power cycles the profile, caffeine toggles, media
+  play/pause, bluetooth opens blueman).
 - `qs -c mydots ipc call panels toggle system` (or `clock`, `media`, `network`,
-  `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`,
-  `tray`) opens one
+  `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`, `tray`) opens one
   directly; `panels close` folds it. Only one panel is open at a time.
 - System tab pointer settings are stored in
   `~/.local/state/mydots/system.json` (mouse / touchpad sensitivity, touchpad

@@ -131,7 +131,9 @@ PanelWindow {
         dropLayer: dropLayer
         busy: Panels.busy
         barHeight: root.bandHeight
-        barRadius: 14
+        // square/flat top bar (no rounded bottom corners); dropdown blobs
+        // still get their own panelRadius fillets
+        barRadius: 0
         panelRadius: 28
         smoothing: 20
         borderWidth: 1
@@ -266,16 +268,6 @@ PanelWindow {
         }
 
         BandSlot {
-            id: orSlot
-            onHovered: (active) => active ? root.hoverOpen("openrouter") : root.hoverLeave("openrouter")
-            onClicked: root.togglePanel("openrouter")
-            OpenRouter {
-                id: orWidget
-                onActivated: root.togglePanel("openrouter")
-            }
-        }
-
-        BandSlot {
             id: ocSlot
             onHovered: (active) => active ? root.hoverOpen("opencode") : root.hoverLeave("opencode")
             onClicked: root.togglePanel("opencode")
@@ -346,15 +338,6 @@ PanelWindow {
         id: dropLayer
 
         anchors.fill: parent
-
-    BandDrop {
-        id: orPop
-        panelId: "openrouter"
-        anchorItem: orSlot
-        barBottom: root.bandHeight
-        panelWidth: 470
-        OpenRouterPanel { widget: orWidget }
-    }
 
     BandDrop {
         id: ocPop

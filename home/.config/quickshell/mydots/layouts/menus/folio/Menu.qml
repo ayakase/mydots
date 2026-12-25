@@ -372,13 +372,19 @@ Scope {
         WlrLayershell.namespace: "quickshell-menu"
         WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // no scrim: clicking the exposed wallpaper/desktop dismisses
-        MouseArea {
+        // dim backdrop (only the Super+A launchers dropped their dialog background)
+        Rectangle {
             anchors.fill: parent
-            onClicked: root.dismiss()
+            color: Theme.overlay
+            opacity: life.progress
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.dismiss()
+            }
         }
 
-        // soft floating shadows (right-edge folio slides over the wallpaper)
+        // soft floating shadows (right-edge folio slides over the dimmed wallpaper)
         Rectangle {
             x: panel.x - 12
             y: panel.y + 10

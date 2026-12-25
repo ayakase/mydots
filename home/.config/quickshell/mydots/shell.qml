@@ -165,9 +165,9 @@ ShellRoot {
         target: "theme"
         function menu() {
             if (shellMenu.open) shellMenu.dismiss()
-            else shellMenu.show("system")
+            else shellMenu.show("")
         }
-        function toggle() { shellMenu.toggle("system") }
+        function toggle() { shellMenu.toggle("") }
         function system() {
             if (shellMenu.open) shellMenu.setTab("system", true)
             else shellMenu.show("system")

@@ -336,22 +336,6 @@ Scope {
             opacity: life.progress
             scale: 0.96 + 0.04 * life.progress
 
-            // frosted glass lens under the readout so the floating dial keeps
-            // contrast on a bright / busy wallpaper
-            Rectangle {
-                x: root.centerX - 172
-                y: root.centerY - 172
-                width: 344
-                height: 344
-                radius: 172
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.74) }
-                    GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.58) }
-                }
-                border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.28)
-            }
-
             // faint dial ring
             Rectangle {
                 x: root.centerX - root.ringR
@@ -361,7 +345,7 @@ Scope {
                 radius: root.ringR
                 color: "transparent"
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.28)
+                border.color: Theme.alpha(Theme.accent, 0.34)
             }
 
             // ── central readout ──────────────────────────────────────────
@@ -377,12 +361,21 @@ Scope {
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    y: 4
                     width: 84
                     height: 84
                     radius: 25
-                    color: Theme.alpha(Theme.accent, 0.18)
+                    color: "#44000000"
+                }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 84
+                    height: 84
+                    radius: 25
+                    color: Theme.alpha(Theme.bg, 0.78)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.62)
+                    border.color: Theme.alpha(Theme.accent, 0.66)
 
                     Image {
                         id: centerIcon
@@ -407,35 +400,69 @@ Scope {
 
                 Column {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 102
+                    y: 100
                     width: 360
-                    spacing: 5
+                    spacing: 6
 
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: !root.cur ? "" : (root.mode === "windows"
-                            ? (root.cur.title || "") : (root.cur.name || ""))
-                        color: Theme.fg
-                        font.family: Theme.font
-                        font.pixelSize: 18
-                        font.bold: true
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(parent.width, nameChipText.implicitWidth + 26)
+                        height: nameChipText.implicitHeight + 10
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 12
+                            color: Theme.alpha(Theme.bg, 0.76)
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.fg, 0.15)
+                        }
+
+                        Text {
+                            id: nameChipText
+
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, 330)
+                            horizontalAlignment: Text.AlignHCenter
+                            text: !root.cur ? "" : (root.mode === "windows"
+                                ? (root.cur.title || "") : (root.cur.name || ""))
+                            color: Theme.fg
+                            font.family: Theme.font
+                            font.pixelSize: 17
+                            font.bold: true
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                        }
                     }
 
-                    Text {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        visible: text !== ""
-                        text: !root.cur ? "" : (root.mode === "windows"
-                            ? (root.appClass(root.cur) || "")
-                            : (root.cur.genericName || root.cur.comment || ""))
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                        elide: Text.ElideRight
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: subChipText.text !== ""
+                        width: Math.min(parent.width, subChipText.implicitWidth + 20)
+                        height: subChipText.implicitHeight + 6
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 9
+                            color: Theme.alpha(Theme.bg, 0.66)
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.fg, 0.10)
+                        }
+
+                        Text {
+                            id: subChipText
+
+                            anchors.centerIn: parent
+                            width: Math.min(implicitWidth, 320)
+                            horizontalAlignment: Text.AlignHCenter
+                            text: !root.cur ? "" : (root.mode === "windows"
+                                ? (root.appClass(root.cur) || "")
+                                : (root.cur.genericName || root.cur.comment || ""))
+                            color: Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                            elide: Text.ElideRight
+                        }
                     }
 
                     Rectangle {
@@ -444,9 +471,9 @@ Scope {
                         width: launchRow.implicitWidth + 22
                         height: 26
                         radius: 9
-                        color: Theme.alpha(Theme.accent, 0.13)
+                        color: Theme.alpha(Theme.accent, 0.30)
                         border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.30)
+                        border.color: Theme.alpha(Theme.accent, 0.55)
 
                         Row {
                             id: launchRow
@@ -483,29 +510,38 @@ Scope {
                 }
             }
 
-            // empty state
-            Column {
+            // empty state on a small glass plate
+            Rectangle {
                 x: root.centerX - 150
-                y: root.centerY - 40
+                y: root.centerY - 56
                 width: 300
-                spacing: 10
+                height: 112
+                radius: 18
                 visible: root.filtered.length === 0
+                color: Theme.alpha(Theme.bg, 0.74)
+                border.width: 1
+                border.color: Theme.alpha(Theme.fg, 0.12)
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "󰍉"
-                    color: Theme.dim
-                    font.family: Theme.font
-                    font.pixelSize: 36
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.query !== ""
-                        ? "no matches for \u201c" + root.query + "\u201d"
-                        : (root.mode === "windows" ? "no open windows" : "loading apps…")
-                    color: Theme.muted
-                    font.family: Theme.font
-                    font.pixelSize: 12
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 8
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "󰍉"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 30
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.query !== ""
+                            ? "no matches for \u201c" + root.query + "\u201d"
+                            : (root.mode === "windows" ? "no open windows" : "loading apps…")
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 11
+                    }
                 }
             }
 

@@ -110,10 +110,15 @@ Scope {
         WlrLayershell.namespace: "quickshell-power"
         WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // no scrim: the wallpaper stays visible around the glass card
-        MouseArea {
+        Rectangle {
             anchors.fill: parent
-            onClicked: root.dismiss()
+            color: Theme.overlay
+            opacity: life.progress
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.dismiss()
+            }
         }
 
         Item {
@@ -143,25 +148,6 @@ Scope {
         }
 
         Rectangle {
-            x: panel.x - 10
-            y: panel.y + 10
-            width: panel.width + 20
-            height: panel.height + 20
-            radius: panel.radius + 10
-            color: "#22000000"
-            opacity: life.progress
-        }
-        Rectangle {
-            x: panel.x - 4
-            y: panel.y + 5
-            width: panel.width + 8
-            height: panel.height + 10
-            radius: panel.radius + 5
-            color: "#3a000000"
-            opacity: life.progress
-        }
-
-        Rectangle {
             id: panel
 
             width: 690
@@ -169,12 +155,9 @@ Scope {
             anchors.centerIn: parent
             radius: 28
             clip: true
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.90) }
-            }
+            color: Theme.bg
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.38)
+            border.color: Theme.alpha(Theme.cardTop, 0.85)
 
 
 
@@ -268,9 +251,9 @@ Scope {
                                 width: 86
                                 height: 86
                                 radius: 43
-                                color: Theme.alpha(Theme.bg, 0.55)
+                                color: Theme.alpha(Theme.cardTop, 0.72)
                                 border.width: orbItem.sel ? 2.5 : 1
-                                border.color: orbItem.sel ? orbItem.tint : Theme.alpha(Theme.fg, 0.18)
+                                border.color: orbItem.sel ? orbItem.tint : Theme.alpha(Theme.cardTop, 0.92)
                                 scale: orbItem.sel ? 1.10 : 1
 
                                 Behavior on scale {
