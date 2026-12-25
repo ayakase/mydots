@@ -40,6 +40,7 @@ PanelWindow {
     readonly property string styleSource: panel.styleId === "carousel"
         ? "wallpaper/WallpaperCarousel.qml"
         : "wallpaper/WallpaperFan.qml"
+    readonly property bool fanStyle: panel.styleId === "fan"
 
     property bool pickerOpen: false
     property string browseFolder: ""
@@ -184,8 +185,8 @@ PanelWindow {
 
     SurfaceState {
         id: life
-        openDuration: Motion.slide
-        closeDuration: Motion.normal
+        openDuration: panel.fanStyle ? Motion.spatial : Motion.slide
+        closeDuration: panel.fanStyle ? Motion.slide : Motion.normal
         openEasing: Motion.enter
         closeEasing: Motion.exit
         onClosed: Panels.endClose(panel.panelId)
@@ -248,22 +249,24 @@ PanelWindow {
         id: sheet
 
         x: 0
-        y: panel.height - (panel.sheetH + panel.bottomGap)
-            * Math.min(1, Math.max(0, life.progress))
+        y: panel.fanStyle ? 0
+            : panel.height - (panel.sheetH + panel.bottomGap)
+                * Math.min(1, Math.max(0, life.progress))
         width: panel.width
-        height: panel.sheetH
+        height: panel.fanStyle ? panel.height : panel.sheetH
         radius: 0
-        color: Theme.bg
-        border.width: 1
+        color: panel.fanStyle ? "transparent" : Theme.bg
+        border.width: panel.fanStyle ? 0 : 1
         border.color: Theme.line
         clip: true
-        opacity: Math.min(1, life.progress * 1.8)
+        opacity: panel.fanStyle ? 1 : Math.min(1, life.progress * 1.8)
 
         // swallow clicks/wheel on the sheet itself; the carousel cards and
         // controls sit above this and handle their own events
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
+            onClicked: if (panel.fanStyle) panel.dismiss()
             onWheel: (wheel) => {
                 wheel.accepted = true
                 panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
@@ -271,30 +274,43 @@ PanelWindow {
         }
 
         // ── top-left title ─────────────────────────────────────────────
-        RowLayout {
-            x: 24
-            y: 19
-            height: 22
-            spacing: 8
+        Rectangle {
+            id: titlePill
 
-            Text {
-                text: "󰸉"
-                color: Theme.accent
-                font.family: Theme.font
-                font.pixelSize: 14
-            }
-            Text {
-                text: "Wallpaper"
-                color: Theme.fg
-                font.family: Theme.font
-                font.pixelSize: 13
-                font.bold: true
-            }
-            Text {
-                text: "· " + panel.files.length + " in folder"
-                color: Theme.muted
-                font.family: Theme.font
-                font.pixelSize: 11
+            x: 24
+            y: panel.fanStyle ? 54 : 19
+            width: titleRow.implicitWidth + (panel.fanStyle ? 22 : 0)
+            height: panel.fanStyle ? 30 : 22
+            radius: panel.fanStyle ? 9 : 0
+            color: panel.fanStyle ? Theme.alpha(Theme.bg, 0.88) : "transparent"
+            border.width: panel.fanStyle ? 1 : 0
+            border.color: Theme.line
+            opacity: panel.fanStyle ? Math.min(1, life.progress * 2.2) : 1
+
+            RowLayout {
+                id: titleRow
+                anchors.centerIn: parent
+                spacing: 8
+
+                Text {
+                    text: "󰸉"
+                    color: Theme.accent
+                    font.family: Theme.font
+                    font.pixelSize: 14
+                }
+                Text {
+                    text: "Wallpaper"
+                    color: Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 13
+                    font.bold: true
+                }
+                Text {
+                    text: "· " + panel.files.length + " in folder"
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 11
+                }
             }
         }
 
@@ -327,6 +343,7 @@ PanelWindow {
             anchors.rightMargin: 8
             anchors.top: folderBtn.top
             spacing: 4
+            opacity: panel.fanStyle ? Math.min(1, life.progress * 2.2) : 1
 
             Repeater {
                 model: panel.styleOptions
@@ -341,10 +358,10 @@ PanelWindow {
                     height: 30
                     radius: 8
                     color: styleBtn.current
-                        ? Theme.alpha(Theme.accent, 0.18)
+                        ? (panel.fanStyle ? Theme.mix(Theme.bg, Theme.accent, 0.20) : Theme.alpha(Theme.accent, 0.18))
                         : (styleMouse.containsMouse
-                            ? Theme.alpha(Theme.accent, 0.10)
-                            : Theme.alpha(Theme.fg, 0.04))
+                            ? (panel.fanStyle ? Theme.mix(Theme.bg, Theme.accent, 0.12) : Theme.alpha(Theme.accent, 0.10))
+                            : (panel.fanStyle ? Theme.alpha(Theme.bg, 0.88) : Theme.alpha(Theme.fg, 0.04)))
                     border.width: 1
                     border.color: styleBtn.current ? Theme.accent : Theme.line
 
@@ -380,15 +397,16 @@ PanelWindow {
             anchors.right: parent.right
             anchors.rightMargin: 24
             anchors.top: parent.top
-            anchors.topMargin: 14
+            anchors.topMargin: panel.fanStyle ? 54 : 14
             width: Math.min(panel.width * 0.44, folderLabel.implicitWidth + 56)
             height: 30
             radius: 9
             color: folderMouse.containsMouse || panel.pickerOpen
-                ? Theme.alpha(Theme.accent, 0.14)
-                : Theme.alpha(Theme.fg, 0.04)
+                ? (panel.fanStyle ? Theme.mix(Theme.bg, Theme.accent, 0.18) : Theme.alpha(Theme.accent, 0.14))
+                : (panel.fanStyle ? Theme.alpha(Theme.bg, 0.88) : Theme.alpha(Theme.fg, 0.04))
             border.width: 1
             border.color: panel.pickerOpen ? Theme.accent : Theme.line
+            opacity: panel.fanStyle ? Math.min(1, life.progress * 2.2) : 1
 
             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 

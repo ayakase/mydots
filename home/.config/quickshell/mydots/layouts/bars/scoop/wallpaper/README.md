@@ -26,12 +26,14 @@ the sheet, so styles should keep the top ~52 px clear and draw inside the full
 
 ## Existing styles
 
-- **Fan** (`WallpaperFan.qml`) — the deck fans out as slightly rounded
-  portrait cards rising from the bottom; the centre card rises/straightens
-  and scales up, cards rotate around a soft arc, click a card to slide it to
-  centre; circular endless selection.
-- **Strip** (`WallpaperCarousel.qml`) — endless horizontal band of touching
-  slanted parallelogram cards; the selected card scales and centres.
+- **Fan** (`WallpaperFan.qml`) — a circular deck of larger slightly-rounded
+  portrait cards (175×235) floating directly over the desktop with no sheet
+  background. Cards are dealt up from the bottom edge and spread into a full
+  circle; the selected card sits at the top, upright, raised and scaled up,
+  while the others rotate radially around the ring. Click a card to bring it
+  to the top; circular endless selection.
+- **Strip** (`WallpaperCarousel.qml`) — endless horizontal bottom band of
+  touching slanted parallelogram cards; the selected card scales and centres.
 
 To add a style: copy one of these files, implement the contract above, add an
 entry to `styleOptions` in `WallpaperPanel.qml`, and map its id in

@@ -185,21 +185,23 @@ overlay itself). State: `~/.local/state/mydots/layouts.json`.
 ### Wallpaper panel
 
 The wall icon in the bar, `Super + Shift + W`, or
-`qs -c mydots ipc call panels toggle wallpaper` opens a full-width
-square-cornered sheet that slides up from below, floating a small gap above
-the bottom edge.
+`qs -c mydots ipc call panels toggle wallpaper` opens the wallpaper picker:
+**Fan** floats as a transparent full-screen overlay, while **Strip** is a
+full-width square-cornered bottom sheet floating a small gap above the bottom
+edge.
 
 The selector is pluggable (`layouts/bars/scoop/wallpaper/` — see its
 `README.md` for the style contract). Two styles ship now, switchable with the
 top-right `Fan` / `Strip` buttons (or `S`, persisted as `style` in the state
 file):
 
-- **Fan** (default) — the deck spreads out from the bottom as a hand of
-  slightly rounded cards; the selected card rises, straightens and scales up
-  at the centre while the rest fan along a soft arc. Clicking a card slides it
-  to the centre; circular endless selection.
-- **Strip** — endless horizontal row of touching slanted parallelogram
-  cards with the selected card scaled and centred.
+- **Fan** (default) — a circular ring of larger slightly rounded cards
+  floating directly over the desktop with no sheet background. The deck rises
+  and fans out from the bottom edge into a full circle; the selected card
+  sits at the top, upright, raised and scaled up while the rest rotate around
+  the ring. Clicking a card brings it to the top; circular endless selection.
+- **Strip** — a bottom sheet with an endless horizontal row of touching
+  slanted parallelogram cards with the selected card scaled and centred.
 
 In both styles `←`/`→` or the mouse wheel moves the selection only; pressing
 `Return`/`Enter` applies the selected wallpaper with `awww` (and saves it).
