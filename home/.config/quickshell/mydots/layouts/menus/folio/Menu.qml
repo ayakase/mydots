@@ -46,9 +46,16 @@ Scope {
     property string previewInfo: ""
     property string previewError: ""
 
+    // inline image thumbnails in the list (decoded lazily, one at a time)
+    property var thumbCache: ({})       // cacheKey -> local png path
+    property var thumbSeen: ({})        // cacheKey -> queued/done (prevents duplicate jobs)
+    property var thumbQueue: []
+    property bool thumbBusy: false
+
     readonly property bool isClipboard: root.mode === "clipboard"
     readonly property string previewDir: (Quickshell.env("XDG_CACHE_HOME")
         || ((Quickshell.env("HOME") || "") + "/.cache")) + "/mydots/clipboard"
+    readonly property string thumbDir: root.previewDir + "/thumbs"
 
     readonly property var mimeTypes: ({
         "png": "image/png",
@@ -91,7 +98,7 @@ Scope {
                 out.push({
                     id: id, key: "", isImage: true, ext: ext,
                     bytes: img[1], width: img[3], height: img[4],
-                    label: "Image · " + ext.toUpperCase() + " · " + img[3] + "×" + img[4] + " · " + img[1],
+                    label: ext.toUpperCase() + " · " + img[3] + "×" + img[4] + " · " + img[1],
                     meta: ext.toUpperCase() + " · " + img[3] + " × " + img[4] + " · " + img[1]
                 })
                 continue
@@ -102,7 +109,7 @@ Scope {
                 out.push({
                     id: id, key: "", isImage: true, ext: "bin",
                     bytes: size, width: "", height: "",
-                    label: "Binary clip · " + size,
+                    label: "Binary · " + size,
                     meta: "Binary · " + size
                 })
                 continue
@@ -133,6 +140,72 @@ Scope {
     function currentItem() {
         if (root.selected < 0 || root.selected >= root.items.length) return null
         return root.items[root.selected]
+    }
+
+    // ── inline image thumbnails ─────────────────────────────────────
+    function labelHash(text) {
+        let h = 0
+        const s = String(text || "")
+        for (let i = 0; i < s.length; ++i) h = ((h << 5) + h + s.charCodeAt(i)) | 0
+        return (h >>> 0).toString(16)
+    }
+
+    function thumbKeyFor(it) {
+        if (!it || !it.isImage) return ""
+        return String(it.id) + "-" + root.labelHash(String(it.label || it.meta || ""))
+    }
+
+    function thumbFor(it) {
+        if (!it || !it.isImage) return ""
+        return root.thumbCache[root.thumbKeyFor(it)] || ""
+    }
+
+    function requestThumb(it) {
+        if (!it || !it.isImage || !it.id) return
+        const key = root.thumbKeyFor(it)
+        if (!key || root.thumbCache[key] || root.thumbSeen[key]) return
+        const seen = Object.assign({}, root.thumbSeen)
+        seen[key] = true
+        root.thumbSeen = seen
+        const q = root.thumbQueue.slice()
+        q.push({ key: key, id: it.id, ext: it.ext || "bin" })
+        root.thumbQueue = q
+        root.pumpThumbs()
+    }
+
+    function pumpThumbs() {
+        if (root.thumbBusy || root.thumbQueue.length === 0) return
+        const job = root.thumbQueue[0]
+        root.thumbQueue = root.thumbQueue.slice(1)
+        const file = root.thumbDir + "/" + job.key + ".png"
+        thumbProc.targetKey = job.key
+        thumbProc.targetPath = file
+        thumbProc.command = ["sh", "-c",
+            "mkdir -p \"$1\" && cliphist decode \"$2\" | magick - -thumbnail '96x96>' -strip \"png:$3\"",
+            "sh", root.thumbDir, job.id, file]
+        root.thumbBusy = true
+        thumbProc.running = true
+    }
+
+    function finishThumb(ok) {
+        root.thumbBusy = false
+        const key = thumbProc.targetKey
+        if (ok) {
+            const next = Object.assign({}, root.thumbCache)
+            next[key] = thumbProc.targetPath
+            root.thumbCache = next
+        } else {
+            const seen = Object.assign({}, root.thumbSeen)
+            delete seen[key]
+            root.thumbSeen = seen
+        }
+        root.pumpThumbs()
+    }
+
+    function resetThumbs() {
+        root.thumbCache = ({})
+        root.thumbSeen = ({})
+        root.thumbQueue = []
     }
 
     function currentClipId() {
@@ -216,6 +289,7 @@ Scope {
         root.items = []
         root.loading = true
         root.clearPreview()
+        root.resetThumbs()
         inp.text = ""
         reader.command = m === "keys"
             ? ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
@@ -314,6 +388,14 @@ Scope {
     }
 
     Process {
+        id: thumbProc
+        property string targetKey: ""
+        property string targetPath: ""
+        command: []
+        onExited: (exitCode, exitStatus) => root.finishThumb(exitCode === 0)
+    }
+
+    Process {
         id: cleanupProc
         command: ["sh", "-c",
             "mkdir -p \"$1\" && find \"$1\" -type f -mmin +30 -delete 2>/dev/null || true",
@@ -352,6 +434,7 @@ Scope {
         root.items = []
         root.loading = false
         root.clearPreview()
+        root.resetThumbs()
         root.surfaceIdle()
     }
 
@@ -630,26 +713,29 @@ Scope {
                                 required property var modelData
 
                                 readonly property bool current: row.index === root.selected
+                                readonly property string thumbPath: root.thumbFor(row.modelData)
 
                                 width: list.width
-                                height: root.mode === "keys" ? 34 : 48
+                                height: root.mode === "keys" ? 34
+                                    : (row.modelData.isImage ? 60 : 48)
                                 radius: 11
                                 color: row.current
                                     ? Theme.alpha(Theme.accent, 0.24)
-                                    : (rowHover.hovered
-                                        ? Theme.alpha(Theme.accent, 0.12)
-                                        : "transparent")
+                                    : "transparent"
                                 border.width: row.current ? 1 : 0
                                 border.color: Theme.alpha(Theme.accent, 0.50)
 
                                 Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
-                                HoverHandler {
-                                    id: rowHover
-                                    onHoveredChanged: {
-                                        if (hovered && row.index !== root.selected)
-                                            root.selected = row.index
-                                    }
+                                Component.onCompleted: {
+                                    if (root.mode === "clipboard" && row.modelData
+                                            && row.modelData.isImage)
+                                        root.requestThumb(row.modelData)
+                                }
+                                onModelDataChanged: {
+                                    if (root.mode === "clipboard" && row.modelData
+                                            && row.modelData.isImage)
+                                        root.requestThumb(row.modelData)
                                 }
 
                                 // keybind rows
@@ -688,23 +774,37 @@ Scope {
                                     spacing: 9
 
                                     Rectangle {
-                                        Layout.preferredWidth: 30
-                                        Layout.preferredHeight: 30
-                                        radius: 9
+                                        Layout.preferredWidth: row.modelData.isImage ? 44 : 30
+                                        Layout.preferredHeight: row.modelData.isImage ? 44 : 30
+                                        radius: row.modelData.isImage ? 10 : 9
                                         color: row.modelData.isImage
-                                            ? Theme.alpha(Theme.teal, 0.16)
+                                            ? Theme.alpha(Theme.bg, 0.55)
                                             : Theme.alpha(Theme.fg, 0.06)
                                         border.width: 1
                                         border.color: row.modelData.isImage
-                                            ? Theme.alpha(Theme.teal, 0.34)
+                                            ? Theme.alpha(Theme.teal, 0.38)
                                             : Theme.alpha(Theme.fg, 0.10)
+                                        clip: true
+
+                                        Image {
+                                            anchors.fill: parent
+                                            anchors.margins: 2
+                                            visible: row.thumbPath !== ""
+                                            source: row.thumbPath !== "" ? "file://" + row.thumbPath : ""
+                                            fillMode: Image.PreserveAspectFit
+                                            asynchronous: true
+                                            cache: false
+                                            sourceSize.width: 96
+                                            sourceSize.height: 96
+                                        }
 
                                         Text {
                                             anchors.centerIn: parent
+                                            visible: !row.modelData.isImage || row.thumbPath === ""
                                             text: row.modelData.isImage ? "󰋩" : "󰅇"
                                             color: row.modelData.isImage ? Theme.teal : Theme.muted
                                             font.family: Theme.font
-                                            font.pixelSize: 14
+                                            font.pixelSize: row.modelData.isImage ? 18 : 14
                                         }
                                     }
 
@@ -733,10 +833,7 @@ Scope {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.selected = row.index
-                                        root.activate(row.index)
-                                    }
+                                    onClicked: root.activate(row.index)
                                 }
                             }
                         }

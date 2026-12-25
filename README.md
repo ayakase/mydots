@@ -326,12 +326,19 @@ variants.
   filters, ↑/↓/PgUp/PgDn select, clicking or `↵` copies the entry back with
   `cliphist decode … | wl-copy` and closes the drawer. Image entries are copied
   with `wl-copy --type image/png|jpeg|webp|gif…` so apps receive the right MIME.
+  **Mouse hover does nothing** — it never selects, highlights or changes the
+  preview; selection only moves with the keyboard (or a click, which copies
+  immediately).
+- **Inline image thumbnails**: image rows in the list show a real 96px
+  thumbnail decoded lazily (`cliphist decode <id> | magick - -thumbnail
+  '96x96>' -strip png:…`) into `~/.cache/mydots/clipboard/thumbs/`, so image
+  clips are recognizable directly in the list without selecting them.
 - **Live preview pane**: the right side shows the selected clip. Text is
   decoded (`cliphist decode <id>`) and shown scrollable; image clips
   (`[[ binary data … png 405x601 ]]`) are decoded to a per-clip file under
   `~/.cache/mydots/clipboard/` and rendered with aspect-fit, with a header like
   `PNG · 405 × 601 · 60 KiB`. Previews are debounced ~80 ms and stale decodes
-  are ignored; old preview files are pruned after 30 min.
+  are ignored; old preview and thumbnail files are pruned after 30 min.
 - **Keybind sheet**: `Super + /` (`keys open`) uses the same right-side drawer
   with the keybind list filling the full width (searchable; no preview pane).
 
