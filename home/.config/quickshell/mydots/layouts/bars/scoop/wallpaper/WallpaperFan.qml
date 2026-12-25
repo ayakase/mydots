@@ -5,7 +5,6 @@
 // the top, straightens and scales up. Selection is endless around the arc.
 // Contract: files, openProgress, inputEnabled, selectedIndex, picked, reset(), step().
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import "../../../../core"
 
 Item {
@@ -134,49 +133,36 @@ Item {
                 * card.edgeFade * (0.86 + 0.14 * card.lift)
             transformOrigin: Item.Center
 
-            // card face / rounded border
+            // card face (rounded corners are baked into the cached thumbnail,
+            // so no per-card OpacityMask / offscreen effect is needed)
             Rectangle {
                 anchors.fill: parent
                 radius: root.cardRadius
                 color: Theme.surface
+            }
+
+            Image {
+                id: cardImage
+
+                anchors.fill: parent
+                anchors.margins: 1
+                source: card.modelData
+                    ? (card.modelData.thumb || card.modelData.url) : ""
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: true
+                smooth: true
+            }
+
+            // rounded outline / selected accent stroke above the image
+            Rectangle {
+                anchors.fill: parent
+                radius: root.cardRadius
+                color: "transparent"
                 border.width: card.highlighted ? 2 : 1
                 border.color: card.highlighted
                     ? Theme.accent
                     : (card.hovered ? Theme.alpha(Theme.accent, 0.55) : Theme.alpha(Theme.line, 0.9))
-            }
-
-            // rounded-corner image clip
-            Item {
-                anchors.fill: parent
-                anchors.margins: 1
-
-                Rectangle {
-                    id: maskRect
-                    anchors.fill: parent
-                    radius: Math.max(0, root.cardRadius - 1)
-                    color: "black"
-                    visible: false
-                }
-
-                Image {
-                    id: cardImage
-                    anchors.fill: parent
-                    source: card.modelData && card.modelData.url ? card.modelData.url : ""
-                    sourceSize.width: 480
-                    sourceSize.height: 660
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                    cache: true
-                    smooth: true
-                    mipmap: true
-                    visible: false
-                }
-
-                OpacityMask {
-                    anchors.fill: parent
-                    source: cardImage
-                    maskSource: maskRect
-                }
             }
 
             MouseArea {

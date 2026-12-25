@@ -165,14 +165,11 @@ Item {
                 y: 0
                 width: root.cardW
                 height: root.cardH
-                source: card.item ? card.item.url : ""
-                sourceSize.width: 440
-                sourceSize.height: 280
+                source: card.item ? (card.item.strip || card.item.url) : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
                 smooth: true
-                mipmap: true
                 visible: status === Image.Ready
                 // shear the image into the same parallelogram as the outline
                 transform: Matrix4x4 {

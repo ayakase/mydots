@@ -12,7 +12,7 @@ Every style root is an `Item` with:
 
 | Member | Meaning |
 |---|---|
-| `property var files` | array of `{ name, path, url }` from `wallpapers.py list`; `url` is a `file://` URL suitable for `Image.source` |
+| `property var files` | array of `{ name, path, url, thumb, strip }` from `wallpapers.py list`; `url` is the original full-res `file://` URL, while `thumb` (pre-rounded 504×700 PNG for the Fan card) and `strip` (440×280 JPG for the Strip card) are cached thumbnails. Always prefer `thumb`/`strip` (fall back to `url`) — decoding the multi-megapixel originals on open is what makes the picker feel slow |
 | `property real openProgress` | panel reveal progress 0..1 (use it for a rise/spread/entrance effect) |
 | `property bool inputEnabled` | false while the folder picker is open; navigation/click handlers should return early |
 | `property int selectedIndex` | style-owned current selection (0..files.length-1, or -1 when empty) |
@@ -40,4 +40,16 @@ the sheet, so styles should keep the top ~52 px clear and draw inside the full
 
 To add a style: copy one of these files, implement the contract above, add an
 entry to `styleOptions` in `WallpaperPanel.qml`, and map its id in
-`styleSource` (and add its id to `STYLES` in `scripts/wallpapers.py`).
+`styleSource` (and add its id to `STYLES` in `scripts/wallpapers.py`). If the
+style needs different card dimensions, add a matching cached thumbnail variant
+in `scripts/wallpapers.py` (`list_images`/`build_thumbs`).
+
+## Thumbnail cache
+
+`scripts/wallpapers.py list` builds missing thumbnails in parallel with
+ImageMagick into `~/.cache/mydots/wallpapers/` (keyed by path + mtime + size +
+version, so edits invalidate automatically) and returns them as `thumb` /
+`strip` file URLs. `list` runs at shell startup and on panel refresh, so the
+first open after login already has every thumbnail on disk; cached `list` takes
+~60 ms. Fan thumbnails have their rounded corners baked into the alpha so the
+style needs no `OpacityMask` per card.

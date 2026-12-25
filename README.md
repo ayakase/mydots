@@ -209,6 +209,12 @@ In both styles `←`/`→` or the mouse wheel moves the selection only; pressing
 `Return`/`Enter` applies the selected wallpaper with `awww` (and saves it).
 `Esc` or clicking above the sheet closes it.
 
+Card images come from a thumbnail cache (`~/.cache/mydots/wallpapers/`, built
+once per file in parallel by `wallpapers.py list`, refreshed at shell startup
+and invalidated by mtime/size). Fan thumbnails are 504×700 with rounded
+corners baked in, Strip thumbnails are 440×280, so opening the picker never
+decodes the multi-megapixel originals and needs no per-card mask effect.
+
 The source folder defaults to `~/Documents/Wallpapers`. The small folder
 control in the top-right corner (or `F`) opens a folder browser (`↑`/Up,
 `Home`, directory list, **Use this folder**) to pick another folder. The
