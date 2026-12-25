@@ -22,10 +22,13 @@ import Quickshell.Hyprland
 Scope {
     id: root
 
+    readonly property string scriptPath: Qt.resolvedUrl("../scripts/state.py")
+        .toString().replace("file://", "")
+
     property string scrollTarget: "top"
     // active tab ("custom" | "system"); Custom is first (slide 0), System
     // second (slide 1). The last chosen tab is remembered in
-    // ~/.local/state/mydots/shell-menu.json.
+    // ~/.local/state/mydots/mydots.db (`shell_menu` key).
     property string tab: "custom"
     property real tabSlide: 0
     property bool tabLoaded: false
@@ -247,9 +250,8 @@ Scope {
     }
 
     function saveTab() {
-        tabSaveProc.command = ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; mkdir -p \"$d\" && printf '%s' \"$1\" > \"$d/shell-menu.json\"",
-            "sh", JSON.stringify({ "tab": root.tab })]
+        tabSaveProc.command = ["python3", root.scriptPath, "set", "shell_menu",
+            JSON.stringify({ "tab": root.tab })]
         tabSaveProc.running = true
     }
 
@@ -335,8 +337,7 @@ Scope {
     }
 
     property Process tabLoadProc: Process {
-        command: ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; cat \"$d/shell-menu.json\" 2>/dev/null"]
+        command: ["python3", root.scriptPath, "get", "shell_menu"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let saved = ""

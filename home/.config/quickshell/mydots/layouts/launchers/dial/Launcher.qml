@@ -14,6 +14,9 @@ import "../../../core"
 Scope {
     id: root
 
+    readonly property string scriptPath: Qt.resolvedUrl("../../../scripts/state.py")
+        .toString().replace("file://", "")
+
     readonly property int panelW: 640
     readonly property int panelH: 656
     readonly property int maxVisible: 16
@@ -155,9 +158,8 @@ Scope {
         const next = Object.assign({}, root.usage)
         next[id] = (next[id] || 0) + 1
         root.usage = next
-        usageSave.command = ["sh", "-c",
-            "mkdir -p \"$HOME/.local/state/mydots\" && printf '%s' \"$1\" > \"$HOME/.local/state/mydots/launcher-usage.json\"",
-            "sh", JSON.stringify(next)]
+        usageSave.command = ["python3", root.scriptPath, "set", "launcher_usage",
+            JSON.stringify(next)]
         usageSave.running = true
     }
 
@@ -177,7 +179,7 @@ Scope {
 
     Process {
         id: usageLoad
-        command: ["sh", "-c", "cat \"$HOME/.local/state/mydots/launcher-usage.json\" 2>/dev/null"]
+        command: ["python3", root.scriptPath, "get", "launcher_usage"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

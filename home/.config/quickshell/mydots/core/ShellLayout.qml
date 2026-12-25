@@ -1,7 +1,7 @@
 // ShellLayout.qml — owns the shape of the shell: which bar, launcher, power menu
 // and clipboard/keys card are used. Independent of the colour palette, so any
 // palette can be combined with any layouts. Saved to
-// $XDG_STATE_HOME/mydots/layouts.json.
+// $XDG_STATE_HOME/mydots/mydots.db (`layouts` key, via scripts/state.py).
 pragma Singleton
 import QtQuick
 import Quickshell
@@ -10,8 +10,8 @@ import Quickshell.Io
 QtObject {
     id: root
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME")
-        || (Quickshell.env("HOME") + "/.local/state")) + "/mydots"
+    readonly property string scriptPath: Qt.resolvedUrl("../scripts/state.py")
+        .toString().replace("file://", "")
 
     readonly property var barOptions: [
         { id: "scoop", label: "Unified band", desc: "waybar sections · attached panels" }
@@ -30,7 +30,7 @@ QtObject {
     ]
 
     // Clipboard/keybind sheet is one fixed design now (no more variants),
-    // kept as a single "folio" id so layouts.json and IPC stay compatible.
+    // kept as a single "folio" id so state and IPC stay compatible.
     readonly property var menuOptions: [
         { id: "folio", label: "Folio dock", desc: "right-side clipboard + keybinds" }
     ]
@@ -166,15 +166,12 @@ QtObject {
             "power": root.power,
             "menu": root.menu
         })
-        saveProc.command = ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; mkdir -p \"$d\" && printf '%s' \"$1\" > \"$d/layouts.json\"",
-            "sh", text]
+        saveProc.command = ["python3", root.scriptPath, "set", "layouts", text]
         saveProc.running = true
     }
 
     property Process loadProc: Process {
-        command: ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; cat \"$d/layouts.json\" 2>/dev/null"]
+        command: ["python3", root.scriptPath, "get", "layouts"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const text = this.text.trim()

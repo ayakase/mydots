@@ -1,7 +1,7 @@
 // WallpaperStyle.qml — owns the wallpaper picker style id and its metadata.
 // Shared by the Super+U shell menu and the wallpaper picker panel so choosing
 // a style in either place updates the other immediately. The choice lives in
-// ~/.local/state/mydots/wallpaper.json (written by scripts/wallpapers.py).
+// mydots.db (`wallpaper` key, written by scripts/wallpapers.py).
 pragma Singleton
 import QtQuick
 import Quickshell

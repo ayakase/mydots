@@ -4,7 +4,8 @@ set -u
 DATA="${MYDOTS_DATA:-$(cd "$(dirname "$0")/.." && pwd)}"
 CONF="${MYDOTS_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}}"
 STATE="${MYDOTS_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/mydots}"
-PIDS="$STATE/pids"
+RUNTIME="${MYDOTS_RUNTIME:-${XDG_RUNTIME_DIR:-/tmp}/mydots}"
+PIDS="$RUNTIME/pids"
 LOG="$STATE/session.log"
 
 for f in "$PIDS"/*.pid; do

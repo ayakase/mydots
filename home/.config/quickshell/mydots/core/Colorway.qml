@@ -1,7 +1,7 @@
 // Colorway.qml — owns the colour palette. Presets live in
 // palettes/palettes.json; "custom" is a free base + accent pick that gets
 // derived into a full token set. The choice is saved to
-// $XDG_STATE_HOME/mydots/palette.json and applied to Hyprland window borders
+// $XDG_STATE_HOME/mydots/mydots.db (`palette` key) and applied to Hyprland window borders
 // and kitty as well as the shell.
 pragma Singleton
 import QtQuick
@@ -13,8 +13,8 @@ QtObject {
 
     readonly property string confDir: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/quickshell/mydots"
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME")
-        || (Quickshell.env("HOME") + "/.local/state")) + "/mydots"
+    readonly property string scriptPath: Qt.resolvedUrl("../scripts/state.py")
+        .toString().replace("file://", "")
     readonly property string kittyPath: (Quickshell.env("XDG_CONFIG_HOME")
         || (Quickshell.env("HOME") + "/.config")) + "/kitty/palette.conf"
 
@@ -118,9 +118,7 @@ QtObject {
 
     function save() {
         const text = JSON.stringify({ "id": root.id, "custom": root.custom })
-        saveProc.command = ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; mkdir -p \"$d\" && printf '%s' \"$1\" > \"$d/palette.json\"",
-            "sh", text]
+        saveProc.command = ["python3", root.scriptPath, "set", "palette", text]
         saveProc.running = true
     }
 
@@ -208,8 +206,7 @@ QtObject {
     }
 
     property Process stateProc: Process {
-        command: ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; cat \"$d/palette.json\" 2>/dev/null"]
+        command: ["python3", root.scriptPath, "get", "palette"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const text = this.text.trim()

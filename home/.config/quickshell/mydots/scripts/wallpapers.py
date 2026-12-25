@@ -17,10 +17,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import state as store
+
 HOME = Path.home()
 DEFAULT_DIR = HOME / "Documents" / "Wallpapers"
-STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or str(HOME / ".local" / "state")) / "mydots"
-STATE_FILE = STATE_DIR / "wallpaper.json"
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or str(HOME / ".cache")) / "mydots" / "wallpapers"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
 STYLES = {"fan", "louver", "mobile", "carousel"}
@@ -54,7 +55,9 @@ def read_state():
     path = ""
     style = DEFAULT_STYLE
     try:
-        data = json.loads(STATE_FILE.read_text())
+        data = store.state_get("wallpaper", {}) or {}
+        if not isinstance(data, dict):
+            data = {}
         if data.get("folder"):
             folder = resolve(data["folder"])
         path = str(data.get("path") or "")
@@ -73,14 +76,13 @@ def read_state():
 
 
 def write_state(folder, path, style=None):
-    STATE_DIR.mkdir(parents=True, exist_ok=True)
     folder = resolve(folder) if folder else DEFAULT_DIR
     payload = {
         "folder": str(folder),
         "path": str(path or ""),
         "style": normalize_style(style),
     }
-    STATE_FILE.write_text(json.dumps(payload))
+    store.state_set("wallpaper", payload)
     return {"ok": True, **payload}
 
 

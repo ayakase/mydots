@@ -86,6 +86,37 @@ Log out and back in: Hyprland starts Quickshell from `hyprland.lua`
 
 Rollback: `./uninstall.sh --yes` or restore the backup tarball.
 
+## State
+
+All durable shell state lives in **one SQLite database**:
+`~/.local/state/mydots/mydots.db` (`scripts/state.py`, table `kv`, one JSON
+value per key):
+
+| Key | Contents |
+|---|---|
+| `layouts` | bar / launcher / power / menu variants |
+| `palette` | colour palette id + custom base/accent |
+| `system` | mouse/touchpad sensitivity, scroll factor, switches |
+| `shell_menu` | last chosen Super+U tab |
+| `wallpaper` | wallpaper folder + path + picker style |
+| `launcher_usage` | app launch counts |
+| `caffeine` | caffeine mode boolean |
+| `cava` | optional visualiser overrides |
+
+`scripts/state.py get <key>` / `set <key> <json>` / `delete <key>` /
+`keys` / `migrate` is the CLI used by QML and the Python helpers. Legacy
+per-file state is imported automatically on first access and the old files are
+removed.
+
+Not part of state: **config** stays in the repo under `~/.config/quickshell/mydots`
+(plus `~/.config/hypr`, `~/.config/kitty`), **assets/scripts** in
+`~/.local/share/mydots`, **cache** in `~/.cache/mydots` (wallpaper thumbnails,
+clipboard previews — disposable), **pids** in `$XDG_RUNTIME_DIR/mydots/pids`,
+and `session.log` in `~/.local/state/mydots/`. External apps keep their own
+stores (`~/.cache/cliphist/db`, `~/.local/state/opencode/`,
+`~/.config/kitty/palette.conf` generated from the palette, and Hyprland's
+`hyprland.lua`).
+
 ## Keybinds
 
 Full list: `.config/quickshell/mydots/data/keybinds.txt`
@@ -126,7 +157,7 @@ home/.config/quickshell/mydots/
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/folio/           fixed right-side glass clipboard + keybind drawer
-    scripts/                       data helpers (python)
+    scripts/                       data helpers (python); state.py = single SQLite state store
     data/keybinds.txt              keybind sheet source
 home/.config/zsh/                  zsh bootstrap, aliases, functions
 home/.config/kitty/                terminal
@@ -143,9 +174,9 @@ from the left edge, top-aligned with the tiled windows below the bar
 `Tab` / `Shift+Tab` slides between them: the active pill and both page columns
 share one 280 ms eased slide (instant under reduced motion) while the card
 height eases to the active page. The last chosen tab is remembered in
-`~/.local/state/mydots/shell-menu.json`, so `Super + U` reopens that tab until
-you switch again. `Esc` closes the drawer; pressing `Super + U` again closes it
-too.
+the shared state store (`shell_menu` key in `~/.local/state/mydots/mydots.db`),
+so `Super + U` reopens that tab until you switch again. `Esc` closes the
+drawer; pressing `Super + U` again closes it too.
 
 ### System tab
 
@@ -165,7 +196,8 @@ Live controls — every slider applies immediately, no commit step:
 
 Sliders support click, drag and wheel; hardware writes are throttled so
 dragging does not spawn a process per pixel. Pointer settings are persisted to
-`~/.local/state/mydots/system.json` and pushed to the running compositor with
+the `system` key in `~/.local/state/mydots/mydots.db` and pushed to the
+running compositor with
 `hyprctl eval` (`hl.config(...)` for global sensitivity + touchpad options,
 `hl.device(...)` for the per-device touchpad override) on shell start and on
 every change. Hardware values stay owned by `brightnessctl` / `wpctl` and are
@@ -221,7 +253,7 @@ Arrow keys preview immediately. Click or `Enter` commits it. Presets live in
 Applying a palette updates the whole shell, pushes
 `general.col.active_border` / `inactive_border` and the group borders to
 Hyprland, and regenerates `~/.config/kitty/palette.conf` (kitty reloads it
-through `SIGUSR1`). State: `~/.local/state/mydots/palette.json`.
+through `SIGUSR1`). State: `palette` key in `~/.local/state/mydots/mydots.db`.
 
 ### Layouts (rest-to-preview the real thing)
 
@@ -279,7 +311,7 @@ wallpaper, with a dark glass shadow only on the interactive pieces themselves.
   it, hovering a neighbour only highlights it and clicking launches that row
   directly.
 
-State: `~/.local/state/mydots/layouts.json`. Old `menu` values
+State: `layouts` key in `~/.local/state/mydots/mydots.db`. Old `menu` values
 (`solid`/`glass`/`petal`) migrate automatically to `folio`.
 
 ### Clipboard + keybinds (Folio dock)
@@ -314,7 +346,7 @@ sheet floating a small gap above the bottom edge.
 The selector is pluggable (`layouts/bars/scoop/wallpaper/` — see its
 `README.md` for the style contract). Four styles ship now, switchable with the
 top-right style buttons, the WALLPAPER tiles in the `Super + U` shell menu, or
-`S` (persisted as `style` in the state file):
+`S` (persisted in the `wallpaper` key of `mydots.db`):
 
 - **Fan** (default) — a dense hand-fan of large, slightly rounded cards
   floating directly over the desktop with no sheet background and no hand.
@@ -352,8 +384,9 @@ The source folder defaults to `~/Documents/Wallpapers`. The small folder
 control in the top-right corner (or `F`) opens a folder browser (`↑`/Up,
 `Home`, directory list, **Use this folder**) to pick another folder. The
 chosen folder, wallpaper path and style are saved to
-`~/.local/state/mydots/wallpaper.json`; `wallpaper-start.sh` reads that file at
-login and restores the selected wallpaper (falling back to the bundled
+the `wallpaper` key in `~/.local/state/mydots/mydots.db` (via
+`scripts/wallpapers.py` + `scripts/state.py`); `wallpaper-start.sh` reads that
+state at login and restores the selected wallpaper (falling back to the bundled
 wallpaper if missing).
 
 ### OpenCode panel
@@ -379,8 +412,11 @@ preview <part> <id> | unpreview | list` (`menu` is fixed to `folio`; old
 values fall back to it). Clipboard/keys are driven with
 `qs -c mydots ipc call clipboard open|close` and `keys open|close`.
 
-Old theme files are migrated once: `~/.local/state/mydots/theme` maps onto the
-matching palette and layout preset.
+Old theme/state files are migrated once by `scripts/state.py`: the legacy
+`layouts.json`, `palette.json`, `system.json`, `shell-menu.json`,
+`wallpaper.json`, `launcher-usage.json` and `~/.local/state/caffeine_enabled`
+are imported into `mydots.db` and removed; the obsolete `theme` marker is
+deleted once a palette exists.
 
 ## Motion
 
@@ -444,8 +480,8 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
 - `qs -c mydots ipc call panels toggle system` (or `clock`, `media`, `network`,
   `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`, `tray`) opens one
   directly; `panels close` folds it. Only one panel is open at a time.
-- System tab pointer settings are stored in
-  `~/.local/state/mydots/system.json` (mouse / touchpad sensitivity, touchpad
+- System tab pointer settings are stored under the `system` key in
+  `~/.local/state/mydots/mydots.db` (mouse / touchpad sensitivity, touchpad
   scroll factor, natural scroll, tap to click). Hardware changes are not
   duplicated in state: `brightnessctl` and `wpctl` are the source of truth.
 - When restarting Quickshell by hand, launch it from the Hyprland session (or

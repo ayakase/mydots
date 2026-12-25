@@ -372,7 +372,7 @@ Column {
 
     Text {
         width: parent.width
-        text: "Changes apply live · pointer settings saved to system.json"
+        text: "Changes apply live · pointer settings saved to mydots.db"
         color: Theme.dim
         font.family: Theme.font
         font.pixelSize: 9

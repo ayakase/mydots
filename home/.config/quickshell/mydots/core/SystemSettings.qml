@@ -1,7 +1,7 @@
 // SystemSettings.qml — persisted system tweaks for the Super+U System tab.
 //
 // Pointer settings (mouse / touchpad speed, touchpad scroll + toggles) live in
-// $XDG_STATE_HOME/mydots/system.json and are pushed to the running compositor
+// $XDG_STATE_HOME/mydots/mydots.db (`system` key) and are pushed to the compositor
 // through `hyprctl eval` (global input sensitivity, a per-device touchpad
 // sensitivity override, scroll_factor and touchpad switches).
 //
@@ -17,8 +17,8 @@ import Quickshell.Io
 QtObject {
     id: root
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME")
-        || (Quickshell.env("HOME") + "/.local/state")) + "/mydots"
+    readonly property string scriptPath: Qt.resolvedUrl("../scripts/state.py")
+        .toString().replace("file://", "")
 
     // ── persisted pointer settings ───────────────────────────────────
     // Hyprland input:sensitivity is [-1..1]; 0 keeps the default speed. The
@@ -141,9 +141,7 @@ QtObject {
             "touchpadNatural": root.touchpadNatural,
             "touchpadTap": root.touchpadTap
         })
-        saveProc.command = ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; mkdir -p \"$d\" && printf '%s' \"$1\" > \"$d/system.json\"",
-            "sh", text]
+        saveProc.command = ["python3", root.scriptPath, "set", "system", text]
         saveProc.running = true
     }
 
@@ -249,8 +247,7 @@ QtObject {
 
     // ── load + probe ─────────────────────────────────────────────────
     property Process loadProc: Process {
-        command: ["sh", "-c",
-            "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/mydots\"; cat \"$d/system.json\" 2>/dev/null"]
+        command: ["python3", root.scriptPath, "get", "system"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let s = null

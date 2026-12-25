@@ -21,6 +21,9 @@ import json
 import shlex
 from pathlib import Path
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import state as store
+
 
 class CavaSettings:
     """Optional CAVA settings loaded from the state dir."""
@@ -29,34 +32,14 @@ class CavaSettings:
         self.config = self._load_config()
 
     def _load_config(self):
-        """Load optional static CAVA settings from the state dir"""
-        state_dir = os.path.expanduser(os.getenv("XDG_STATE_HOME", "~/.local/state"))
-        config_file = os.path.join(state_dir, "mydots", "config")
-
-        if not os.path.exists(config_file):
-            return {}
-
-        config = {}
+        """Load optional static CAVA settings from the shared state store."""
         try:
-            with open(config_file, "r") as f:
-                for line in f:
-                    line = line.strip()
-                    if line.startswith("export ") and "=" in line:
-                        line = line[7:]
-                        if "=" in line:
-                            key, value = line.split("=", 1)
-                            value = value.strip()
-                            if value.startswith("(") and value.endswith(")"):
-                                # Remove parentheses and split using shlex to respect quotes
-                                value = value[1:-1].strip()
-                                value = shlex.split(value)
-                            else:
-                                value = value.strip("\"'")
-                            config[key] = value
+            data = store.state_get("cava", {}) or {}
+            if isinstance(data, dict):
+                return {str(k): v for k, v in data.items()}
         except Exception as e:
-            print(f"Warning: Could not load settings file: {e}", file=sys.stderr)
-
-        return config
+            print(f"Warning: Could not load cava settings: {e}", file=sys.stderr)
+        return {}
 
     def get_value(self, key, default=None):
         """Get a value from the settings file, then the environment, then the default."""

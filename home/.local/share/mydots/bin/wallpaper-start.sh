@@ -4,7 +4,8 @@ set -u
 DATA="${MYDOTS_DATA:-$(cd "$(dirname "$0")/.." && pwd)}"
 CONF="${MYDOTS_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}}"
 STATE="${MYDOTS_STATE:-${XDG_STATE_HOME:-$HOME/.local/state}/mydots}"
-PIDS="$STATE/pids"
+RUNTIME="${MYDOTS_RUNTIME:-${XDG_RUNTIME_DIR:-/tmp}/mydots}"
+PIDS="$RUNTIME/pids"
 LOG="$STATE/session.log"
 mkdir -p "$PIDS" "$STATE"
 
@@ -20,18 +21,13 @@ for _ in $(seq 1 40); do
 done
 
 WALL="$DATA/assets/wallpaper.jpg"
-if [ -r "$STATE/wallpaper.json" ]; then
-  SAVED="$(python3 - "$STATE/wallpaper.json" <<'PY'
-import json, sys
+# wallpaper selection lives in mydots.db (via scripts/wallpapers.py state)
+SAVED="$(python3 "$CONF/quickshell/mydots/scripts/wallpapers.py" state 2>/dev/null | python3 -c 'import json,sys
 try:
-    data = json.load(open(sys.argv[1]))
-    print(data.get("path") or "")
+    print(json.load(sys.stdin).get("path") or "")
 except Exception:
-    pass
-PY
-)"
-  [ -n "$SAVED" ] && [ -r "$SAVED" ] && WALL="$SAVED"
-fi
+    pass' 2>/dev/null || true)"
+[ -n "$SAVED" ] && [ -r "$SAVED" ] && WALL="$SAVED"
 
 awww img "$WALL" \
   --resize crop \

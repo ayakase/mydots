@@ -6,8 +6,9 @@ import signal
 import subprocess
 import sys
 
-STATE_DIR = os.path.expanduser("~/.local/state")
-STATE_FILE = os.path.join(STATE_DIR, "caffeine_enabled")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import state as store
+
 RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/tmp/caffeine-{os.getuid()}")
 PID_FILE = os.path.join(RUNTIME_DIR, "caffeine-inhibit.pid")
 LOCK_FILE = os.path.join(RUNTIME_DIR, "caffeine-inhibit.lock")
@@ -81,7 +82,7 @@ def sync_state():
     os.makedirs(RUNTIME_DIR, exist_ok=True)
     with open(LOCK_FILE, "w") as lf:
         fcntl.flock(lf, fcntl.LOCK_EX)
-        enabled = os.path.exists(STATE_FILE)
+        enabled = bool(store.state_get("caffeine", False))
         if enabled:
             start_inhibitor()
         else:
@@ -90,16 +91,14 @@ def sync_state():
 
 
 def toggle():
-    os.makedirs(STATE_DIR, exist_ok=True)
     os.makedirs(RUNTIME_DIR, exist_ok=True)
     with open(LOCK_FILE, "w") as lf:
         fcntl.flock(lf, fcntl.LOCK_EX)
-        if os.path.exists(STATE_FILE):
-            os.remove(STATE_FILE)
+        if bool(store.state_get("caffeine", False)):
+            store.state_set("caffeine", False)
             stop_inhibitor()
         else:
-            with open(STATE_FILE, "w") as f:
-                f.write("1\n")
+            store.state_set("caffeine", True)
             start_inhibitor()
 
 
