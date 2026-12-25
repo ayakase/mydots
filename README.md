@@ -195,11 +195,12 @@ The selector is pluggable (`layouts/bars/scoop/wallpaper/` — see its
 top-right `Fan` / `Strip` buttons (or `S`, persisted as `style` in the state
 file):
 
-- **Fan** (default) — a circular ring of larger slightly rounded cards
-  floating directly over the desktop with no sheet background. The deck rises
-  and fans out from the bottom edge into a full circle; the selected card
-  sits at the top, upright, raised and scaled up while the rest rotate around
-  the ring. Clicking a card brings it to the top; circular endless selection.
+- **Fan** (default) — a half-circle arch of larger slightly rounded cards
+  floating directly over the desktop with no sheet background. Cards sit only
+  on the upper half of a large circle centred near the bottom edge (the lower
+  half stays hidden), dealt up from the bottom edge. The selected card sits at
+  the top, upright, raised and scaled up while the rest follow a dense arc
+  around it. Clicking a card brings it to the top; circular endless selection.
 - **Strip** — a bottom sheet with an endless horizontal row of touching
   slanted parallelogram cards with the selected card scaled and centred.
 

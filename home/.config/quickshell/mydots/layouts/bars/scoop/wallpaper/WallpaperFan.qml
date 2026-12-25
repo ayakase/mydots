@@ -1,7 +1,8 @@
-// WallpaperFan.qml — "Fan" wallpaper style: a circular deck of slightly
-// rounded cards, dealt up from the bottom edge. Cards sit around a full
-// circle; the selected card rises to the top, straightens and scales up.
-// Selection is endless (wraps around the circle).
+// WallpaperFan.qml — "Fan" wallpaper style: a half-circle deck of slightly
+// rounded cards, dealt up from the bottom edge. Cards sit only on the upper
+// half of a large circle whose centre is at the screen bottom; the lower half
+// stays empty/hidden. The selected card rises to the top, straightens and
+// scales up. Selection is endless around the arc.
 // Contract: files, openProgress, inputEnabled, selectedIndex, picked, reset(), step().
 import QtQuick
 import Qt5Compat.GraphicalEffects
@@ -19,10 +20,17 @@ Item {
     readonly property int cardW: 175
     readonly property int cardH: 235
     readonly property real cardRadius: 12
+    // upper half-circle rising from the bottom edge; the lower half is hidden
+    // (never populated), and cards wrap around the arc endlessly.
     readonly property real ringCX: root.width / 2
-    readonly property real ringCY: root.height * 0.52
-    readonly property real ringR: Math.max(150, Math.min(345,
-        root.height * 0.52 - 56 - root.cardH * 1.12 / 2))
+    readonly property real ringCY: root.height - 16
+    readonly property real ringR: Math.max(160, Math.min(620, root.height * 0.52))
+    readonly property real angleStep: (180 / Math.max(1, root.files.length)) * 0.92
+    readonly property real hidePhase: {
+        const n = root.files.length
+        if (n <= 3) return n / 2 + 1
+        return n / 2 - 0.35
+    }
     readonly property real entrance: Math.max(0, Math.min(1, root.openProgress))
 
     // continuous selection position; cards derive their circular phase from it
@@ -97,7 +105,7 @@ Item {
             readonly property real phase: root.phaseFor(card.index)
             readonly property real absPhase: Math.abs(card.phase)
             readonly property real lift: Math.pow(Math.max(0, 1 - Math.min(1, card.absPhase)), 2)
-            readonly property real slotAngle: card.phase * (360 / Math.max(1, root.files.length))
+            readonly property real slotAngle: card.phase * root.angleStep
             readonly property real angle: card.slotAngle * root.entrance
             readonly property real angleRad: card.angle * Math.PI / 180
             readonly property real radius: root.ringR * root.entrance + 26 * card.lift * root.entrance
@@ -105,10 +113,12 @@ Item {
             readonly property real centerY: root.ringCY
                 + (root.height + 160 - root.ringCY) * (1 - root.entrance)
                 - card.radius * Math.cos(card.angleRad)
+            readonly property real edgeFade: Math.max(0, Math.min(1,
+                (root.hidePhase - card.absPhase) / 0.45))
             readonly property bool highlighted: card.lift > 0.6
             readonly property bool hovered: cardMouse.containsMouse && !card.highlighted
 
-            visible: root.files.length > 0
+            visible: root.files.length > 0 && card.absPhase < root.hidePhase + 0.001
             x: card.centerX - root.cardW / 2
             y: card.centerY - root.cardH / 2
             width: root.cardW
@@ -117,7 +127,8 @@ Item {
             scale: 0.90 + 0.10 * root.entrance + 0.12 * card.lift
                 + (card.hovered ? 0.035 : 0)
             z: 10 - Math.min(9, card.absPhase)
-            opacity: Math.min(1, root.entrance * 2.5) * (0.86 + 0.14 * card.lift)
+            opacity: Math.min(1, root.entrance * 2.5)
+                * card.edgeFade * (0.86 + 0.14 * card.lift)
             transformOrigin: Item.Center
 
             // card face / rounded border
