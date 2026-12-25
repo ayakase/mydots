@@ -18,9 +18,9 @@ QtObject {
     ]
 
     readonly property var launcherOptions: [
-        { id: "dial", label: "Radial dial", desc: "ring of apps" },
-        { id: "grid", label: "Grid", desc: "4×4 tile grid" },
-        { id: "list", label: "Vertical list", desc: "one app per row" }
+        { id: "dial", label: "Radial dial", desc: "orbiting icon ring" },
+        { id: "grid", label: "Sticker grid", desc: "tilted washi tiles" },
+        { id: "list", label: "Petal rolodex", desc: "focus carousel" }
     ]
 
     readonly property var powerOptions: [

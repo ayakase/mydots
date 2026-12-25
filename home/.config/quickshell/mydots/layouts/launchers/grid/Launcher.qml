@@ -1,5 +1,9 @@
-// layouts/launchers/grid/Launcher.qml — grid launcher: a card with a search
-// field and a 4×4 grid of app tiles.
+// layouts/launchers/grid/Launcher.qml — "Sticker sheet" grid launcher.
+//
+// A dot-grid page of tilted washi stickers: every app is a slightly rotated
+// sticker held by a strip of coloured tape. Hovering lifts and straightens a
+// sticker, the selected one gets an accent ring + name pill, and the footer
+// shows the selected app's description. Still a 4×4 grid for keyboard arrows.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -12,16 +16,19 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: 600
-    readonly property int panelH: 560
+    readonly property int panelW: 620
+    readonly property int panelH: 640
     readonly property int maxVisible: 16
     readonly property int cols: 4
-    readonly property real tileW: 128
-    readonly property real tileH: 104
-    readonly property real gridX: (root.panelW - root.cols * root.tileW) / 2
-    readonly property real gridY: 92
+
+    readonly property real nodeW: 132
+    readonly property real nodeH: 118
+    readonly property real colStep: 136
+    readonly property real rowStep: 118
+    readonly property real gridX: (root.panelW - (3 * root.colStep + root.nodeW)) / 2
+    readonly property real gridY: 88
     readonly property real centerX: root.panelW / 2
-    readonly property real centerY: 300
+    readonly property real centerY: 330
 
     property string mode: "apps"
     property bool hosted: true
@@ -52,6 +59,15 @@ Scope {
         return Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0]
     }
 
+    function stickerTilt(index) {
+        return ((index * 43) % 9) - 4
+    }
+
+    function tapeColor(index) {
+        const palette = [Theme.accent, Theme.teal, Theme.yellow]
+        return Theme.alpha(palette[index % palette.length], 0.55)
+    }
+
     function appClass(t) {
         if (!t) return ""
         return (t.lastIpcObject && t.lastIpcObject.class) || t.appId || ""
@@ -74,6 +90,12 @@ Scope {
         }
         return ((e.name || "") + " " + (e.genericName || "") + " " +
                 (e.comment || "") + " " + (e.id || "")).toLowerCase().includes(q)
+    }
+
+    function detailText(e) {
+        if (!e) return ""
+        if (root.mode === "windows") return root.appClass(e) || "Window"
+        return e.genericName || e.comment || e.id || "Application"
     }
 
     function rebuildAll(force) {
@@ -313,18 +335,64 @@ Scope {
             height: root.panelH
             x: Math.round((parent.width - root.panelW) / 2)
             y: Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24)
-            radius: 28
+            radius: 30
             clip: true
-            color: Theme.bg
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.cardTop }
+                GradientStop { position: 0.48; color: Theme.bg }
+                GradientStop { position: 1.0; color: Theme.bg }
+            }
             border.width: 1
-            border.color: Theme.alpha(Theme.cardTop, 0.85)
-
-
+            border.color: Theme.accentSoft
 
             opacity: life.progress
             scale: 0.94 + 0.06 * life.progress
 
             MouseArea { anchors.fill: parent }
+
+            // soft accent bloom behind the sheet
+            Rectangle {
+                x: root.panelW / 2 - 190
+                y: 120
+                width: 380
+                height: 380
+                radius: 190
+                color: Theme.alpha(Theme.accent, 0.045)
+            }
+            Rectangle {
+                x: 56
+                y: root.panelH - 250
+                width: 180
+                height: 180
+                radius: 90
+                color: Theme.alpha(Theme.teal, 0.035)
+            }
+
+            // dot-grid paper texture, inset from the rounded corners
+            Canvas {
+                id: dots
+
+                x: 24
+                y: 24
+                width: panel.width - 48
+                height: panel.height - 48
+                antialiasing: true
+
+                onPaint: {
+                    const ctx = getContext("2d")
+                    ctx.clearRect(0, 0, width, height)
+                    const c = Theme.fg
+                    ctx.fillStyle = "rgba(" + Math.round(c.r * 255) + "," +
+                        Math.round(c.g * 255) + "," + Math.round(c.b * 255) + ",0.075)"
+                    for (let yy = 8; yy < height; yy += 20) {
+                        for (let xx = 8; xx < width; xx += 20) {
+                            ctx.beginPath()
+                            ctx.arc(xx, yy, 1.15, 0, Math.PI * 2)
+                            ctx.fill()
+                        }
+                    }
+                }
+            }
 
             // ── search bar ───────────────────────────────────────────────
             Rectangle {
@@ -334,16 +402,16 @@ Scope {
                 y: 22
                 width: root.panelW - 48
                 height: 46
-                radius: 23
-                color: Theme.alpha(Theme.cardTop, 0.72)
+                radius: 16
+                color: Theme.alpha(Theme.cardTop, 0.86)
                 border.width: 1
-                border.color: input.activeFocus ? Theme.accent : Theme.alpha(Theme.cardTop, 0.92)
+                border.color: input.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.12)
 
                 Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 18
+                    anchors.leftMargin: 16
                     anchors.rightMargin: 12
                     spacing: 10
 
@@ -441,7 +509,7 @@ Scope {
                 }
             }
 
-            // ── app grid ─────────────────────────────────────────────────
+            // ── sticker grid ─────────────────────────────────────────────
             Repeater {
                 model: root.allEntries
 
@@ -456,22 +524,24 @@ Scope {
                     readonly property bool sel: node.shown && node.rank === root.selected
                     readonly property int col: node.rank % root.cols
                     readonly property int row: Math.floor(node.rank / root.cols)
+                    readonly property real tilt: root.stickerTilt(node.index)
+                    readonly property bool hoveredNow: nodeHover.hovered && node.shown
 
                     property bool armed: false
 
-                    width: root.tileW
-                    height: root.tileH
-                    z: node.sel ? 20 : (node.shown ? 2 : 0)
+                    width: root.nodeW
+                    height: root.nodeH
+                    z: node.sel ? 20 : (node.hoveredNow ? 12 : (node.shown ? 2 : 0))
 
                     x: !node.armed || !node.shown
                         ? root.centerX - width / 2
-                        : root.gridX + node.col * root.tileW
+                        : root.gridX + node.col * root.colStep
                     y: !node.armed || !node.shown
                         ? root.centerY - height / 2
-                        : root.gridY + node.row * root.tileH
+                        : root.gridY + node.row * root.rowStep
 
                     opacity: node.armed && node.shown ? 1 : 0
-                    scale: !node.armed ? 0.7 : (node.shown ? (node.sel ? 1.06 : 1) : 0.65)
+                    scale: !node.armed ? 0.55 : (node.hoveredNow ? 1.04 : 1.0)
 
                     Behavior on x { NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter } }
                     Behavior on y { NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter } }
@@ -495,67 +565,163 @@ Scope {
                         }
                     }
 
-                    Rectangle {
-                        id: tile
+                    // sticker + tape, tilted until hovered or selected
+                    Item {
+                        id: stickerWrap
 
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 0
-                        width: 84
-                        height: 84
-                        radius: 22
-                        color: node.sel
-                            ? Theme.alpha(Theme.accent, 0.26)
-                            : (nodeHover.hovered
-                                ? Theme.alpha(Theme.cardTop, 0.70)
-                                : Theme.alpha(Theme.cardTop, 0.45))
-                        border.width: node.sel ? 2 : 1
-                        border.color: node.sel ? Theme.accent : Theme.alpha(Theme.cardTop, 0.90)
+                        x: (parent.width - 88) / 2
+                        y: 4 - (node.hoveredNow || node.sel ? 3 : 0)
+                        width: 88
+                        height: 88
+                        rotation: (node.hoveredNow || node.sel) ? 0 : node.tilt
 
-                        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                        Behavior on rotation { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                        Behavior on y { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
 
-                        // tiny gloss cap
+                        // accent halo around the selected sticker
                         Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.margins: 3
-                            height: 30
-                            radius: 19
-                            color: Theme.alpha(Theme.cardTop, 0.35)
+                            visible: node.sel
+                            anchors.fill: parent
+                            anchors.margins: -7
+                            radius: 33
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.alpha(Theme.accent, 0.46)
+
+                            SequentialAnimation on opacity {
+                                running: node.sel && !Motion.reduced
+                                loops: Animation.Infinite
+                                NumberAnimation { from: 0.30; to: 0.85; duration: 1000; easing.type: Easing.InOutSine }
+                                NumberAnimation { from: 0.85; to: 0.30; duration: 1000; easing.type: Easing.InOutSine }
+                            }
                         }
 
-                        Image {
-                            id: nodeIcon
-
-                            anchors.centerIn: parent
-                            width: 42
-                            height: 42
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
-                            source: root.iconFor(node.modelData)
+                        // soft offset shadow under the sticker
+                        Rectangle {
+                            x: 2
+                            y: 5
+                            width: parent.width
+                            height: parent.height
+                            radius: 25
+                            color: "#55000000"
                         }
 
-                        Text {
+                        // washi tape strip holding the sticker
+                        Rectangle {
+                            x: parent.width / 2 - 18
+                            y: -8
+                            width: 36
+                            height: 14
+                            radius: 2.5
+                            color: root.tapeColor(node.index)
+                            opacity: 0.9
+
+                            Rectangle {
+                                x: 4
+                                y: parent.height / 2 - 0.5
+                                width: parent.width - 8
+                                height: 1
+                                color: Theme.alpha(Theme.bg, 0.28)
+                            }
+                        }
+
+                        Rectangle {
+                            id: tile
+
                             anchors.centerIn: parent
-                            visible: nodeIcon.status !== Image.Ready
-                            text: root.mode === "windows" ? "󰖯" : "󰀻"
-                            color: node.sel ? Theme.accent : Theme.muted
-                            font.family: Theme.font
-                            font.pixelSize: 20
+                            width: 88
+                            height: 88
+                            radius: 25
+                            gradient: Gradient {
+                                GradientStop {
+                                    position: 0.0
+                                    color: Theme.mix(Theme.cardTop, Theme.accent,
+                                        node.sel ? 0.30 : (node.hoveredNow ? 0.20 : 0.08))
+                                }
+                                GradientStop {
+                                    position: 1.0
+                                    color: Theme.mix(Theme.cardBottom, Theme.accent,
+                                        node.sel ? 0.12 : 0.02)
+                                }
+                            }
+                            border.width: node.sel ? 2 : (node.hoveredNow ? 1.5 : 1)
+                            border.color: node.sel
+                                ? Theme.accent
+                                : (node.hoveredNow
+                                    ? Theme.accentSoft
+                                    : Theme.alpha(Theme.fg, 0.14))
+                            scale: node.sel ? 1.08 : (node.hoveredNow ? 1.04 : 1.0)
+
+                            Behavior on scale { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                            Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                            // gloss cap
+                            Rectangle {
+                                x: 10
+                                y: 8
+                                width: 42
+                                height: 18
+                                radius: 9
+                                color: Theme.alpha(Theme.fg, 0.07)
+                                rotation: -12
+                            }
+
+                            Image {
+                                id: nodeIcon
+
+                                anchors.centerIn: parent
+                                width: 48
+                                height: 48
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                                source: root.iconFor(node.modelData)
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                visible: nodeIcon.status !== Image.Ready
+                                text: root.mode === "windows" ? "󰖯" : "󰀻"
+                                color: node.sel ? Theme.accent : Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 26
+                            }
                         }
                     }
 
-                    Text {
-                        y: 88
+                    // name takes a small accent pill when selected
+                    Item {
+                        x: 0
+                        y: 96
                         width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: !node.shown ? "" : (root.mode === "windows"
-                            ? (node.modelData.title || "") : (node.modelData.name || ""))
-                        color: node.sel ? Theme.fg : Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 11
-                        font.bold: node.sel
-                        elide: Text.ElideRight
+                        height: 20
+
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 1
+                            height: 19
+                            width: Math.min(parent.width - 6, nameText.implicitWidth + 16)
+                            radius: 9
+                            color: node.sel ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                            border.width: node.sel ? 1 : 0
+                            border.color: Theme.alpha(Theme.accent, 0.38)
+
+                            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                        }
+
+                        Text {
+                            id: nameText
+
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, parent.width - 10)
+                            text: !node.shown ? "" : (root.mode === "windows"
+                                ? (node.modelData.title || "") : (node.modelData.name || ""))
+                            color: node.sel ? Theme.accent : Theme.fg
+                            font.family: Theme.font
+                            font.pixelSize: 11
+                            font.bold: node.sel
+                            elide: Text.ElideRight
+                        }
                     }
 
                     MouseArea {
@@ -573,7 +739,7 @@ Scope {
             // empty state
             Column {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 250
+                y: 270
                 width: 320
                 spacing: 10
                 visible: root.filtered.length === 0
@@ -596,25 +762,64 @@ Scope {
                 }
             }
 
-            // footer hints
+            // selected app detail line
             RowLayout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: root.panelH - 34
-                spacing: 14
+                x: 28
+                y: root.panelH - 76
+                width: root.panelW - 56
+                height: 20
+                spacing: 8
+                visible: root.cur !== null
 
+                Rectangle {
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: Theme.accent
+                }
                 Text {
-                    text: root.mode === "windows"
-                        ? "arrows select · ↵ focus · Tab apps · esc"
-                        : "arrows select · ↵ launch · Tab windows · esc"
+                    Layout.fillWidth: true
+                    text: root.detailText(root.cur)
                     color: Theme.muted
                     font.family: Theme.font
                     font.pixelSize: 10
+                    elide: Text.ElideRight
+                }
+                Text {
+                    visible: root.mode === "apps" && root.cur !== null
+                        && (root.usage[root.cur.id || root.cur.name] || 0) > 0
+                    text: root.cur && root.mode === "apps"
+                        ? "used " + (root.usage[root.cur.id || root.cur.name] || 0) + "×" : ""
+                    color: Theme.accent
+                    font.family: Theme.font
+                    font.pixelSize: 9
+                    font.bold: true
+                }
+            }
+
+            // footer hints
+            RowLayout {
+                x: 28
+                y: root.panelH - 40
+                width: root.panelW - 56
+                height: 20
+                spacing: 14
+
+                Text {
+                    Layout.fillWidth: true
+                    text: root.mode === "windows"
+                        ? "arrows select · ↵ focus · Tab apps · esc"
+                        : "arrows select · ↵ launch · Tab windows · esc"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 9
+                    elide: Text.ElideRight
                 }
                 Text {
                     text: root.shownCount + " / " + root.filtered.length
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: 9
                 }
             }
         }

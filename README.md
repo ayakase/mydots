@@ -232,12 +232,34 @@ copied from it and own its own panels.
 | Part | Options |
 |---|---|
 | top bar | **Unified band** (`scoop`) |
-| launcher | **Radial dial**, **Grid** (4×4), **Vertical list** |
+| launcher | **Radial dial** (`dial`), **Sticker grid** (`grid`), **Petal rolodex** (`list`) |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
 
-The radial-dial launcher has no card: the dial floats on a themed scrim (the
-overlay itself). State: `~/.local/state/mydots/layouts.json`.
+The three launchers are deliberately different shapes while sharing search,
+`Tab` apps/windows mode, usage sorting and keyboard navigation
+(`Super + A` / `Super + Tab`):
+
+- **Radial dial** (`layouts/launchers/dial`) — no card: a floating ring of
+  apps around a central readout on a themed scrim. 46 px icons (1.5× the old
+  30 px), the centre icon is the same 46 px, and the selected tile scales
+  gently (1.10×). Arrow keys / `PageUp` / `PageDown` rotate the ring; hovering
+  an icon only highlights and lifts it (the ring never spins under the
+  cursor), and clicking any icon launches it directly.
+- **Sticker grid** (`layouts/launchers/grid`) — a 4×4 dot-grid **sticker
+  sheet**: each app is a tilted washi sticker with a strip of tape, a gloss cap
+  and soft shadow. Hovering straightens/lifts the sticker; the selected one
+  gets an accent halo, tinted border and name pill; the footer shows the
+  selected app's description and usage count. Arrows move by 1 / 4, `Tab`
+  switches to windows.
+- **Petal rolodex** (`layouts/launchers/list`) — a vertical focus wheel:
+  the selected app expands into a full petal card at the centre (62 px icon,
+  description, usage and `↵ launch` pill), while neighbours above/below shrink
+  and fade along the arc. It wraps around like a rolodex; arrows / `PageUp` /
+  `PageDown` or the mouse wheel turn it, hovering a neighbour only highlights
+  it and clicking launches that row directly.
+
+State: `~/.local/state/mydots/layouts.json`.
 
 ### Wallpaper panel
 
@@ -358,6 +380,11 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   `qs -c mydots ipc call launcher apps`. Pressing the same shortcut again
   (`Super + A`, `Super + Tab`, `Super + V`, `Super + /`, `Super + U`,
   `Ctrl + Alt + Delete`) while that surface is open closes it.
+- Launcher layouts are keyed by `dial`, `grid`, `list`;
+  `qs -c mydots ipc call layout set launcher <id>` switches them live and
+  `launcher apps` / `launcher windows` / `launcher state` drive the launcher.
+  `Super + Tab` toggles apps ↔ windows; in the rolodex, the wheel scrolls the
+  selection and wraps; in the dial, hover never rotates the ring.
 - Hovering a bar slot opens its detail panel; moving away closes it. The same
   panels are available from IPC as `system`, `clock`, `media`, `network`,
   `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`,

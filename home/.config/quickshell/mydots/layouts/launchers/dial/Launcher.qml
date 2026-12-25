@@ -1,6 +1,7 @@
 // Launcher.qml — compact radial dial launcher.
-// A floating card with a ring of apps around a central readout; no fullscreen
-// overlay, just the card itself.
+// Apps orbit a central readout on a floating ring. Arrow keys rotate the ring
+// to change the keyboard selection; hovering an app only highlights / lifts it
+// and clicking launches it directly, so the ring never spins under the cursor.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -23,7 +24,6 @@ Scope {
     property string mode: "apps"      // apps | windows
     property bool hosted: true
     property bool previewOn: false
-    property bool hoverReady: false
 
     readonly property alias open: life.open
     readonly property alias shown: life.shown
@@ -130,7 +130,6 @@ Scope {
         root.previewOn = !!preview
         root.mode = m
         root.query = ""
-        root.hoverReady = false
         input.text = ""
         root.refresh(false, true)
         life.show()
@@ -138,7 +137,6 @@ Scope {
             input.forceActiveFocus()
             focusTimer.restart()
         }
-        hoverTimer.restart()
     }
 
     function dismiss() {
@@ -224,12 +222,6 @@ Scope {
     }
 
     Timer {
-        id: hoverTimer
-        interval: Motion.hoverSelect
-        onTriggered: root.hoverReady = true
-    }
-
-    Timer {
         id: focusTimer
         interval: Motion.focusDelay
         onTriggered: {
@@ -261,7 +253,6 @@ Scope {
         root.previewOn = false
         root.query = ""
         input.text = ""
-        root.hoverReady = false
         root.surfaceIdle()
     }
 
@@ -376,9 +367,9 @@ Scope {
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 88
-                    height: 88
-                    radius: 26
+                    width: 84
+                    height: 84
+                    radius: 25
                     color: Theme.alpha(Theme.accent, 0.11)
                     border.width: 1
                     border.color: Theme.alpha(Theme.accent, 0.40)
@@ -387,8 +378,8 @@ Scope {
                         id: centerIcon
 
                         anchors.centerIn: parent
-                        width: 50
-                        height: 50
+                        width: 46
+                        height: 46
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
                         source: root.iconFor(root.cur)
@@ -400,7 +391,7 @@ Scope {
                         text: root.mode === "windows" ? "󰖯" : "󰀻"
                         color: Theme.accent
                         font.family: Theme.font
-                        font.pixelSize: 34
+                        font.pixelSize: 27
                     }
                 }
 
@@ -526,10 +517,11 @@ Scope {
                     readonly property real angRad: node.angDeg * Math.PI / 180
 
                     property bool armed: false
+                    readonly property bool hoveredNow: nodeHover.hovered && node.shown
 
-                    width: 72
-                    height: 72
-                    z: node.sel ? 20 : (node.shown ? 2 : 0)
+                    width: 80
+                    height: 80
+                    z: node.sel ? 20 : (node.hoveredNow ? 12 : (node.shown ? 2 : 0))
 
                     x: !node.armed || !node.shown
                         ? root.centerX - width / 2
@@ -539,7 +531,8 @@ Scope {
                         : root.centerY + Math.sin(node.angRad) * root.ringR - height / 2
 
                     opacity: node.armed && node.shown ? 1 : 0
-                    scale: !node.armed ? 0.4 : (node.shown ? (node.sel ? 1.32 : 1) : 0.4)
+                    scale: !node.armed ? 0.4
+                        : (node.shown ? (node.sel ? 1.10 : (node.hoveredNow ? 1.06 : 1)) : 0.4)
 
                     Behavior on x {
                         NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter }
@@ -563,37 +556,36 @@ Scope {
                     HoverHandler {
                         id: nodeHover
                         enabled: node.shown
-                        onHoveredChanged: {
-                            if (hovered && node.shown && root.hoverReady)
-                                root.selected = node.rank
-                        }
                     }
 
                     Rectangle {
                         id: tile
 
                         anchors.centerIn: parent
-                        width: 52
-                        height: 52
-                        radius: 15
+                        width: 72
+                        height: 72
+                        radius: 20
                         color: node.sel
                             ? Theme.alpha(Theme.accent, 0.17)
-                            : (nodeHover.hovered
-                                ? Theme.alpha(Theme.fg, 0.10)
+                            : (node.hoveredNow
+                                ? Theme.alpha(Theme.accent, 0.13)
                                 : Theme.alpha(Theme.fg, 0.055))
-                        border.width: node.sel ? 1.5 : 1
+                        border.width: node.sel ? 1.5 : (node.hoveredNow ? 1.3 : 1)
                         border.color: node.sel
                             ? Theme.alpha(Theme.accent, 0.75)
-                            : Theme.alpha(Theme.fg, 0.09)
+                            : (node.hoveredNow
+                                ? Theme.alpha(Theme.accent, 0.55)
+                                : Theme.alpha(Theme.fg, 0.09))
 
                         Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                        Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                         Image {
                             id: nodeIcon
 
                             anchors.centerIn: parent
-                            width: 30
-                            height: 30
+                            width: 46
+                            height: 46
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
                             source: root.iconFor(node.modelData)
@@ -605,7 +597,7 @@ Scope {
                             text: root.mode === "windows" ? "󰖯" : "󰀻"
                             color: node.sel ? Theme.accent : Theme.muted
                             font.family: Theme.font
-                            font.pixelSize: 18
+                            font.pixelSize: 26
                         }
                     }
 
@@ -614,7 +606,7 @@ Scope {
                         visible: node.sel
                         anchors.fill: tile
                         anchors.margins: -5
-                        radius: 19
+                        radius: 25
                         color: "transparent"
                         border.width: 1
                         border.color: Theme.alpha(Theme.accent, 0.5)
@@ -631,10 +623,7 @@ Scope {
                         anchors.fill: parent
                         enabled: node.shown
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.selected = node.rank
-                            root.activate(node.rank)
-                        }
+                        onClicked: root.activate(node.rank)
                     }
                 }
             }

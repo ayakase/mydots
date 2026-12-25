@@ -1,5 +1,10 @@
-// layouts/launchers/list/Launcher.qml — list launcher: a soft card with a
-// vertical list of apps, drifting petals and an accent selection petal.
+// layouts/launchers/list/Launcher.qml — "Petal rolodex" vertical launcher.
+//
+// Instead of a flat list, the current selection sits in a full petal card at
+// the centre of a vertical wheel: neighbours above/below shrink, fade and
+// recede along an arc, and reaching either end wraps around like a rolodex.
+// Arrow keys / PgUp / PgDn or the mouse wheel turn the wheel; hovering a
+// neighbour only highlights it, clicking launches that row directly.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -12,19 +17,21 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: 580
+    readonly property int panelW: 620
     readonly property int panelH: 700
     readonly property int maxVisible: 16
-    readonly property real rowH: 36
-    readonly property real listX: 20
-    readonly property real listY: 82
-    readonly property real listW: root.panelW - 40
-    readonly property real listH: root.maxVisible * root.rowH
+
+    readonly property real carouselX: 20
+    readonly property real carouselY: 82
+    readonly property real carouselW: root.panelW - 40
+    readonly property real carouselH: root.panelH - root.carouselY - 48
+    readonly property real rowH: 84
+    readonly property real rowStep: 70
+    readonly property real centerY: root.carouselH / 2
 
     property string mode: "apps"
     property bool hosted: true
     property bool previewOn: false
-    property bool hoverReady: false
 
     readonly property alias open: life.open
     readonly property alias shown: life.shown
@@ -32,7 +39,6 @@ Scope {
     readonly property alias lifeProgress: life.progress
 
     signal surfaceIdle()
-    property int hoverIndex: -1
     property string query: ""
     property int selected: 0
 
@@ -72,6 +78,43 @@ Scope {
         }
         return ((e.name || "") + " " + (e.genericName || "") + " " +
                 (e.comment || "") + " " + (e.id || "")).toLowerCase().includes(q)
+    }
+
+    function detailFor(e) {
+        if (!e) return ""
+        if (root.mode === "windows") return root.appClass(e) || "Window"
+        return e.genericName || e.comment || e.id || "Application"
+    }
+
+    // signed circular distance from the current selection (rolodex wrap)
+    function offsetFor(rank) {
+        const n = root.shownCount
+        if (rank < 0 || rank >= n) return 99
+        if (n <= 1) return 0
+        let d = (rank - root.selected) % n
+        if (d > n / 2) d -= n
+        if (d < -n / 2) d += n
+        return d
+    }
+
+    function scaleFor(off) {
+        const a = Math.abs(off)
+        if (a === 0) return 1.0
+        if (a === 1) return 0.88
+        if (a === 2) return 0.78
+        if (a === 3) return 0.70
+        if (a === 4) return 0.63
+        return 0.56
+    }
+
+    function opacityFor(off) {
+        const a = Math.abs(off)
+        if (a === 0) return 1.0
+        if (a === 1) return 0.82
+        if (a === 2) return 0.60
+        if (a === 3) return 0.38
+        if (a === 4) return 0.18
+        return 0
     }
 
     function rebuildAll(force) {
@@ -121,6 +164,7 @@ Scope {
         input.text = ""
         root.allEntries = []
         root.filtered = []
+        root.selected = 0
         root.refresh(false, true)
     }
 
@@ -128,16 +172,14 @@ Scope {
         root.previewOn = !!preview
         root.mode = m
         root.query = ""
-        root.hoverReady = false
-        root.hoverIndex = -1
         input.text = ""
+        root.selected = 0
         root.refresh(false, true)
         life.show()
         if (!root.previewOn) {
             input.forceActiveFocus()
             focusTimer.restart()
         }
-        hoverTimer.restart()
     }
 
     function dismiss() {
@@ -148,7 +190,7 @@ Scope {
 
     function moveSel(delta) {
         if (root.shownCount === 0) return
-        root.selected = Math.max(0, Math.min(root.shownCount - 1, root.selected + delta))
+        root.selected = ((root.selected + delta) % root.shownCount + root.shownCount) % root.shownCount
     }
 
     function bumpUsage(id) {
@@ -227,16 +269,6 @@ Scope {
         }
     }
 
-    Timer {
-        id: hoverTimer
-        interval: Motion.hoverSelect
-        onTriggered: {
-            root.hoverReady = true
-            if (root.hoverIndex >= 0 && root.hoverIndex < root.shownCount)
-                root.selected = root.hoverIndex
-        }
-    }
-
     SurfaceState {
         id: life
         openDuration: Motion.card
@@ -258,8 +290,7 @@ Scope {
         root.previewOn = false
         root.query = ""
         input.text = ""
-        root.hoverReady = false
-        root.hoverIndex = -1
+        root.selected = 0
         root.surfaceIdle()
     }
 
@@ -310,36 +341,39 @@ Scope {
             width: root.panelW
             height: root.panelH
             x: Math.round((parent.width - root.panelW) / 2)
-            radius: 26
+            radius: 30
             clip: true
-            color: Theme.bg
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.cardTop }
+                GradientStop { position: 0.5; color: Theme.bg }
+                GradientStop { position: 1.0; color: Theme.bg }
+            }
             border.width: 1
             border.color: Theme.accentSoft
 
-
-
             opacity: life.progress
             scale: 0.94 + 0.06 * life.progress
-            y: (Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24)) + 14 * (1 - life.progress)
+            y: Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24) + 12 * (1 - life.progress)
 
             MouseArea { anchors.fill: parent }
 
-            // drifting petals behind the content
+            // ── drifting petals ──────────────────────────────────────────
             Repeater {
                 model: [
-                    { px: 14, py: 150, r: 24, s: 8 },
-                    { px: 548, py: 238, r: -32, s: 7 },
-                    { px: 16, py: 430, r: 48, s: 7 },
-                    { px: 542, py: 520, r: -18, s: 8 },
-                    { px: 518, py: 630, r: 18, s: 8 }
+                    { px: 26, py: 156, r: 24, s: 9, c: 0, a: 0.30 },
+                    { px: 552, py: 210, r: -32, s: 8, c: 1, a: 0.26 },
+                    { px: 34, py: 404, r: 48, s: 8, c: 2, a: 0.24 },
+                    { px: 560, py: 470, r: -18, s: 9, c: 0, a: 0.28 },
+                    { px: 44, py: 596, r: 18, s: 8, c: 1, a: 0.25 },
+                    { px: 548, py: 610, r: -40, s: 7, c: 2, a: 0.22 }
                 ]
                 delegate: Rectangle {
                     required property var modelData
+
                     width: modelData.s
                     height: modelData.s * 0.62
                     radius: height / 2
-                    color: Theme.accent
-                    opacity: 0.35
+                    color: Theme.alpha([Theme.accent, Theme.teal, Theme.yellow][modelData.c], modelData.a)
                     x: modelData.px
                     rotation: modelData.r
 
@@ -362,24 +396,49 @@ Scope {
                 }
             }
 
+            // soft bloom behind the focused row
+            Rectangle {
+                x: (panel.width - width) / 2
+                y: root.carouselY + root.centerY - height / 2
+                width: 420
+                height: 420
+                radius: 210
+                color: Theme.alpha(Theme.accent, 0.055)
+
+                SequentialAnimation on scale {
+                    running: !Motion.reduced
+                    loops: Animation.Infinite
+                    NumberAnimation { from: 1.0; to: 1.06; duration: 3200; easing.type: Easing.InOutSine }
+                    NumberAnimation { from: 1.06; to: 1.0; duration: 3200; easing.type: Easing.InOutSine }
+                }
+            }
+            Rectangle {
+                x: (panel.width - width) / 2
+                y: root.carouselY + root.centerY - height / 2
+                width: 280
+                height: 280
+                radius: 140
+                color: Theme.alpha(Theme.teal, 0.035)
+            }
+
             // ── search bar ───────────────────────────────────────────────
             Rectangle {
                 id: searchBar
 
-                x: 20
+                x: 24
                 y: 20
-                width: root.panelW - 40
+                width: root.panelW - 48
                 height: 46
                 radius: 16
-                color: Theme.alpha(Theme.cardTop, 0.90)
+                color: Theme.alpha(Theme.cardTop, 0.88)
                 border.width: 1
-                border.color: input.activeFocus ? Theme.accent : Theme.accentSoft
+                border.color: input.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.12)
 
                 Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 14
+                    anchors.leftMargin: 16
                     anchors.rightMargin: 12
                     spacing: 10
 
@@ -471,15 +530,26 @@ Scope {
                 }
             }
 
-            // ── app list ─────────────────────────────────────────────────
+            // ── rolodex wheel ────────────────────────────────────────────
             Item {
-                id: listArea
+                id: carousel
 
-                x: root.listX
-                y: root.listY
-                width: root.listW
-                height: root.listH
+                x: root.carouselX
+                y: root.carouselY
+                width: root.carouselW
+                height: root.carouselH
                 clip: true
+
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    onWheel: (event) => {
+                        if (root.shownCount === 0) return
+                        const dy = event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y
+                        if (dy === 0) return
+                        root.moveSel(dy < 0 ? 1 : -1)
+                        event.accepted = true
+                    }
+                }
 
                 Repeater {
                     model: root.allEntries
@@ -491,155 +561,200 @@ Scope {
                         required property var modelData
 
                         readonly property int rank: root.filtered.indexOf(row.modelData)
-                        readonly property bool shown: row.rank >= 0 && row.rank < root.maxVisible
-                        readonly property bool sel: row.shown && row.rank === root.selected
+                        readonly property bool listed: row.rank >= 0 && row.rank < root.maxVisible
+                        readonly property int off: row.listed ? root.offsetFor(row.rank) : 99
+                        readonly property bool near: row.listed && Math.abs(row.off) <= 4
+                        readonly property bool sel: row.listed && row.off === 0
 
-                        property bool armed: false
-
-                        width: listArea.width
+                        width: carousel.width
                         height: root.rowH
-                        z: row.sel ? 5 : 1
-
-                        y: !row.armed || !row.shown
-                            ? listArea.height / 2 - root.rowH / 2
-                            : row.rank * root.rowH
-                        opacity: row.armed && row.shown ? 1 : 0
-                        scale: !row.armed ? 0.7 : (row.shown ? 1 : 0.8)
+                        y: root.centerY - root.rowH / 2
+                            + (row.listed ? row.off * root.rowStep : (root.rowH + 40))
+                        z: 20 - Math.min(10, Math.abs(row.off))
+                        opacity: row.near ? root.opacityFor(row.off) : 0
+                        scale: row.near ? root.scaleFor(row.off) : 0.56
+                        enabled: row.near
 
                         Behavior on y { NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter } }
-                        Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.normal); easing.type: Motion.enter } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
                         Behavior on scale { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
-
-                        Timer {
-                            interval: Motion.stagger + Math.min(row.index, root.maxVisible) * Motion.staggerStep
-                            running: true
-                            onTriggered: row.armed = true
-                        }
 
                         HoverHandler {
                             id: rowHover
-                            enabled: row.shown
-                            onHoveredChanged: {
-                                if (hovered && row.shown) {
-                                    if (root.hoverReady) root.selected = row.rank
-                                    else root.hoverIndex = row.rank
-                                }
-                            }
+                            enabled: row.near
                         }
 
                         Rectangle {
-                            id: rowBg
+                            id: card
 
-                            x: 0
-                            y: 1
+                            anchors.verticalCenter: parent.verticalCenter
                             width: parent.width
-                            height: root.rowH - 2
-                            radius: 12
+                            height: row.sel ? 84 : 62
+                            radius: row.sel ? 24 : 18
                             color: row.sel
-                                ? Theme.chip
-                                : (rowHover.hovered ? Theme.alpha(Theme.accent, 0.07) : "transparent")
-                            border.width: row.sel ? 1 : 0
-                            border.color: Theme.accentSoft
+                                ? Theme.alpha(Theme.accent, 0.15)
+                                : (rowHover.hovered
+                                    ? Theme.alpha(Theme.accent, 0.10)
+                                    : Theme.alpha(Theme.fg, 0.035))
+                            border.width: row.sel ? 1.5 : 1
+                            border.color: row.sel
+                                ? Theme.alpha(Theme.accent, 0.58)
+                                : (rowHover.hovered ? Theme.accentSoft : Theme.alpha(Theme.fg, 0.075))
 
+                            Behavior on height { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                            Behavior on radius { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
                             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                            Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
-                            // selected petal marker
+                            // accent spine on the selected petal
                             Rectangle {
                                 visible: row.sel
-                                x: 6
-                                y: parent.height / 2 - 7
-                                width: 14
-                                height: 14
-                                radius: 7
+                                x: 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 3
+                                height: parent.height - 28
+                                radius: 1.5
                                 color: Theme.accent
+
+                                Behavior on height { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                            }
+
+                            Rectangle {
+                                id: iconWrap
+
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: row.sel ? 18 : 24
+                                width: row.sel ? 62 : 40
+                                height: width
+                                radius: row.sel ? 19 : 12
+                                color: row.sel
+                                    ? Theme.alpha(Theme.accent, 0.20)
+                                    : (rowHover.hovered
+                                        ? Theme.alpha(Theme.accent, 0.12)
+                                        : Theme.alpha(Theme.fg, 0.055))
+                                border.width: 1
+                                border.color: row.sel
+                                    ? Theme.alpha(Theme.accent, 0.45)
+                                    : Theme.alpha(Theme.fg, 0.09)
+
+                                Behavior on width { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                                Behavior on height { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                                Behavior on radius { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                                Behavior on x { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                                Image {
+                                    id: rowIcon
+
+                                    anchors.centerIn: parent
+                                    width: row.sel ? 44 : 27
+                                    height: width
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    source: root.iconFor(row.modelData)
+
+                                    Behavior on width { NumberAnimation { duration: Motion.dur(Motion.card); easing.type: Motion.enter } }
+                                }
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "❀"
-                                    color: Theme.on
+                                    visible: rowIcon.status !== Image.Ready
+                                    text: root.mode === "windows" ? "󰖯" : "󰀻"
+                                    color: row.sel ? Theme.accent : Theme.muted
                                     font.family: Theme.font
-                                    font.pixelSize: 8
+                                    font.pixelSize: row.sel ? 24 : 15
                                 }
                             }
 
-                            Image {
-                                id: rowIcon
+                            Column {
+                                id: textCol
 
-                                x: 28
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 22
-                                height: 22
-                                fillMode: Image.PreserveAspectFit
-                                asynchronous: true
-                                source: root.iconFor(row.modelData)
-                            }
-
-                            Text {
-                                x: 28
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: rowIcon.status !== Image.Ready
-                                text: root.mode === "windows" ? "󰖯" : "󰀻"
-                                color: row.sel ? Theme.accent : Theme.muted
-                                font.family: Theme.font
-                                font.pixelSize: 14
-                            }
-
-                            Text {
-                                anchors.left: rowIcon.right
-                                anchors.leftMargin: 10
-                                anchors.right: sub.left
+                                anchors.left: iconWrap.right
+                                anchors.leftMargin: row.sel ? 16 : 12
+                                anchors.right: rightArea.left
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: !row.shown ? "" : (root.mode === "windows"
-                                    ? (row.modelData.title || "") : (row.modelData.name || ""))
-                                color: row.sel ? Theme.fg : Theme.fg
-                                font.family: Theme.font
-                                font.pixelSize: 13
-                                font.bold: row.sel
-                                elide: Text.ElideRight
+                                spacing: 3
+
+                                Text {
+                                    width: parent.width
+                                    text: !row.listed ? "" : (root.mode === "windows"
+                                        ? (row.modelData.title || "") : (row.modelData.name || ""))
+                                    color: Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: row.sel ? 16 : 12
+                                    font.bold: row.sel
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    visible: row.sel
+                                    opacity: row.sel ? 1 : 0
+                                    text: root.detailFor(row.modelData)
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                    elide: Text.ElideRight
+
+                                    Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.normal); easing.type: Motion.enter } }
+                                }
                             }
 
-                            Text {
-                                id: sub
-
-                                anchors.right: countLabel.left
-                                anchors.rightMargin: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, 170)
-                                horizontalAlignment: Text.AlignRight
-                                text: !row.shown ? "" : (root.mode === "windows"
-                                    ? root.appClass(row.modelData)
-                                    : (row.modelData.genericName || row.modelData.comment || ""))
-                                color: Theme.muted
-                                font.family: Theme.font
-                                font.pixelSize: 10
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                id: countLabel
+                            Row {
+                                id: rightArea
 
                                 anchors.right: parent.right
-                                anchors.rightMargin: 14
+                                anchors.rightMargin: 18
                                 anchors.verticalCenter: parent.verticalCenter
-                                visible: row.shown && root.mode === "apps" &&
-                                         (root.usage[row.modelData.id || row.modelData.name] || 0) > 0
-                                text: row.shown && root.mode === "apps"
-                                    ? (root.usage[row.modelData.id || row.modelData.name] || 0) + "×" : ""
-                                color: Theme.accent
-                                font.family: Theme.font
-                                font.pixelSize: 10
+                                spacing: 8
+
+                                Text {
+                                    visible: row.sel && root.mode === "apps"
+                                        && (root.usage[row.modelData.id || row.modelData.name] || 0) > 0
+                                    text: root.mode === "apps"
+                                        ? (root.usage[row.modelData.id || row.modelData.name] || 0) + "×" : ""
+                                    color: Theme.accent
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+
+                                Rectangle {
+                                    visible: row.sel
+                                    width: launchText.implicitWidth + 16
+                                    height: 24
+                                    radius: 8
+                                    color: Theme.alpha(Theme.accent, 0.14)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.30)
+
+                                    Text {
+                                        id: launchText
+                                        anchors.centerIn: parent
+                                        text: "↵ " + (root.mode === "windows" ? "focus" : "launch")
+                                        color: Theme.accent
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+                                }
+
+                                Text {
+                                    visible: !row.sel
+                                    text: "›"
+                                    color: rowHover.hovered ? Theme.accent : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 16
+                                }
                             }
                         }
 
                         MouseArea {
                             anchors.fill: parent
-                            enabled: row.shown
+                            enabled: row.near
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                root.selected = row.rank
-                                root.activate(row.rank)
-                            }
+                            onClicked: root.activate(row.rank)
                         }
                     }
                 }
@@ -648,7 +763,7 @@ Scope {
             // empty state
             Column {
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: 300
+                y: root.carouselY + root.centerY - 46
                 width: 320
                 spacing: 10
                 visible: root.filtered.length === 0
@@ -674,23 +789,30 @@ Scope {
 
             // footer hints
             RowLayout {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: root.panelH - 34
+                x: 28
+                y: root.panelH - 38
+                width: root.panelW - 56
+                height: 20
                 spacing: 14
 
                 Text {
+                    Layout.fillWidth: true
                     text: root.mode === "windows"
-                        ? "↑↓ select · ↵ focus · Tab apps · esc"
-                        : "↑↓ select · ↵ launch · Tab windows · esc"
-                    color: Theme.muted
-                    font.family: Theme.font
-                    font.pixelSize: 10
-                }
-                Text {
-                    text: root.shownCount + " / " + root.filtered.length
+                        ? "↑↓ / scroll turn · ↵ focus · Tab apps · esc"
+                        : "↑↓ / scroll turn · ↵ launch · Tab windows · esc"
                     color: Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 10
+                    font.pixelSize: 9
+                    elide: Text.ElideRight
+                }
+                Text {
+                    text: root.shownCount > 0
+                        ? (root.selected + 1) + " / " + root.shownCount
+                            + (root.filtered.length > root.shownCount ? " · " + root.filtered.length : "")
+                        : "0 / 0"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 9
                 }
             }
         }
