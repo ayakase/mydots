@@ -2,10 +2,10 @@
 """wallpapers.py — wallpaper picker data: images, folders, saved selection.
 
 Commands (all print JSON):
-  state                     current saved folder + wallpaper path
-  list <folder>             image files in a folder (for the carousel)
+  state                     current saved folder + wallpaper path + style
+  list <folder>             image files in a folder (for the style)
   dirs <folder>             immediate subfolders (for the folder picker)
-  save <folder> [path]      remember chosen folder / wallpaper
+  save <folder> [path] [style]  remember chosen folder / wallpaper / style
 """
 import json
 import os
@@ -18,6 +18,8 @@ DEFAULT_DIR = HOME / "Documents" / "Wallpapers"
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or str(HOME / ".local" / "state")) / "mydots"
 STATE_FILE = STATE_DIR / "wallpaper.json"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
+STYLES = {"fan", "carousel"}
+DEFAULT_STYLE = "fan"
 
 
 def resolve(value):
@@ -28,14 +30,21 @@ def image_url(path):
     return "file://" + quote(str(path))
 
 
+def normalize_style(value):
+    value = str(value or "").strip()
+    return value if value in STYLES else DEFAULT_STYLE
+
+
 def read_state():
     folder = DEFAULT_DIR
     path = ""
+    style = DEFAULT_STYLE
     try:
         data = json.loads(STATE_FILE.read_text())
         if data.get("folder"):
             folder = resolve(data["folder"])
         path = str(data.get("path") or "")
+        style = normalize_style(data.get("style"))
     except Exception:
         pass
     if not folder.is_dir():
@@ -45,15 +54,20 @@ def read_state():
         "home": str(HOME),
         "folder": str(folder),
         "path": path,
+        "style": style,
     }
 
 
-def write_state(folder, path):
+def write_state(folder, path, style=None):
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     folder = resolve(folder) if folder else DEFAULT_DIR
-    payload = {"folder": str(folder), "path": str(path or "")}
+    payload = {
+        "folder": str(folder),
+        "path": str(path or ""),
+        "style": normalize_style(style),
+    }
     STATE_FILE.write_text(json.dumps(payload))
-    return {"ok": True, "folder": payload["folder"], "path": payload["path"]}
+    return {"ok": True, **payload}
 
 
 def list_images(folder):
@@ -92,7 +106,7 @@ def list_dirs(folder):
 def cmd_save(args):
     payload = read_state()
     if not args:
-        return write_state(payload["folder"], payload["path"])
+        return write_state(payload["folder"], payload["path"], payload["style"])
     folder = resolve(args[0])
     if len(args) > 1:
         path = args[1]
@@ -100,7 +114,8 @@ def cmd_save(args):
         path = payload["path"]
     else:
         path = ""
-    return write_state(folder, path)
+    style = args[2] if len(args) > 2 else payload["style"]
+    return write_state(folder, path, style)
 
 
 def main():

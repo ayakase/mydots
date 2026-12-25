@@ -1,0 +1,38 @@
+# Wallpaper styles
+
+`WallpaperPanel.qml` owns the sheet, folder picker, apply logic (`aww img`)
+and the persistent selected index. The visual selector is pluggable: styles
+are standalone QML files in this folder, loaded by `Loader` and selected from
+the top-right `Fan` / `Strip` buttons (or `S` to cycle). The chosen style id
+is stored as `style` in `~/.local/state/mydots/wallpaper.json`;
+
+## Contract
+
+Every style root is an `Item` with:
+
+| Member | Meaning |
+|---|---|
+| `property var files` | array of `{ name, path, url }` from `wallpapers.py list`; `url` is a `file://` URL suitable for `Image.source` |
+| `property real openProgress` | panel reveal progress 0..1 (use it for a rise/spread/entrance effect) |
+| `property bool inputEnabled` | false while the folder picker is open; navigation/click handlers should return early |
+| `property int selectedIndex` | style-owned current selection (0..files.length-1, or -1 when empty) |
+| `signal picked(int index)` | emit when the user selects a different card (parent stores it for `Enter` to apply) |
+| `function reset(index)` | set the selection instantly without animation (called on folder reload, style switch and initial load) |
+| `function step(delta)` | move selection by ±1 (keyboard `←`/`→` and mouse wheel); update `selectedIndex`, emit `picked`, and animate |
+
+The parent overlays the title, style buttons and folder control at the top of
+the sheet, so styles should keep the top ~52 px clear and draw inside the full
+`width × height` of the sheet (height = `320` logical px).
+
+## Existing styles
+
+- **Fan** (`WallpaperFan.qml`) — the deck fans out as slightly rounded
+  portrait cards rising from the bottom; the centre card rises/straightens
+  and scales up, cards rotate around a soft arc, click a card to slide it to
+  centre; circular endless selection.
+- **Strip** (`WallpaperCarousel.qml`) — endless horizontal band of touching
+  slanted parallelogram cards; the selected card scales and centres.
+
+To add a style: copy one of these files, implement the contract above, add an
+entry to `styleOptions` in `WallpaperPanel.qml`, and map its id in
+`styleSource` (and add its id to `STYLES` in `scripts/wallpapers.py`).

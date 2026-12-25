@@ -116,7 +116,8 @@ home/.config/quickshell/mydots/
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
     layouts/bars/scoop/            self-contained top bar family: Bar, Host, BandSlot,
                                    BandDrop, BlobBackdrop, BlobPhysics, WallpaperPanel,
-                                   shaders/, widgets/, panels/
+                                   wallpaper/ (plug-in styles + README), shaders/,
+                                   widgets/, panels/
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
@@ -186,17 +187,28 @@ overlay itself). State: `~/.local/state/mydots/layouts.json`.
 The wall icon in the bar, `Super + Shift + W`, or
 `qs -c mydots ipc call panels toggle wallpaper` opens a full-width
 square-cornered sheet that slides up from below, floating a small gap above
-the bottom edge. Wallpapers form one endless, touching loop of slanted
-parallelogram thumbnails with equal space above and below; the selected tile
-scales up and animates to the centre (wrapping past either end back to the
-start). Click a tile, scroll, or use `←`/`→` to move the selection only;
-pressing `Return`/`Enter` applies the selected wallpaper with `awww` (it also
-saves it to the state file). `Esc` or clicking above the sheet closes it.
+the bottom edge.
+
+The selector is pluggable (`layouts/bars/scoop/wallpaper/` — see its
+`README.md` for the style contract). Two styles ship now, switchable with the
+top-right `Fan` / `Strip` buttons (or `S`, persisted as `style` in the state
+file):
+
+- **Fan** (default) — the deck spreads out from the bottom as a hand of
+  slightly rounded cards; the selected card rises, straightens and scales up
+  at the centre while the rest fan along a soft arc. Clicking a card slides it
+  to the centre; circular endless selection.
+- **Strip** — endless horizontal row of touching slanted parallelogram
+  cards with the selected card scaled and centred.
+
+In both styles `←`/`→` or the mouse wheel moves the selection only; pressing
+`Return`/`Enter` applies the selected wallpaper with `awww` (and saves it).
+`Esc` or clicking above the sheet closes it.
 
 The source folder defaults to `~/Documents/Wallpapers`. The small folder
 control in the top-right corner (or `F`) opens a folder browser (`↑`/Up,
 `Home`, directory list, **Use this folder**) to pick another folder. The
-chosen folder and wallpaper path are saved to
+chosen folder, wallpaper path and style are saved to
 `~/.local/state/mydots/wallpaper.json`; `wallpaper-start.sh` reads that file at
 login and restores the selected wallpaper (falling back to the bundled
 wallpaper if missing).
