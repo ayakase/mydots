@@ -156,6 +156,12 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "wallpaper"
+        function style(id: string) { WallpaperStyle.setStyle(id) }
+        function current(): string { return WallpaperStyle.styleId }
+    }
+
+    IpcHandler {
         target: "theme"
         function menu() {
             if (shellMenu.open) shellMenu.dismiss()

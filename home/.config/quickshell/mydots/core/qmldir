@@ -2,6 +2,7 @@ singleton Theme 1.0 Theme.qml
 singleton Motion 1.0 Motion.qml
 singleton Colorway 1.0 Colorway.qml
 singleton ShellLayout 1.0 ShellLayout.qml
+singleton WallpaperStyle 1.0 WallpaperStyle.qml
 singleton Panels 1.0 Panels.qml
 singleton SystemStats 1.0 SystemStats.qml
 Keycap 1.0 Keycap.qml

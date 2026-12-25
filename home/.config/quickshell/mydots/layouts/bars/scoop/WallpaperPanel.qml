@@ -31,16 +31,10 @@ PanelWindow {
     property bool ready: false
 
     // wallpaper style id; styles are self-contained files under wallpaper/
-    // following the contract in wallpaper/README.md.
-    property string styleId: "fan"
-    // style metadata: `overlay: true` styles draw directly over the desktop
-    // (transparent full-height layer); the others use the bottom sheet.
-    readonly property var styleOptions: [
-        { id: "fan", label: "Fan", overlay: true },
-        { id: "louver", label: "Louver", overlay: true },
-        { id: "mobile", label: "Mobile", overlay: true },
-        { id: "carousel", label: "Strip", overlay: false }
-    ]
+    // following the contract in wallpaper/README.md. The shared singleton
+    // also lets the Super+U shell menu pick the style.
+    readonly property string styleId: WallpaperStyle.styleId
+    readonly property var styleOptions: WallpaperStyle.styles
     readonly property string styleSource: {
         switch (panel.styleId) {
         case "louver": return "wallpaper/WallpaperLouver.qml"
@@ -52,15 +46,11 @@ PanelWindow {
     readonly property bool overlayStyle: panel.styleMetaFor(panel.styleId).overlay === true
 
     function styleMetaFor(id) {
-        for (let i = 0; i < panel.styleOptions.length; ++i)
-            if (panel.styleOptions[i].id === id) return panel.styleOptions[i]
-        return panel.styleOptions[0]
+        return WallpaperStyle.metaFor(id)
     }
 
     function normalizeStyle(id) {
-        for (let i = 0; i < panel.styleOptions.length; ++i)
-            if (panel.styleOptions[i].id === id) return id
-        return "fan"
+        return WallpaperStyle.normalize(id)
     }
 
     property bool pickerOpen: false
@@ -107,7 +97,7 @@ PanelWindow {
 
     function saveState(folder, path) {
         saveProc.command = ["python3", panel.scriptPath, "save",
-            folder || "", path || "", panel.styleId || "fan"]
+            folder || "", path || "", WallpaperStyle.styleId || "fan"]
         saveProc.running = true
     }
 
@@ -186,9 +176,8 @@ PanelWindow {
     function setStyle(id) {
         if (panel.normalizeStyle(id) !== id) return
         if (id === panel.styleId) return
-        panel.styleId = id
         panel.pickerOpen = false
-        panel.saveState(panel.wallFolder, panel.currentPath)
+        WallpaperStyle.setStyle(id)
     }
 
     function cycleStyle() {
@@ -726,7 +715,6 @@ PanelWindow {
                     panel.wallFolder = payload.folder || (panel.homeDir + "/Documents/Wallpapers")
                     panel.currentPath = payload.path || ""
                     panel.pendingSelectPath = panel.currentPath
-                    panel.styleId = panel.normalizeStyle(payload.style)
                     panel.stateLoaded = true
                     panel.runList(panel.wallFolder)
                 } catch (e) {

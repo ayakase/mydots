@@ -109,15 +109,15 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 home/.config/hypr/                 Hyprland Lua config, hypridle, hyprsunset
 home/.config/quickshell/mydots/
     shell.qml                      entry point: loads the bar + launcher + power + menu
-    core/                          shared tokens, palette/layout state, stats, shell surfaces
-        Theme.qml Motion.qml Colorway.qml ShellLayout.qml SystemStats.qml Panels.qml
-        SurfaceState.qml SurfaceHost.qml Preview.qml LockScreen.qml ShellMenu.qml
-        Notifications.qml NotificationCard.qml
+    core/                          shared tokens, palette/layout/wallpaper-style state, stats, shell surfaces
+        Theme.qml Motion.qml Colorway.qml ShellLayout.qml WallpaperStyle.qml
+        SystemStats.qml Panels.qml SurfaceState.qml SurfaceHost.qml Preview.qml
+        LockScreen.qml ShellMenu.qml Notifications.qml NotificationCard.qml
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
-    layouts/bars/scoop/            self-contained top bar family: Bar, Host, BandSlot,
-                                   BandDrop, BlobBackdrop, BlobPhysics, WallpaperPanel,
-                                   wallpaper/ (plug-in styles + README), shaders/,
-                                   widgets/, panels/
+    layouts/bars/scoop/            self-contained top bar family: Bar, BarSpace, Host,
+                                   BandSlot, BandDrop, BlobBackdrop, BlobPhysics,
+                                   WallpaperPanel, wallpaper/ (plug-in styles + README),
+                                   shaders/, widgets/, panels/
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
     layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
@@ -131,13 +131,24 @@ home/.local/share/mydots/          session scripts + wallpaper
 
 ## Shell menu
 
-`Super + U` opens the drawer from the left edge. Colours are
-at the top, layouts below (scroll with the wheel if the screen is short).
-`Esc` closes, `1`–`9` quick-pick a palette, and clicking a layout applies it.
-Pressing `Super + U` again closes the drawer.
+`Super + U` opens the drawer from the left edge, top-aligned with the tiled
+windows below the bar (`ShellLayout.windowTop`, 52 logical px). Colours are at
+the top, layouts below, then a **WALLPAPER** section for the picker styles
+(scroll with the wheel if the screen is short). `Esc` closes, `1`–`9`
+quick-pick a palette, clicking a layout applies it, and clicking a wallpaper
+tile switches the picker style live (same state as the picker's style buttons
+and `S`). Pressing `Super + U` again closes the drawer.
+
+The top bar is a full-screen overlay so its SDF blob can host dropdowns, which
+means it cannot reserve space itself; an invisible 1×1 `BarSpace` layer surface
+holds a 42 px top exclusive zone, so Hyprland tiles windows below the bar
+instead of letting the bar cover their top edge. Monitor `reserved` reports
+`[0, 42, 0, 0]`, and tiled windows begin at y = 52 (42 bar reserve + 8
+`gaps_out` + 2 border).
 
 IPC still exposes both sections, e.g. `theme menu` and `layout menu` toggle the
-same drawer at the colour / layout section.
+same drawer at the colour / layout section. Wallpaper style can be driven with
+`qs -c mydots ipc call wallpaper style louver` / `current`.
 
 ### Colours (rest-to-preview, click commits)
 
@@ -196,7 +207,8 @@ sheet floating a small gap above the bottom edge.
 
 The selector is pluggable (`layouts/bars/scoop/wallpaper/` — see its
 `README.md` for the style contract). Four styles ship now, switchable with the
-top-right style buttons (or `S`, persisted as `style` in the state file):
+top-right style buttons, the WALLPAPER tiles in the `Super + U` shell menu, or
+`S` (persisted as `style` in the state file):
 
 - **Fan** (default) — a dense hand-fan of large, slightly rounded cards
   floating directly over the desktop with no sheet background and no hand.

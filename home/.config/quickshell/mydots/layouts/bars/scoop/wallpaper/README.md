@@ -3,8 +3,10 @@
 `WallpaperPanel.qml` owns the sheet, folder picker, apply logic (`aww img`)
 and the persistent selected index. The visual selector is pluggable: styles
 are standalone QML files in this folder, loaded by `Loader` and selected from
-the top-right style buttons (or `S` to cycle; overlay styles and Strip are
-listed in that order). The chosen style id
+the top-right style buttons, the WALLPAPER tiles in the Super+U shell menu, or
+`S` to cycle (overlay styles and Strip are listed in that order). Both pickers
+share the `WallpaperStyle` singleton, so a change in one updates the other
+live. The chosen style id
 is stored as `style` in `~/.local/state/mydots/wallpaper.json`;
 
 ## Contract

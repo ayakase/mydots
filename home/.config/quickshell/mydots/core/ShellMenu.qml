@@ -366,9 +366,10 @@ Scope {
             id: card
 
             width: root.cardW
-            height: Math.min(parent.height - 24, contentColumn.implicitHeight + root.pad * 2)
+            height: Math.min(parent.height - ShellLayout.windowTop - 12,
+                contentColumn.implicitHeight + root.pad * 2)
             x: Motion.lerp(-(root.cardW + 32), 12, life.progress)
-            y: 12
+            y: ShellLayout.windowTop
             radius: 22
             color: Theme.bg
             border.width: 1
@@ -789,6 +790,117 @@ Scope {
                                             onExited: root.leaveLayout(section.modelData.key, optTile.modelData.id)
                                             onClicked: root.commitLayout(section.modelData.key, optTile.modelData.id)
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ── wallpaper picker style ────────────────────────
+                    Column {
+                        width: contentColumn.width
+                        spacing: 6
+
+                        RowLayout {
+                            width: parent.width
+                            spacing: 8
+
+                            Text {
+                                text: "WALLPAPER"
+                                color: Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 9
+                                font.bold: true
+                                font.letterSpacing: 1.4
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                text: "Super+Shift+W · click to pick"
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 9
+                                horizontalAlignment: Text.AlignRight
+                            }
+                            Text {
+                                text: WallpaperStyle.labelFor(WallpaperStyle.styleId)
+                                color: Theme.accent
+                                font.family: Theme.font
+                                font.pixelSize: 9
+                                font.bold: true
+                            }
+                        }
+
+                        Grid {
+                            id: wallpaperGrid
+
+                            width: parent.width
+                            columns: 2
+                            spacing: 6
+
+                            Repeater {
+                                model: WallpaperStyle.styles
+
+                                delegate: Rectangle {
+                                    id: wpTile
+
+                                    required property var modelData
+                                    readonly property bool on: WallpaperStyle.styleId === wpTile.modelData.id
+
+                                    width: (contentColumn.width - 6) / 2
+                                    height: 42
+                                    radius: 11
+                                    color: wpTile.on
+                                        ? Theme.alpha(Theme.accent, 0.14)
+                                        : (wpMouse.containsMouse
+                                            ? Theme.alpha(Theme.accent, 0.08)
+                                            : Theme.alpha(Theme.fg, 0.03))
+                                    border.width: 1
+                                    border.color: wpTile.on ? Theme.accent : Theme.line
+
+                                    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                                    Text {
+                                        x: 9
+                                        y: 6
+                                        width: parent.width - 14
+                                        text: wpTile.modelData.label
+                                        color: wpTile.on ? Theme.accent : Theme.fg
+                                        font.family: Theme.font
+                                        font.pixelSize: 10
+                                        font.bold: wpTile.on
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        x: 9
+                                        y: 23
+                                        width: parent.width - 14
+                                        text: wpTile.modelData.desc
+                                        color: Theme.muted
+                                        font.family: Theme.font
+                                        font.pixelSize: 8
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        x: parent.width - 15
+                                        y: 5
+                                        visible: wpTile.on
+                                        text: "✓"
+                                        color: Theme.accent
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+
+                                    MouseArea {
+                                        id: wpMouse
+
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+
+                                        onClicked: WallpaperStyle.setStyle(wpTile.modelData.id)
                                     }
                                 }
                             }

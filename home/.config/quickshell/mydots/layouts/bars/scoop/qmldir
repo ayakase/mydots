@@ -5,3 +5,4 @@ BandDrop 1.0 BandDrop.qml
 WallpaperPanel 1.0 WallpaperPanel.qml
 Bar 1.0 Bar.qml
 Host 1.0 Host.qml
+BarSpace 1.0 BarSpace.qml

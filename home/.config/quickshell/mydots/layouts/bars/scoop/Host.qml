@@ -8,4 +8,8 @@ Item {
         model: Quickshell.screens
         Bar {}
     }
+    Variants {
+        model: Quickshell.screens
+        BarSpace {}
+    }
 }

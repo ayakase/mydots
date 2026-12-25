@@ -241,6 +241,13 @@ def main():
         out = list_dirs(rest[0] if rest else read_state()["folder"])
     elif cmd == "save":
         out = cmd_save(rest)
+    elif cmd == "style":
+        payload = read_state()
+        style = str(rest[0]).strip() if rest else ""
+        if style not in STYLES:
+            out = {"ok": False, "error": "unknown style", "style": payload["style"]}
+        else:
+            out = write_state(payload["folder"], payload["path"], style)
     else:
         out = {"ok": False, "error": f"unknown command {cmd}"}
     sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
