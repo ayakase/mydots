@@ -10,3 +10,4 @@ QuickPanel 1.0 QuickPanel.qml
 SystemPanel 1.0 SystemPanel.qml
 TrayPanel 1.0 TrayPanel.qml
 WorkspacePanel 1.0 WorkspacePanel.qml
+OpenCodePanel 1.0 OpenCodePanel.qml

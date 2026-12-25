@@ -29,7 +29,7 @@ not vendored — install them from the list below.
 |---|---|---|
 | Compositor | Hyprland (animations, workspaces, binds, rules) | `.config/hypr/hyprland.lua` |
 | Shell | Quickshell: bar, launcher, power, lock, menus, notifications | `.config/quickshell/mydots/` |
-| Shell data | small Python helpers (stats, bluetooth, cava, openrouter, wallpapers) | `.config/quickshell/mydots/scripts/` |
+| Shell data | small Python helpers (stats, bluetooth, cava, openrouter, opencode, wallpapers) | `.config/quickshell/mydots/scripts/` |
 | Idle / night light | `hypridle`, `hyprsunset` | `.config/hypr/` |
 | Wallpaper | `awww` | `share/mydots/bin/wallpaper-start.sh` |
 | Clipboard store | `cliphist` + `wl-clipboard` | — |
@@ -200,6 +200,19 @@ chosen folder and wallpaper path are saved to
 `~/.local/state/mydots/wallpaper.json`; `wallpaper-start.sh` reads that file at
 login and restores the selected wallpaper (falling back to the bundled
 wallpaper if missing).
+
+### OpenCode panel
+
+The OpenCode pill next to OpenRouter (`󰘦 $today · $month`) polls
+`scripts/opencode-panel.py` every 120 s and opens this bar family's dropdown
+panel on click/hover. It combines the Console API usage export (`GET
+/console/api/v2/usage/export?range=90d`, Bearer
+`OPENCODE_CONSOLE_API_KEY` — must be exported in the environment Quickshell
+starts in) with the local OpenCode service limits endpoint from
+`~/.local/state/opencode/service.json` (Basic auth). The panel shows today /
+month / 30-day spend, Go allowance meters, budgets, top models and a 7-day UTC
+bar chart; missing sections are hidden. Errors never expose the key and fall
+back to `󰘦 N/A`.
 
 IPC:
 `qs -c mydots ipc call theme menu | toggle | dismiss | state | next | prev |

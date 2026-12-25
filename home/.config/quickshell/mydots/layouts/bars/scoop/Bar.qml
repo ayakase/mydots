@@ -276,6 +276,16 @@ PanelWindow {
         }
 
         BandSlot {
+            id: ocSlot
+            onHovered: (active) => active ? root.hoverOpen("opencode") : root.hoverLeave("opencode")
+            onClicked: root.togglePanel("opencode")
+            OpenCode {
+                id: ocWidget
+                onActivated: root.togglePanel("opencode")
+            }
+        }
+
+        BandSlot {
             id: btSlot
             onHovered: (active) => active ? root.hoverOpen("bluetooth") : root.hoverLeave("bluetooth")
             onClicked: btWidget.openManager()
@@ -344,6 +354,15 @@ PanelWindow {
         barBottom: root.bandHeight
         panelWidth: 470
         OpenRouterPanel { widget: orWidget }
+    }
+
+    BandDrop {
+        id: ocPop
+        panelId: "opencode"
+        anchorItem: ocSlot
+        barBottom: root.bandHeight
+        panelWidth: 470
+        OpenCodePanel { widget: ocWidget }
     }
 
     BandDrop {
