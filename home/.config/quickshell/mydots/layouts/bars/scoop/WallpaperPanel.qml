@@ -38,14 +38,12 @@ PanelWindow {
     readonly property var styleOptions: [
         { id: "fan", label: "Fan", overlay: true },
         { id: "louver", label: "Louver", overlay: true },
-        { id: "flap", label: "Flap", overlay: true },
         { id: "mobile", label: "Mobile", overlay: true },
         { id: "carousel", label: "Strip", overlay: false }
     ]
     readonly property string styleSource: {
         switch (panel.styleId) {
         case "louver": return "wallpaper/WallpaperLouver.qml"
-        case "flap": return "wallpaper/WallpaperFlap.qml"
         case "mobile": return "wallpaper/WallpaperMobile.qml"
         case "carousel": return "wallpaper/WallpaperCarousel.qml"
         default: return "wallpaper/WallpaperFan.qml"

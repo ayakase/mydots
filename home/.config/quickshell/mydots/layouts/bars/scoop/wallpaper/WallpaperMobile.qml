@@ -1,8 +1,9 @@
-// WallpaperMobile.qml — "Mobile" wallpaper style: prints hang from thin cords
-// on a horizontal rail like a hanging mobile; the selected print hangs lowest
-// at centre, the rest rise and shrink outwards, tipping like a balance on
-// selection changes. Cords drop out of the rail on open with a small stagger.
-// Circular endless selection; no sheet background (overlay style).
+// WallpaperMobile.qml — "Mobile" wallpaper style: landscape prints hang from
+// thin cords on a horizontal rail like a hanging mobile; the selected print
+// hangs lowest at centre, the rest rise, shrink and overlap outwards, tipping
+// slightly like a balance on selection changes. Cords drop out of the rail on
+// open with a small stagger. Circular endless selection; no sheet background
+// (overlay style).
 // Contract: files, openProgress, inputEnabled, selectedIndex, picked, reset(), step().
 import QtQuick
 import "../../../../core"
@@ -17,12 +18,14 @@ Item {
     signal picked(int index)
 
     readonly property int count: root.files ? root.files.length : 0
-    readonly property real baseW: 220
-    readonly property real baseH: 306
+    // landscape prints (14:9); responsive so short screens still fit the rail
+    readonly property real baseH: Math.min(270, Math.max(180, Math.round(root.height * 0.225)))
+    readonly property real baseW: Math.round(root.baseH * 14 / 9)
     readonly property real railY: 108
-    readonly property real railW: Math.min(root.width - 360, 1480)
+    readonly property real railW: Math.min(root.width - 280, 1560)
     readonly property real centerX: root.width / 2
     readonly property real selectedTop: Math.round(root.height * 0.56)
+    readonly property real topLimit: root.railY + 18
     readonly property real entrance: Math.max(0, Math.min(1, root.openProgress))
 
     // continuous selection position for smooth circular stepping
@@ -43,24 +46,32 @@ Item {
     }
 
     function visibleHalf() {
-        return Math.min(3.4, Math.max(0.6, root.count / 2 - 0.35))
+        return Math.min(3.0, Math.max(1.6, root.count / 2 - 0.35))
     }
 
     function cardScale(ap) {
-        return 1 / (1 + 0.34 * Math.pow(ap, 1.08))
+        return 1 / (1 + 0.32 * Math.pow(ap, 1.05))
     }
 
+    // x offset from centre: wide at first, easing so outer prints overlap
     function attachX(ap, dir) {
-        return root.centerX + dir * (204 * ap + 8 * ap * ap)
+        return root.centerX + dir * (335 * ap - 25 * ap * ap)
+    }
+
+    // 0..1 rise toward the rail, shared by available vertical space
+    function riseFrac(ap) {
+        const t = Math.max(0, Math.min(1, ap / 3.0))
+        return Math.pow(t, 1.65)
     }
 
     function finalTop(ap) {
-        return root.selectedTop - 120 * ap - 22 * ap * ap
+        return root.selectedTop
+            - (root.selectedTop - root.topLimit) * root.riseFrac(ap)
     }
 
     function cardOpacityFor(ap) {
         const h = root.visibleHalf()
-        return Math.max(0, Math.min(1, (h - ap) / 0.9))
+        return Math.max(0, Math.min(1, (h - ap) / 0.8))
     }
 
     // 0..1 drop progress; outer prints drop first, selected drops last
@@ -197,7 +208,7 @@ Item {
             readonly property real ay: root.railY
                 + (root.finalTop(card.ap) - root.railY) * card.drop
             readonly property real fade: root.cardOpacityFor(card.ap)
-            readonly property real cardRadius: Math.max(5, Math.round(card.w * 0.0636))
+            readonly property real cardRadius: Math.max(6, Math.round(card.w * 0.043))
             readonly property bool selected: card.ap < 0.5
             readonly property bool hovered: cardMouse.containsMouse && !card.selected
 
@@ -206,8 +217,8 @@ Item {
             y: card.ay
             width: card.w
             height: card.h
-            rotation: card.dir * card.ap * 1.4
-                + root.swing * root.swingDir * 4.5 * (1 - 0.08 * card.ap)
+            rotation: card.dir * Math.min(card.ap, 3.2) * 2.4
+                + root.swing * root.swingDir * 4.5 * (1 - 0.06 * card.ap)
             transformOrigin: Item.Top
             z: 12 - card.ap * 1.5
             opacity: card.fade * Math.min(1, root.entrance * 3)
@@ -221,7 +232,8 @@ Item {
             Image {
                 anchors.fill: parent
                 source: card.modelData
-                    ? (card.modelData.thumb || card.modelData.url) : ""
+                    ? (card.modelData.land || card.modelData.strip || card.modelData.url)
+                    : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true

@@ -16,11 +16,11 @@ Item {
     signal picked(int index)
 
     readonly property int count: root.files ? root.files.length : 0
-    readonly property real cardH: Math.min(336, Math.max(220, root.height * 0.27))
+    readonly property real cardH: Math.min(420, Math.max(260, root.height * 0.34))
     readonly property real cardW: Math.round(root.cardH * 0.72)
-    readonly property real slatW: Math.max(24, Math.round(root.cardW * 0.155))
-    readonly property real gap: 7
-    readonly property real cardRadius: 14
+    readonly property real slatW: Math.max(30, Math.round(root.cardW * 0.16))
+    readonly property real gap: 14
+    readonly property real cardRadius: Math.max(10, Math.round(root.cardW * 0.0575))
     readonly property real baseY: Math.round(root.height * 0.52 - root.cardH / 2)
 
     readonly property real entrance: Math.max(0, Math.min(1, root.openProgress))
@@ -125,9 +125,10 @@ Item {
             readonly property real openness: root.opennessFor(card.index)
             readonly property real absPhase: Math.abs(card.phase)
             readonly property real w: root.slotWidth(card.index)
-            readonly property real ripple: Math.sin(Math.PI * card.openness) * 8 * root.expand
+            readonly property real ripple: Math.sin(Math.PI * card.openness) * 6 * root.expand
+            // every slat shares the same baseline; the open one is never lifted
             readonly property real slotY: root.baseY + (1 - root.spread) * 44
-                + card.ripple - 6 * card.openness * root.expand
+                + card.ripple
             readonly property bool selected: card.openness > 0.55
             readonly property bool hovered: cardMouse.containsMouse && !card.selected
 
