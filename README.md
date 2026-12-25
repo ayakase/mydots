@@ -36,7 +36,7 @@ not vendored — install them from the list below.
 | Shell data | small Python helpers (stats, bluetooth, cava, openrouter, opencode, wallpapers) | `.config/quickshell/mydots/scripts/` |
 | Idle / night light | `hypridle`, `hyprsunset` | `.config/hypr/` |
 | Wallpaper | `awww` | `share/mydots/bin/wallpaper-start.sh` |
-| Clipboard store | `cliphist` + `wl-clipboard` | — |
+| Clipboard | own history in `mydots.db` + `wl-clipboard` + `wl-clip-persist` | `.config/quickshell/mydots/scripts/state.py` |
 | Terminal | kitty | `.config/kitty/` |
 | Shell (zsh) | zsh + starship | `.config/zsh/` |
 
@@ -46,7 +46,7 @@ not vendored — install them from the list below.
 # Hyprland + shell
 sudo pacman -S --needed hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
   quickshell hypridle hyprsunset awww \
-  wl-clipboard cliphist grim slurp satty brightnessctl \
+  wl-clipboard wl-clip-persist grim slurp satty brightnessctl \
   pipewire pipewire-pulse wireplumber networkmanager bluez bluez-utils \
   power-profiles-daemon lm_sensors playerctl jq python
 
@@ -89,8 +89,9 @@ Rollback: `./uninstall.sh --yes` or restore the backup tarball.
 ## State
 
 All durable shell state lives in **one SQLite database**:
-`~/.local/state/mydots/mydots.db` (`scripts/state.py`, table `kv`, one JSON
-value per key):
+`~/.local/state/mydots/mydots.db` (`scripts/state.py`). It has two tables.
+
+Table `kv` stores one JSON value per shell setting:
 
 | Key | Contents |
 |---|---|
@@ -103,19 +104,28 @@ value per key):
 | `caffeine` | caffeine mode boolean |
 | `cava` | optional visualiser overrides |
 
+Table `clipboard` stores clipboard history (text + images) in the same DB:
+`id`, `ts`, `kind` (`text`/`image`), `mime`, `size`, `sha256` (unique),
+`text` or `blob`, `width`, `height`. Entries are deduplicated by SHA-256 — copying
+the same content again only bumps `ts` — and pruned to **300 entries / 30 days /
+100 MiB** by default (override with `MYDOTS_CLIP_MAX_ENTRIES`,
+`MYDOTS_CLIP_MAX_AGE_DAYS`, `MYDOTS_CLIP_MAX_BYTES`).
+
 `scripts/state.py get <key>` / `set <key> <json>` / `delete <key>` /
-`keys` / `migrate` is the CLI used by QML and the Python helpers. Legacy
+`keys` / `migrate` is the CLI used by QML and the Python helpers for settings,
+and `state.py clipboard list | store [text|image] | get <id> | copy <id> |
+delete <id> | clear | prune | import-cliphist` manages clipboard history. Legacy
 per-file state is imported automatically on first access and the old files are
-removed.
+removed; an existing `cliphist` history can be imported once with
+`clipboard import-cliphist` (then `~/.cache/cliphist` is no longer used).
 
 Not part of state: **config** stays in the repo under `~/.config/quickshell/mydots`
 (plus `~/.config/hypr`, `~/.config/kitty`), **assets/scripts** in
 `~/.local/share/mydots`, **cache** in `~/.cache/mydots` (wallpaper thumbnails,
 clipboard previews — disposable), **pids** in `$XDG_RUNTIME_DIR/mydots/pids`,
 and `session.log` in `~/.local/state/mydots/`. External apps keep their own
-stores (`~/.cache/cliphist/db`, `~/.local/state/opencode/`,
-`~/.config/kitty/palette.conf` generated from the palette, and Hyprland's
-`hyprland.lua`).
+stores (`~/.local/state/opencode/`, `~/.config/kitty/palette.conf` generated
+from the palette, and Hyprland's `hyprland.lua`).
 
 ## Keybinds
 
@@ -322,23 +332,28 @@ bar, full height minus margins, as a glass card over the dimmed backdrop
 (clicking outside or `Esc` closes). There are no more solid/glass/petal
 variants.
 
-- **Search + history**: clipboard entries come from `cliphist list`; typing
-  filters, ↑/↓/PgUp/PgDn select, clicking or `↵` copies the entry back with
-  `cliphist decode … | wl-copy` and closes the drawer. Image entries are copied
-  with `wl-copy --type image/png|jpeg|webp|gif…` so apps receive the right MIME.
-  **Mouse hover does nothing** — it never selects, highlights or changes the
-  preview; selection only moves with the keyboard (or a click, which copies
-  immediately).
+- **Capture**: `session-start.sh` runs two watchers —
+  `wl-paste --type text --watch python3 …/scripts/state.py clipboard store text`
+  and `--type image … store image` — plus `wl-clip-persist` to keep the
+  clipboard alive. Each payload is stored in `mydots.db` (`clipboard` table),
+  deduplicated by SHA-256, and capped at 300 entries / 30 days / 100 MiB.
+- **Search + history**: entries come from `state.py clipboard list`; typing
+  filters, ↑/↓/PgUp/PgDn select, clicking or `↵` runs
+  `state.py clipboard copy <id>` (which pipes to `wl-copy` with the right MIME
+  type for text or `image/png|jpeg|webp|gif…` for images) and closes the
+  drawer. **Mouse hover does nothing** — it never selects, highlights or
+  changes the preview; selection only moves with the keyboard (or a click,
+  which copies immediately).
 - **Inline image thumbnails**: image rows in the list show a real 96px
-  thumbnail decoded lazily (`cliphist decode <id> | magick - -thumbnail
+  thumbnail decoded lazily (`state.py clipboard get <id> | magick - -thumbnail
   '96x96>' -strip png:…`) into `~/.cache/mydots/clipboard/thumbs/`, so image
   clips are recognizable directly in the list without selecting them.
 - **Live preview pane**: the right side shows the selected clip. Text is
-  decoded (`cliphist decode <id>`) and shown scrollable; image clips
-  (`[[ binary data … png 405x601 ]]`) are decoded to a per-clip file under
-  `~/.cache/mydots/clipboard/` and rendered with aspect-fit, with a header like
-  `PNG · 405 × 601 · 60 KiB`. Previews are debounced ~80 ms and stale decodes
-  are ignored; old preview and thumbnail files are pruned after 30 min.
+  fetched with `state.py clipboard get <id>` and shown scrollable; image clips
+  are written to a per-clip file under `~/.cache/mydots/clipboard/` and rendered
+  with aspect-fit, with a header like `PNG · 405 × 601 · 60 KiB`. Previews are
+  debounced ~80 ms and stale decodes are ignored; old preview and thumbnail
+  files are pruned after 30 min.
 - **Keybind sheet**: `Super + /` (`keys open`) uses the same right-side drawer
   with the keybind list filling the full width (searchable; no preview pane).
 
@@ -423,7 +438,8 @@ Old theme/state files are migrated once by `scripts/state.py`: the legacy
 `layouts.json`, `palette.json`, `system.json`, `shell-menu.json`,
 `wallpaper.json`, `launcher-usage.json` and `~/.local/state/caffeine_enabled`
 are imported into `mydots.db` and removed; the obsolete `theme` marker is
-deleted once a palette exists.
+deleted once a palette exists. Old `cliphist` history is imported once with
+`state.py clipboard import-cliphist`; `cliphist` is no longer a dependency.
 
 ## Motion
 
@@ -470,9 +486,9 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   `Ctrl + Alt + Delete`) while that surface is open closes it.
 - `Super + V` opens the right-edge Folio clipboard drawer with decoded text
   previews and real image previews (PNG/JPEG/WebP/GIF); `Super + /` shares the
-  same drawer for the keybind sheet. Previews live in
-  `~/.cache/mydots/clipboard/` (pruned after 30 min) and never touch
-  `~/.local/state`.
+  same drawer for the keybind sheet. History lives in the `clipboard` table of
+  `~/.local/state/mydots/mydots.db`; rendered preview/thumbnail files live in
+  `~/.cache/mydots/clipboard/` (pruned after 30 min).
 - Launcher layouts are keyed by `dial`, `grid`, `list`;
   `qs -c mydots ipc call layout set launcher <id>` switches them live and
   `launcher apps` / `launcher windows` / `launcher state` drive the launcher.

@@ -4,9 +4,10 @@
 // slides in from the right edge with no dark backdrop. Clipboard mode shows
 // the history on the left and a live preview on the right — decoded text for
 // text clips, and the actual decoded image for image clips (png/jpeg/webp…),
-// with dimensions + size. Enter/click copies the selected clip back to
-// wl-copy using the right MIME type; keybind mode fills the drawer with the
-// searchable keybind sheet.
+// with dimensions + size. History is read from the shared SQLite state store
+// (scripts/state.py clipboard list/get/copy) and copied back via wl-copy with
+// the right MIME type; keybind mode fills the drawer with the searchable
+// keybind sheet.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -21,6 +22,8 @@ Scope {
     readonly property int panelW: 820
     readonly property int edge: 16
     readonly property int listW: 322
+    readonly property string stateScript: Qt.resolvedUrl("../../../scripts/state.py")
+        .toString().replace("file://", "")
 
     property string mode: "clipboard"   // clipboard | keys
     property bool hosted: true
@@ -57,16 +60,6 @@ Scope {
         || ((Quickshell.env("HOME") || "") + "/.cache")) + "/mydots/clipboard"
     readonly property string thumbDir: root.previewDir + "/thumbs"
 
-    readonly property var mimeTypes: ({
-        "png": "image/png",
-        "jpg": "image/jpeg",
-        "jpeg": "image/jpeg",
-        "webp": "image/webp",
-        "gif": "image/gif",
-        "bmp": "image/bmp",
-        "svg": "image/svg+xml"
-    })
-
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
         const name = fm ? fm.name : ""
@@ -86,36 +79,45 @@ Scope {
     }
 
     function parseClips(text) {
+        let data = []
+        try {
+            data = JSON.parse(text || "[]")
+        } catch (e) {
+            return []
+        }
+        const entries = Array.isArray(data)
+            ? data
+            : (data && Array.isArray(data.entries) ? data.entries : [])
         const out = []
-        for (const raw of text.split("\n")) {
-            if (!raw) continue
-            const tab = raw.indexOf("\t")
-            const id = tab >= 0 ? raw.slice(0, tab) : ""
-            const body = tab >= 0 ? raw.slice(tab + 1) : raw
-            const img = body.match(/^\[\[\s*binary data\s+(.+?)\s+([A-Za-z0-9]+)\s+(\d+)x(\d+)\s*\]\]$/)
-            if (img) {
-                const ext = img[2].toLowerCase()
-                out.push({
-                    id: id, key: "", isImage: true, ext: ext,
-                    bytes: img[1], width: img[3], height: img[4],
-                    label: ext.toUpperCase() + " · " + img[3] + "×" + img[4] + " · " + img[1],
-                    meta: ext.toUpperCase() + " · " + img[3] + " × " + img[4] + " · " + img[1]
-                })
-                continue
+        for (const e of entries) {
+            const isImage = e.kind === "image"
+            const ext = String(e.ext || "").toLowerCase()
+            const width = Number(e.width || 0)
+            const height = Number(e.height || 0)
+            const dims = width > 0 && height > 0 ? (width + "×" + height) : ""
+            const size = String(e.bytes || "")
+            let label = String(e.label || "")
+            if (isImage) {
+                const parts = []
+                if (ext) parts.push(ext.toUpperCase())
+                if (dims) parts.push(dims)
+                if (size) parts.push(size)
+                label = parts.join(" · ") || "Image"
+            } else if (!label) {
+                label = "(empty)"
             }
-            if (/^\[\[\s*binary data/.test(body)) {
-                const b = body.match(/binary data\s+(.+?)\s*\]\]/)
-                const size = b ? b[1] : "binary"
-                out.push({
-                    id: id, key: "", isImage: true, ext: "bin",
-                    bytes: size, width: "", height: "",
-                    label: "Binary · " + size,
-                    meta: "Binary · " + size
-                })
-                continue
-            }
-            const clean = body.replace(/\s+/g, " ").trim()
-            out.push({ id: id, key: "", isImage: false, ext: "", label: clean, meta: "", bytes: "", width: "", height: "" })
+            out.push({
+                id: String(e.id),
+                key: String(e.search || e.preview || label),
+                isImage: isImage,
+                ext: ext,
+                bytes: size,
+                width: width > 0 ? String(width) : "",
+                height: height > 0 ? String(height) : "",
+                mime: String(e.mime || (isImage ? "application/octet-stream" : "text/plain")),
+                label: label,
+                meta: isImage ? label : "Text"
+            })
         }
         return out
     }
@@ -181,8 +183,8 @@ Scope {
         thumbProc.targetKey = job.key
         thumbProc.targetPath = file
         thumbProc.command = ["sh", "-c",
-            "mkdir -p \"$1\" && cliphist decode \"$2\" | magick - -thumbnail '96x96>' -strip \"png:$3\"",
-            "sh", root.thumbDir, job.id, file]
+            "mkdir -p \"$1\" && python3 \"$2\" clipboard get \"$3\" | magick - -thumbnail '96x96>' -strip \"png:$4\"",
+            "sh", root.thumbDir, root.stateScript, job.id, file]
         root.thumbBusy = true
         thumbProc.running = true
     }
@@ -211,12 +213,6 @@ Scope {
     function currentClipId() {
         const it = root.currentItem()
         return it ? it.id : ""
-    }
-
-    function mimeFor(it) {
-        if (!it) return "text/plain"
-        if (!it.isImage) return "text/plain"
-        return root.mimeTypes[(it.ext || "").toLowerCase()] || "application/octet-stream"
     }
 
     function schedulePreview() {
@@ -254,8 +250,8 @@ Scope {
             imageProc.targetId = it.id
             imageProc.targetPath = path
             imageProc.command = ["sh", "-c",
-                "mkdir -p \"$1\" && cliphist decode \"$2\" > \"$3\"",
-                "sh", root.previewDir, it.id, path]
+                "mkdir -p \"$1\" && python3 \"$2\" clipboard get \"$3\" > \"$4\"",
+                "sh", root.previewDir, root.stateScript, it.id, path]
             imageProc.running = true
             return
         }
@@ -275,7 +271,7 @@ Scope {
             return
         }
         textProc.targetId = it.id
-        textProc.command = ["cliphist", "decode", it.id]
+        textProc.command = ["python3", root.stateScript, "clipboard", "get", it.id]
         textProc.running = true
     }
 
@@ -293,7 +289,7 @@ Scope {
         inp.text = ""
         reader.command = m === "keys"
             ? ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
-            : ["cliphist", "list"]
+            : ["python3", root.stateScript, "clipboard", "list"]
         reader.running = true
         if (m === "clipboard" && !cleanupProc.running) cleanupProc.running = true
         life.show()
@@ -317,15 +313,7 @@ Scope {
             return
         }
         if (root.mode === "clipboard" && it.id !== "") {
-            if (it.isImage) {
-                copyProc.command = ["sh", "-c",
-                    "cliphist decode \"$1\" | wl-copy --type \"$2\"",
-                    "sh", it.id, root.mimeFor(it)]
-            } else {
-                copyProc.command = ["sh", "-c",
-                    "cliphist decode \"$1\" | wl-copy",
-                    "sh", it.id]
-            }
+            copyProc.command = ["python3", root.stateScript, "clipboard", "copy", it.id]
             copyProc.running = true
         }
         root.dismiss()

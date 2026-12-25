@@ -44,9 +44,12 @@ start_bg quickshell qs -c mydots
 
 # Notifications are served by Quickshell (mydots/Notifications.qml).
 
-# Clipboard history (text + images) and persistence
-start_bg cliphist-text wl-paste --type text --watch cliphist store
-start_bg cliphist-image wl-paste --type image --watch cliphist store
+# Clipboard history (text + images) into mydots.db, plus persistence
+CLIP_STATE="$CONF/quickshell/mydots/scripts/state.py"
+if [ -r "$CLIP_STATE" ]; then
+  start_bg clipboard-text wl-paste --type text --watch python3 "$CLIP_STATE" clipboard store text
+  start_bg clipboard-image wl-paste --type image --watch python3 "$CLIP_STATE" clipboard store image
+fi
 start_bg clip-persist wl-clip-persist --clipboard regular
 
 # Cava daemon used by the bar's visualiser (single manager, many clients).

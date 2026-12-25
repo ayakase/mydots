@@ -3,18 +3,29 @@
 
 SQLite lives at $MYDOTS_STATE/mydots.db (default
 $XDG_STATE_HOME/mydots/mydots.db, normally ~/.local/state/mydots/mydots.db).
-Every shell setting is one JSON document in the `kv` table:
 
-    layouts         bar / launcher / power / menu ids
-    palette         colour palette id + custom base/accent
-    system          mouse/touchpad sensitivity, scroll factor, switches
-    shell_menu      last Super+U tab
-    wallpaper       folder + path + picker style
-    launcher_usage  app launch counts
-    caffeine        bool
+Two tables:
 
-Cache (wallpaper thumbs, clipboard previews, cliphist's own db) is disposable
-and stays in ~/.cache; config and assets stay in ~/.config / ~/.local/share.
+  kv          one JSON document per shell setting:
+                layouts         bar / launcher / power / menu ids
+                palette         colour palette id + custom base/accent
+                system          mouse/touchpad sensitivity, scroll factor, switches
+                shell_menu      last Super+U tab
+                wallpaper       folder + path + picker style
+                launcher_usage  app launch counts
+                caffeine        bool
+                cava            optional visualiser overrides
+  clipboard   clipboard history collected by wl-paste watchers:
+                id, ts, kind (text|image), mime, size, sha256 UNIQUE,
+                text, blob, width, height
+
+Clipboard entries are deduplicated by sha256 (copying the same content again
+bumps its timestamp) and pruned to 300 entries / 30 days / 100 MiB by default
+(tune with MYDOTS_CLIP_MAX_ENTRIES, MYDOTS_CLIP_MAX_AGE_DAYS,
+MYDOTS_CLIP_MAX_BYTES, MYDOTS_CLIP_MAX_ITEM_BYTES).
+
+Cache (wallpaper thumbs, clipboard previews) is disposable and stays in
+~/.cache; config and assets stay in ~/.config / ~/.local/share.
 
 On access the legacy JSON files in the state dir (layouts.json, palette.json,
 system.json, shell-menu.json, wallpaper.json, launcher-usage.json) and
@@ -27,10 +38,23 @@ CLI:
     state.py delete <key>
     state.py keys               one key per line
     state.py migrate            explicit legacy import
+
+    state.py clipboard list
+    state.py clipboard store [text|image]   read raw bytes from stdin
+    state.py clipboard get <id>             write raw bytes to stdout
+    state.py clipboard copy <id>            put entry back on Wayland clipboard
+    state.py clipboard delete <id>
+    state.py clipboard clear
+    state.py clipboard prune
+    state.py clipboard import-cliphist      one-time import from cliphist CLI
 """
+import hashlib
 import json
 import os
+import shutil
 import sqlite3
+import struct
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -50,6 +74,25 @@ LEGACY_JSON = {
 }
 LEGACY_CAFFEINE = XDG_STATE / "caffeine_enabled"
 
+CLIP_MAX_ENTRIES = max(1, int(os.environ.get("MYDOTS_CLIP_MAX_ENTRIES", "300")))
+CLIP_MAX_AGE_DAYS = max(0, int(os.environ.get("MYDOTS_CLIP_MAX_AGE_DAYS", "30")))
+CLIP_MAX_TOTAL_BYTES = max(0, int(os.environ.get(
+    "MYDOTS_CLIP_MAX_BYTES", str(100 * 1024 * 1024))))
+CLIP_MAX_ITEM_BYTES = max(1, int(os.environ.get(
+    "MYDOTS_CLIP_MAX_ITEM_BYTES", str(64 * 1024 * 1024))))
+
+MIME_EXT = {
+    "image/png": "png",
+    "image/jpeg": "jpg",
+    "image/gif": "gif",
+    "image/webp": "webp",
+    "image/bmp": "bmp",
+    "image/svg+xml": "svg",
+    "image/tiff": "tiff",
+    "image/avif": "avif",
+    "image/heic": "heic",
+}
+
 
 def _encode(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
@@ -66,6 +109,22 @@ def _connect():
         "key TEXT PRIMARY KEY, "
         "value TEXT NOT NULL, "
         "updated_at INTEGER NOT NULL)"
+    )
+    con.execute(
+        "CREATE TABLE IF NOT EXISTS clipboard ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+        "ts INTEGER NOT NULL, "
+        "kind TEXT NOT NULL, "
+        "mime TEXT NOT NULL, "
+        "size INTEGER NOT NULL, "
+        "sha256 TEXT NOT NULL UNIQUE, "
+        "text TEXT, "
+        "blob BLOB, "
+        "width INTEGER NOT NULL DEFAULT 0, "
+        "height INTEGER NOT NULL DEFAULT 0)"
+    )
+    con.execute(
+        "CREATE INDEX IF NOT EXISTS clipboard_ts ON clipboard(ts DESC, id DESC)"
     )
     con.commit()
     _migrate_legacy(con)
@@ -181,8 +240,472 @@ def _raw_get(key):
         con.close()
 
 
+# ── clipboard history ────────────────────────────────────────────────
+
+def _sniff_mime(data):
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data[:2] == b"BM":
+        return "image/bmp"
+    head = data[:512].lstrip()
+    if head.startswith(b"<svg") or (head.startswith(b"<?xml") and b"<svg" in head):
+        return "image/svg+xml"
+    if data[:4] in (b"II*\x00", b"MM\x00*"):
+        return "image/tiff"
+    if len(data) >= 12 and data[4:8] == b"ftyp":
+        brand = data[8:12]
+        if brand in (b"avif", b"avis"):
+            return "image/avif"
+        if brand in (b"heic", b"heix", b"mif1", b"msf1"):
+            return "image/heic"
+    return "text/plain"
+
+
+def _classify(data, kind_hint=None):
+    hint = (kind_hint or "").strip().lower()
+    sniffed = _sniff_mime(data)
+    if hint == "text":
+        return "text", "text/plain"
+    if hint == "image":
+        if not sniffed.startswith("image/"):
+            sniffed = "application/octet-stream"
+        return "image", sniffed
+    if sniffed.startswith("image/"):
+        return "image", sniffed
+    return "text", "text/plain"
+
+
+def _jpeg_dimensions(data):
+    i = 2
+    n = len(data)
+    while i + 3 < n:
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        while i < n and data[i] == 0xFF:
+            i += 1
+        if i >= n:
+            break
+        marker = data[i]
+        i += 1
+        if marker == 0x01 or 0xD0 <= marker <= 0xD9:
+            continue
+        if i + 1 >= n:
+            break
+        seglen = int.from_bytes(data[i:i + 2], "big")
+        if seglen < 2:
+            break
+        if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                      0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            if i + 7 <= n:
+                height = int.from_bytes(data[i + 3:i + 5], "big")
+                width = int.from_bytes(data[i + 5:i + 7], "big")
+                return width, height
+            break
+        i += seglen
+    return 0, 0
+
+
+def _webp_dimensions(data):
+    if len(data) < 30 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        return 0, 0
+    fourcc = data[12:16]
+    try:
+        if fourcc == b"VP8X":
+            return (1 + int.from_bytes(data[24:27], "little"),
+                    1 + int.from_bytes(data[27:30], "little"))
+        if fourcc == b"VP8L" and len(data) >= 25:
+            bits = int.from_bytes(data[21:25], "little")
+            return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        if fourcc == b"VP8 ":
+            pos = data.find(b"\x9d\x01\x2a", 20, min(len(data), 64))
+            if pos >= 0 and pos + 7 <= len(data):
+                width = int.from_bytes(data[pos + 3:pos + 5], "little") & 0x3FFF
+                height = int.from_bytes(data[pos + 5:pos + 7], "little") & 0x3FFF
+                return width, height
+    except Exception:
+        pass
+    return 0, 0
+
+
+def _dimensions(data, mime):
+    try:
+        if mime == "image/png" and len(data) >= 24:
+            return struct.unpack(">II", data[16:24])
+        if mime == "image/gif" and len(data) >= 10:
+            return struct.unpack("<HH", data[6:10])
+        if mime == "image/bmp" and len(data) >= 26:
+            width, height = struct.unpack("<ii", data[18:26])
+            return abs(width), abs(height)
+        if mime == "image/jpeg":
+            return _jpeg_dimensions(data)
+        if mime == "image/webp":
+            return _webp_dimensions(data)
+    except Exception:
+        pass
+    return 0, 0
+
+
+def _fmt_bytes(n):
+    n = int(n or 0)
+    if n < 1024:
+        return f"{n} B"
+    value = float(n)
+    for unit in ("KiB", "MiB", "GiB", "TiB"):
+        value /= 1024.0
+        if value < 1024.0 or unit == "TiB":
+            if value >= 10.0:
+                text = f"{value:.0f}"
+            else:
+                text = f"{value:.1f}".rstrip("0").rstrip(".")
+            return f"{text} {unit}"
+    return f"{n} B"
+
+
+def _clean_preview(text, limit=180):
+    clean = " ".join(str(text or "").split())
+    if len(clean) <= limit:
+        return clean
+    return clean[:limit - 1].rstrip() + "…"
+
+
+def _clipboard_prune(con, now):
+    if CLIP_MAX_AGE_DAYS > 0:
+        cutoff = int(now) - CLIP_MAX_AGE_DAYS * 86400
+        con.execute("DELETE FROM clipboard WHERE ts < ?", (cutoff,))
+    extra = con.execute(
+        "SELECT id FROM clipboard ORDER BY ts DESC, id DESC LIMIT -1 OFFSET ?",
+        (CLIP_MAX_ENTRIES,),
+    ).fetchall()
+    if extra:
+        con.executemany(
+            "DELETE FROM clipboard WHERE id = ?",
+            [(row[0],) for row in extra],
+        )
+    if CLIP_MAX_TOTAL_BYTES > 0:
+        total = con.execute(
+            "SELECT COALESCE(SUM(size), 0) FROM clipboard"
+        ).fetchone()[0]
+        if total > CLIP_MAX_TOTAL_BYTES:
+            rows = con.execute(
+                "SELECT id, size FROM clipboard ORDER BY ts DESC, id DESC"
+            ).fetchall()
+            acc = 0
+            drop = []
+            for row_id, size in rows:
+                acc += int(size or 0)
+                if acc > CLIP_MAX_TOTAL_BYTES:
+                    drop.append(row_id)
+            if drop:
+                con.executemany(
+                    "DELETE FROM clipboard WHERE id = ?",
+                    [(row_id,) for row_id in drop],
+                )
+
+
+def clip_store(data, kind_hint=None, ts=None, prune=True):
+    """Store a clipboard payload. Returns {id, new, skipped}."""
+    if data is None:
+        return {"id": None, "new": False, "skipped": "empty"}
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    if len(data) == 0:
+        return {"id": None, "new": False, "skipped": "empty"}
+    if len(data) > CLIP_MAX_ITEM_BYTES:
+        return {"id": None, "new": False, "skipped": "too-large"}
+
+    kind, mime = _classify(data, kind_hint)
+    width = height = 0
+    if kind == "text":
+        text = data.decode("utf-8", "replace")
+        blob = None
+    else:
+        text = None
+        blob = sqlite3.Binary(data)
+        width, height = _dimensions(data, mime)
+
+    sha = hashlib.sha256(data).hexdigest()
+    stamp = int(time.time() if ts is None else ts)
+    con = _connect()
+    try:
+        row = con.execute(
+            "SELECT id, ts FROM clipboard WHERE sha256 = ?", (sha,)
+        ).fetchone()
+        if row is not None:
+            row_id, old_ts = row
+            new_ts = max(stamp, int(old_ts or 0))
+            con.execute(
+                "UPDATE clipboard SET ts = ?, kind = ?, mime = ?, size = ?, "
+                "text = ?, blob = ?, width = ?, height = ? WHERE id = ?",
+                (new_ts, kind, mime, len(data), text, blob, width, height, row_id),
+            )
+            is_new = False
+            result_id = row_id
+        else:
+            cur = con.execute(
+                "INSERT INTO clipboard "
+                "(ts, kind, mime, size, sha256, text, blob, width, height) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (stamp, kind, mime, len(data), sha, text, blob, width, height),
+            )
+            is_new = True
+            result_id = cur.lastrowid
+        if prune:
+            _clipboard_prune(con, int(time.time()))
+        con.commit()
+        return {"id": result_id, "new": is_new, "skipped": None}
+    finally:
+        con.close()
+
+
+def clipboard_prune():
+    con = _connect()
+    try:
+        _clipboard_prune(con, int(time.time()))
+        con.commit()
+        count = con.execute("SELECT COUNT(*) FROM clipboard").fetchone()[0]
+        return int(count)
+    finally:
+        con.close()
+
+
+def clipboard_list():
+    con = _connect()
+    try:
+        rows = con.execute(
+            "SELECT id, ts, kind, mime, size, text, width, height "
+            "FROM clipboard ORDER BY ts DESC, id DESC"
+        ).fetchall()
+    finally:
+        con.close()
+    entries = []
+    for row in rows:
+        row_id, ts, kind, mime, size, text, width, height = row
+        size = int(size or 0)
+        width = int(width or 0)
+        height = int(height or 0)
+        mime = mime or ("image/png" if kind == "image" else "text/plain")
+        ext = MIME_EXT.get(mime.lower(), "bin")
+        size_text = _fmt_bytes(size)
+        if kind == "image":
+            parts = [ext.upper()]
+            if width > 0 and height > 0:
+                parts.append(f"{width}×{height}")
+            parts.append(size_text)
+            label = " · ".join(parts)
+            preview = label
+            search = label + " " + ext + " " + mime
+        else:
+            value = text or ""
+            preview = _clean_preview(value)
+            label = preview if preview else "(empty)"
+            search = value[:4000]
+        entries.append({
+            "id": int(row_id),
+            "ts": int(ts or 0),
+            "kind": kind,
+            "mime": mime,
+            "ext": ext,
+            "size": size,
+            "bytes": size_text,
+            "width": width,
+            "height": height,
+            "label": label,
+            "preview": preview,
+            "search": search,
+        })
+    return entries
+
+
+def clip_get(row_id):
+    con = _connect()
+    try:
+        row = con.execute(
+            "SELECT kind, mime, text, blob FROM clipboard WHERE id = ?",
+            (int(row_id),),
+        ).fetchone()
+    finally:
+        con.close()
+    if row is None:
+        raise LookupError(f"clipboard entry {row_id} not found")
+    kind, mime, text, blob = row
+    if blob is not None:
+        data = bytes(blob)
+    else:
+        data = (text or "").encode("utf-8")
+    return kind or "text", mime or "text/plain", data
+
+
+def clip_copy(row_id):
+    kind, mime, data = clip_get(row_id)
+    if kind == "image":
+        cmd = ["wl-copy", "--type", mime]
+    else:
+        cmd = ["wl-copy"]
+    subprocess.run(cmd, input=data, check=True)
+
+
+def clip_delete(row_id):
+    con = _connect()
+    try:
+        con.execute("DELETE FROM clipboard WHERE id = ?", (int(row_id),))
+        con.commit()
+    finally:
+        con.close()
+
+
+def clip_clear():
+    con = _connect()
+    try:
+        con.execute("DELETE FROM clipboard")
+        con.commit()
+    finally:
+        con.close()
+
+
+def clipboard_import_cliphist():
+    exe = shutil.which("cliphist")
+    if not exe:
+        raise RuntimeError("cliphist executable not found")
+    listing = subprocess.run(
+        [exe, "list"], capture_output=True, check=True
+    ).stdout
+    rows = []
+    for raw in listing.split(b"\n"):
+        if not raw:
+            continue
+        head, sep, body = raw.partition(b"\t")
+        if not sep:
+            continue
+        try:
+            old_id = int(head.decode("ascii").strip())
+        except Exception:
+            continue
+        is_image = body.lstrip().startswith(b"[[ binary data")
+        rows.append((old_id, is_image))
+    rows.reverse()  # cliphist lists newest first; import oldest first
+    base_ts = int(time.time()) - len(rows)
+    imported = duplicates = failed = skipped = 0
+    for idx, (old_id, is_image) in enumerate(rows):
+        proc = subprocess.run(
+            [exe, "decode", str(old_id)], capture_output=True
+        )
+        if proc.returncode != 0:
+            failed += 1
+            continue
+        data = proc.stdout
+        if not data:
+            skipped += 1
+            continue
+        result = clip_store(
+            data,
+            kind_hint="image" if is_image else "text",
+            ts=base_ts + idx,
+            prune=False,
+        )
+        if result.get("skipped"):
+            skipped += 1
+        elif result.get("new"):
+            imported += 1
+        else:
+            duplicates += 1
+    count = clipboard_prune()
+    return {
+        "ok": True,
+        "found": len(rows),
+        "imported": imported,
+        "duplicates": duplicates,
+        "skipped": skipped,
+        "failed": failed,
+        "count": count,
+    }
+
+
+def clipboard_main(argv):
+    sub = argv[0] if argv else "list"
+
+    if sub == "store":
+        hint = argv[1] if len(argv) > 1 else None
+        data = sys.stdin.buffer.read(CLIP_MAX_ITEM_BYTES + 1)
+        if len(data) > CLIP_MAX_ITEM_BYTES:
+            sys.stderr.write("state.py: clipboard item too large\n")
+            return 1
+        clip_store(data, kind_hint=hint)
+        return 0
+
+    if sub == "list":
+        entries = clipboard_list()
+        sys.stdout.write(_encode({"ok": True, "entries": entries, "total": len(entries)}) + "\n")
+        sys.stdout.flush()
+        return 0
+
+    if sub == "get":
+        if len(argv) < 2:
+            return 2
+        try:
+            kind, mime, data = clip_get(argv[1])
+        except Exception as exc:
+            sys.stderr.write(f"state.py: {exc}\n")
+            return 1
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+        return 0
+
+    if sub == "copy":
+        if len(argv) < 2:
+            return 2
+        try:
+            clip_copy(argv[1])
+        except Exception as exc:
+            sys.stderr.write(f"state.py: clipboard copy failed: {exc}\n")
+            return 1
+        return 0
+
+    if sub == "delete":
+        if len(argv) < 2:
+            return 2
+        try:
+            clip_delete(argv[1])
+        except Exception as exc:
+            sys.stderr.write(f"state.py: {exc}\n")
+            return 1
+        return 0
+
+    if sub == "clear":
+        clip_clear()
+        return 0
+
+    if sub == "prune":
+        count = clipboard_prune()
+        sys.stdout.write(json.dumps({"ok": True, "count": count}) + "\n")
+        sys.stdout.flush()
+        return 0
+
+    if sub == "import-cliphist":
+        try:
+            summary = clipboard_import_cliphist()
+        except Exception as exc:
+            sys.stderr.write(f"state.py: {exc}\n")
+            return 1
+        sys.stdout.write(json.dumps(summary) + "\n")
+        sys.stdout.flush()
+        return 0
+
+    sys.stderr.write(f"state.py: unknown clipboard command {sub}\n")
+    return 2
+
+
 def main(argv):
     cmd = argv[0] if argv else "keys"
+
+    if cmd == "clipboard":
+        return clipboard_main(argv[1:])
 
     if cmd == "get":
         if len(argv) < 2:
