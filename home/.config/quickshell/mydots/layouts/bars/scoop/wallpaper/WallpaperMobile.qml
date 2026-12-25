@@ -34,6 +34,19 @@ Item {
     // damped pendulum wobble triggered on selection changes
     property real swing: 0
     property int swingDir: 1
+    // fixed per-session seed for the slightly irregular card gaps
+    readonly property int seed: Math.floor(Math.random() * 100000)
+
+    readonly property var sideOffsets: {
+        const pos = [0]
+        const neg = [0]
+        for (let k = 1; k <= 8; ++k) {
+            const base = 322 - 44 * k
+            pos.push(pos[k - 1] + base * root.gapFactor(k, 1))
+            neg.push(neg[k - 1] + base * root.gapFactor(k, -1))
+        }
+        return { pos: pos, neg: neg }
+    }
 
     function mod(n, m) {
         return ((n % m) + m) % m
@@ -53,9 +66,23 @@ Item {
         return 1 / (1 + 0.32 * Math.pow(ap, 1.05))
     }
 
-    // x offset from centre: wide at first, easing so outer prints overlap
-    function attachX(ap, dir) {
-        return root.centerX + dir * (335 * ap - 25 * ap * ap)
+    function gapFactor(k, dir) {
+        const salt = k * 2 + (dir < 0 ? 0 : 1)
+        const x = Math.sin((root.seed + salt * 97) * 12.9898) * 43758.5453
+        return 0.9 + 0.2 * (x - Math.floor(x))
+    }
+
+    // x offset from centre: closer than before (base gap 322 - 44k), with
+    // each gap between consecutive cards jittered by 0.9..1.1
+    function attachX(phase) {
+        const ap = Math.abs(phase)
+        const side = phase < 0 ? root.sideOffsets.neg : root.sideOffsets.pos
+        const last = side.length - 1
+        const k = Math.min(last, Math.floor(ap))
+        const frac = Math.max(0, Math.min(1, ap - k))
+        let dist = side[k]
+        if (k < last) dist += frac * (side[k + 1] - side[k])
+        return root.centerX + (phase < 0 ? -dist : dist)
     }
 
     // 0..1 rise toward the rail, shared by available vertical space
@@ -165,8 +192,7 @@ Item {
 
             readonly property real phase: root.phaseFor(cord.index)
             readonly property real ap: Math.abs(cord.phase)
-            readonly property int dir: cord.phase < 0 ? -1 : 1
-            readonly property real ax: root.attachX(cord.ap, cord.dir)
+            readonly property real ax: root.attachX(cord.phase)
             readonly property real drop: root.dropFor(cord.ap)
             readonly property real ay: root.railY
                 + (root.finalTop(cord.ap) - root.railY) * cord.drop
@@ -203,7 +229,7 @@ Item {
             readonly property real scaleF: root.cardScale(card.ap)
             readonly property real w: root.baseW * card.scaleF
             readonly property real h: root.baseH * card.scaleF
-            readonly property real ax: root.attachX(card.ap, card.dir)
+            readonly property real ax: root.attachX(card.phase)
             readonly property real drop: root.dropFor(card.ap)
             readonly property real ay: root.railY
                 + (root.finalTop(card.ap) - root.railY) * card.drop
@@ -218,7 +244,7 @@ Item {
             width: card.w
             height: card.h
             rotation: card.dir * Math.min(card.ap, 3.2) * 2.4
-                + root.swing * root.swingDir * 4.5 * (1 - 0.06 * card.ap)
+                + root.swing * root.swingDir * 7.0 * (1 - 0.05 * card.ap)
             transformOrigin: Item.Top
             z: 12 - card.ap * 1.5
             opacity: card.fade * Math.min(1, root.entrance * 3)

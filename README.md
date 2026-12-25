@@ -205,14 +205,16 @@ top-right style buttons (or `S`, persisted as `style` in the state file):
   selected card sits at the top, upright, raised and scaled up while the rest
   form a tight fan around it. Clicking a card brings it to the top; circular
   endless selection through a faded seam at the edges.
-- **Louver** — a row of taller rounded slats with a breathing gap; the
-  selected slat opens like a venetian shutter from a narrow slice to the full
-  portrait card while the rest stay closed on the same baseline, with a small
-  ripple down the row on selection changes.
+- **Louver** — a row of tall rounded slats showing wide readable slices with
+  a breathing gap; the selected slat opens like a venetian shutter to the full
+  portrait card while the rest stay closed on a fixed baseline (no lift, no
+  vertical bounce on switch); slat width is capped so the row fits the screen.
 - **Mobile** — landscape prints hang from thin cords on a horizontal rail like
   a hanging mobile; the selected print hangs lowest at centre, the rest rise,
   shrink and overlap outwards with a slight outward tilt and swing on
-  selection. Cords drop out of the rail on open with a stagger.
+  selection. Horizontal gaps between prints are slightly irregular (0.9–1.1×
+  the base gap, fixed per session). Cords drop out of the rail on open with a
+  stagger.
 - **Strip** — a bottom sheet with an endless horizontal row of touching
   slanted parallelogram cards with the selected card scaled and centred.
 

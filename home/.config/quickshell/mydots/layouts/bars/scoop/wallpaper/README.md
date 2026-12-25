@@ -36,17 +36,19 @@ the sheet, so styles should keep the top ~52 px clear and draw inside the full
   up; the rest follow the tight fan around it. Cards wrap endlessly through a
   faded seam at the edges. Click a card to bring it to the top; circular
   endless selection.
-- **Louver** (`WallpaperLouver.qml`) — one horizontal row of taller rounded
-  slats with a breathing gap between them; the selected slat opens like a
-  venetian shutter from a narrow slice to the full portrait card while the
-  rest stay closed, all slats sharing the same baseline (the open one is not
-  lifted). Selection opens the new slat and closes the old one; a small ripple
-  runs down the row. Overlay style.
+- **Louver** (`WallpaperLouver.qml`) — one horizontal row of tall rounded
+  slats with wide, readable image slices and a breathing gap between them; the
+  selected slat opens like a venetian shutter to the full portrait card while
+  the rest stay closed. All slats share a fixed baseline with no lift and no
+  vertical bounce while switching; slat width is capped so the whole row fits
+  the screen. Overlay style.
 - **Mobile** (`WallpaperMobile.qml`) — landscape prints (420×270 at 1200 px
   height) hang from thin cords on a horizontal rail like a hanging mobile: the
   selected print hangs lowest at centre, the others rise, shrink and overlap
   outwards with a slight outward tilt, tipping with a damped swing on
-  selection. Cords drop out of the rail on open with a stagger. Overlay style.
+  selection. Horizontal gaps between consecutive prints are slightly
+  irregular (0.9–1.1× the base gap, fixed per session). Cords drop out of the
+  rail on open with a stagger. Overlay style.
 - **Strip** (`WallpaperCarousel.qml`) — endless horizontal bottom band of
   touching slanted parallelogram cards; the selected card scales and centres.
 
