@@ -30,6 +30,12 @@ PanelWindow {
     property bool stateLoaded: false
     property bool ready: false
 
+    // endless carousel: slots are a fixed window around baseSelected, the
+    // animated scrollPos moves them; on settle the base shifts by whole cards
+    property int baseSelected: 0
+    property int targetScroll: 0
+    property real scrollPos: 0
+
     property bool pickerOpen: false
     property string browseFolder: ""
     property string browseParent: ""
@@ -40,14 +46,21 @@ PanelWindow {
     property string queuedApplyPath: ""
 
     readonly property string scriptPath: Qt.resolvedUrl("../../../scripts/wallpapers.py").toString().replace("file://", "")
-    readonly property int sheetH: 360
+    readonly property int sheetH: 320
+    readonly property int bottomGap: 18
     readonly property int cardW: 220
     readonly property int cardH: 140
     readonly property int slant: 36
+    readonly property int slotRadius: 12
+    readonly property var cardSlots: {
+        const out = []
+        for (let k = -panel.slotRadius; k <= panel.slotRadius; ++k)
+            out.push({ offset: k })
+        return out
+    }
 
-    readonly property string selectedName: {
-        if (panel.selectedIndex < 0 || panel.selectedIndex >= panel.files.length) return ""
-        return panel.files[panel.selectedIndex].name || ""
+    function mod(n, m) {
+        return ((n % m) + m) % m
     }
 
     function prettyPath(p) {
@@ -139,25 +152,67 @@ PanelWindow {
         applyProc.running = true
     }
 
-    function selectIndex(index, apply) {
-        if (panel.files.length === 0) return
-        const next = Math.max(0, Math.min(panel.files.length - 1, index))
-        if (next === panel.selectedIndex) {
-            if (apply) panel.requestApply(panel.files[next].path)
-            return
-        }
-        panel.selectedIndex = next
-        if (apply) panel.requestApply(panel.files[next].path)
+    function resetCarousel(index) {
+        scrollAnim.stop()
+        panel.baseSelected = index
+        panel.targetScroll = 0
+        panel.scrollPos = 0
+        panel.selectedIndex = index
     }
 
+    function animateScroll(target) {
+        panel.targetScroll = target
+        scrollAnim.stop()
+        if (Math.abs(panel.scrollPos - target) < 0.0005) {
+            panel.scrollPos = target
+            panel.settleScroll()
+            return
+        }
+        scrollAnim.from = panel.scrollPos
+        scrollAnim.to = target
+        scrollAnim.start()
+    }
+
+    function settleScroll() {
+        const n = panel.files.length
+        if (n <= 0) {
+            panel.targetScroll = 0
+            panel.scrollPos = 0
+            return
+        }
+        const shift = panel.targetScroll
+        if (shift !== 0) {
+            panel.baseSelected = panel.mod(panel.baseSelected + shift, n)
+            panel.selectedIndex = panel.baseSelected
+        }
+        panel.scrollPos = 0
+        panel.targetScroll = 0
+    }
+
+    // click a visible card: slide its slot (offset) into the centre
+    function pickOffset(offset, apply) {
+        const n = panel.files.length
+        if (n <= 0) return
+        const next = panel.mod(panel.baseSelected + offset, n)
+        panel.selectedIndex = next
+        if (apply) panel.requestApply(panel.files[next].path)
+        panel.animateScroll(offset)
+    }
+
+    // keyboard / wheel: endless stepping (wraps modulo the file count)
     function step(delta) {
-        if (panel.pickerOpen) return
-        panel.selectIndex(panel.selectedIndex + delta, true)
+        if (panel.pickerOpen || panel.files.length === 0) return
+        const nextTarget = panel.targetScroll + delta
+        if (Math.abs(nextTarget) > panel.slotRadius - 1) return
+        panel.selectedIndex = panel.mod(panel.baseSelected + nextTarget, panel.files.length)
+        panel.requestApply(panel.files[panel.selectedIndex].path)
+        panel.animateScroll(nextTarget)
     }
 
     function applySelected() {
+        if (panel.files.length === 0) return
         if (panel.selectedIndex >= 0 && panel.selectedIndex < panel.files.length)
-            panel.selectIndex(panel.selectedIndex, true)
+            panel.requestApply(panel.files[panel.selectedIndex].path)
     }
 
     SurfaceState {
@@ -225,14 +280,14 @@ PanelWindow {
         id: sheet
 
         x: 0
-        y: panel.height - panel.sheetH * Math.min(1, Math.max(0, life.progress))
+        y: panel.height - (panel.sheetH + panel.bottomGap)
+            * Math.min(1, Math.max(0, life.progress))
         width: panel.width
         height: panel.sheetH
+        radius: 0
         color: Theme.bg
         border.width: 1
         border.color: Theme.line
-        topLeftRadius: 22
-        topRightRadius: 22
         clip: true
         opacity: Math.min(1, life.progress * 1.8)
 
@@ -247,11 +302,10 @@ PanelWindow {
             }
         }
 
-        // ── small header ────────────────────────────────────────────────
+        // ── top-left title ─────────────────────────────────────────────
         RowLayout {
             x: 24
-            y: 14
-            width: panel.width - 48
+            y: 19
             height: 22
             spacing: 8
 
@@ -274,146 +328,130 @@ PanelWindow {
                 font.family: Theme.font
                 font.pixelSize: 11
             }
-            Item { Layout.fillWidth: true }
-            Text {
-                text: "scroll / ← → · click apply · F folder · esc"
-                color: Theme.dim
-                font.family: Theme.font
-                font.pixelSize: 9
-            }
         }
 
-        // ── horizontal parallelogram carousel ───────────────────────────
+        // ── horizontal endless parallelogram carousel ──────────────────
+        // Cards are vertically centred in the sheet: equal space above and
+        // below (selected card included, since scale is around its centre).
         Item {
             id: carousel
 
             x: 0
-            y: 40
+            y: 0
             width: panel.width
-            height: 216
+            height: panel.sheetH
 
-            Item {
-                id: track
+            Repeater {
+                model: panel.cardSlots
 
-                y: (carousel.height - panel.cardH) / 2
-                width: panel.files.length * panel.cardW + panel.slant
-                height: panel.cardH
-                x: carousel.width / 2
-                    - ((Math.max(0, panel.selectedIndex)) * panel.cardW
-                       + (panel.cardW + panel.slant) / 2)
+                delegate: Item {
+                    id: card
 
-                Behavior on x {
-                    NumberAnimation {
-                        duration: Motion.slide
-                        easing.type: Motion.enter
+                    required property var modelData
+                    readonly property int offset: card.modelData.offset
+                    readonly property int realIndex: panel.files.length > 0
+                        ? panel.mod(panel.baseSelected + card.offset, panel.files.length)
+                        : -1
+                    readonly property var item: card.realIndex >= 0
+                        ? panel.files[card.realIndex] : null
+                    readonly property bool selected: card.offset === panel.targetScroll
+                    readonly property bool inRange: card.realIndex >= 0
+
+                    visible: panel.files.length > 0
+                    x: carousel.width / 2 - (panel.cardW + panel.slant) / 2
+                        + (card.offset - panel.scrollPos) * panel.cardW
+                    y: (carousel.height - panel.cardH) / 2
+                    width: panel.cardW + panel.slant
+                    height: panel.cardH
+                    z: card.selected ? 3 : 1
+                    scale: card.selected ? 1.13 : 1.0
+                    opacity: card.selected ? 1.0 : 0.68
+                    transformOrigin: Item.Center
+
+                    Behavior on scale {
+                        NumberAnimation {
+                            duration: Motion.card
+                            easing.type: Motion.enter
+                        }
                     }
-                }
+                    Behavior on opacity {
+                        NumberAnimation { duration: Motion.dur(Motion.fast) }
+                    }
 
-                Repeater {
-                    model: panel.files
+                    // placeholder / fallback fill
+                    Shape {
+                        anchors.fill: parent
+                        antialiasing: true
 
-                    delegate: Item {
-                        id: card
+                        ShapePath {
+                            fillColor: Theme.surface
+                            strokeWidth: 0
 
-                        required property var modelData
-                        required property int index
+                            startX: panel.slant
+                            startY: 0
+                            PathLine { x: panel.cardW + panel.slant; y: 0 }
+                            PathLine { x: panel.cardW; y: panel.cardH }
+                            PathLine { x: 0; y: panel.cardH }
+                            PathLine { x: panel.slant; y: 0 }
+                        }
+                    }
 
-                        readonly property bool selected: card.index === panel.selectedIndex
+                    Image {
+                        id: wallpaperImage
 
-                        x: card.index * panel.cardW
+                        x: 0
                         y: 0
-                        width: panel.cardW + panel.slant
+                        width: panel.cardW
                         height: panel.cardH
-                        z: card.selected ? 3 : 1
-                        scale: card.selected ? 1.13 : 1.0
-                        opacity: card.selected ? 1.0 : 0.68
-                        transformOrigin: Item.Center
-
-                        Behavior on scale {
-                            NumberAnimation {
-                                duration: Motion.card
-                                easing.type: Motion.enter
-                            }
+                        source: card.item ? card.item.url : ""
+                        sourceSize.width: 440
+                        sourceSize.height: 280
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: true
+                        smooth: true
+                        mipmap: true
+                        visible: status === Image.Ready
+                        // shear the image into the same parallelogram as the
+                        // outline: top edge shifted right by `slant`
+                        transform: Matrix4x4 {
+                            matrix: Qt.matrix4x4(
+                                1, -panel.slant / panel.cardH, 0, panel.slant,
+                                0, 1, 0, 0,
+                                0, 0, 1, 0,
+                                0, 0, 0, 1)
                         }
-                        Behavior on opacity {
-                            NumberAnimation { duration: Motion.dur(Motion.fast) }
+                    }
+
+                    // outline / selected accent stroke
+                    Shape {
+                        anchors.fill: parent
+                        antialiasing: true
+
+                        ShapePath {
+                            fillColor: "transparent"
+                            strokeColor: card.selected ? Theme.accent : Theme.alpha(Theme.line, 0.9)
+                            strokeWidth: card.selected ? 2 : 1
+
+                            startX: panel.slant
+                            startY: 0
+                            PathLine { x: panel.cardW + panel.slant; y: 0 }
+                            PathLine { x: panel.cardW; y: panel.cardH }
+                            PathLine { x: 0; y: panel.cardH }
+                            PathLine { x: panel.slant; y: 0 }
                         }
+                    }
 
-                        // placeholder / fallback fill
-                        Shape {
-                            anchors.fill: parent
-                            antialiasing: true
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.LeftButton
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
 
-                            ShapePath {
-                                fillColor: Theme.surface
-                                strokeWidth: 0
-
-                                startX: panel.slant
-                                startY: 0
-                                PathLine { x: panel.cardW + panel.slant; y: 0 }
-                                PathLine { x: panel.cardW; y: panel.cardH }
-                                PathLine { x: 0; y: panel.cardH }
-                                PathLine { x: panel.slant; y: 0 }
-                            }
-                        }
-
-                        Image {
-                            id: wallpaperImage
-
-                            x: 0
-                            y: 0
-                            width: panel.cardW
-                            height: panel.cardH
-                            source: card.modelData.url || ""
-                            sourceSize.width: 440
-                            sourceSize.height: 280
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                            smooth: true
-                            mipmap: true
-                            visible: status === Image.Ready
-                            // shear the image into the same parallelogram as
-                            // the outline: top edge shifted right by `slant`
-                            transform: Matrix4x4 {
-                                matrix: Qt.matrix4x4(
-                                    1, -panel.slant / panel.cardH, 0, panel.slant,
-                                    0, 1, 0, 0,
-                                    0, 0, 1, 0,
-                                    0, 0, 0, 1)
-                            }
-                        }
-
-                        // outline / selected accent stroke
-                        Shape {
-                            anchors.fill: parent
-                            antialiasing: true
-
-                            ShapePath {
-                                fillColor: "transparent"
-                                strokeColor: card.selected ? Theme.accent : Theme.alpha(Theme.line, 0.9)
-                                strokeWidth: card.selected ? 2 : 1
-
-                                startX: panel.slant
-                                startY: 0
-                                PathLine { x: panel.cardW + panel.slant; y: 0 }
-                                PathLine { x: panel.cardW; y: panel.cardH }
-                                PathLine { x: 0; y: panel.cardH }
-                                PathLine { x: panel.slant; y: 0 }
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            acceptedButtons: Qt.LeftButton
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-
-                            onClicked: panel.selectIndex(card.index, true)
-                            onWheel: (wheel) => {
-                                wheel.accepted = true
-                                panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
-                            }
+                        onClicked: panel.pickOffset(card.offset, true)
+                        onWheel: (wheel) => {
+                            wheel.accepted = true
+                            panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
                         }
                     }
                 }
@@ -434,102 +472,80 @@ PanelWindow {
             }
         }
 
-        // ── bottom info: selected name + source folder corner ───────────
-        Item {
-            id: bottomBar
+        // ── folder selector, top-right corner ───────────────────────────
+        Rectangle {
+            id: folderBtn
 
-            anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.leftMargin: 24
             anchors.rightMargin: 24
-            anchors.bottomMargin: 18
+            anchors.top: parent.top
+            anchors.topMargin: 14
+            width: Math.min(panel.width * 0.44, folderLabel.implicitWidth + 56)
             height: 30
+            radius: 9
+            color: folderMouse.containsMouse || panel.pickerOpen
+                ? Theme.alpha(Theme.accent, 0.14)
+                : Theme.alpha(Theme.fg, 0.04)
+            border.width: 1
+            border.color: panel.pickerOpen ? Theme.accent : Theme.line
 
-            Text {
-                anchors.left: parent.left
-                anchors.right: folderBtn.left
-                anchors.rightMargin: 16
-                anchors.verticalCenter: parent.verticalCenter
-                text: panel.selectedName !== "" ? panel.selectedName : "—"
-                color: Theme.muted
-                font.family: Theme.font
-                font.pixelSize: 10
-                elide: Text.ElideMiddle
+            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 8
+                spacing: 6
+
+                Text {
+                    text: "󰉋"
+                    color: Theme.accent
+                    font.family: Theme.font
+                    font.pixelSize: 12
+                }
+                Text {
+                    id: folderLabel
+                    Layout.fillWidth: true
+                    text: panel.prettyPath(panel.wallFolder)
+                    color: Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 10
+                    elide: Text.ElideMiddle
+                }
+                Text {
+                    text: "▾"
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 10
+                }
             }
 
-            Rectangle {
-                id: folderBtn
+            MouseArea {
+                id: folderMouse
 
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(panel.width * 0.44, folderLabel.implicitWidth + 56)
-                height: 30
-                radius: 9
-                color: folderMouse.containsMouse || panel.pickerOpen
-                    ? Theme.alpha(Theme.accent, 0.14)
-                    : Theme.alpha(Theme.fg, 0.04)
-                border.width: 1
-                border.color: panel.pickerOpen ? Theme.accent : Theme.line
+                anchors.fill: parent
+                acceptedButtons: Qt.LeftButton
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
 
-                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 10
-                    anchors.rightMargin: 8
-                    spacing: 6
-
-                    Text {
-                        text: "󰉋"
-                        color: Theme.accent
-                        font.family: Theme.font
-                        font.pixelSize: 12
-                    }
-                    Text {
-                        id: folderLabel
-                        Layout.fillWidth: true
-                        text: panel.prettyPath(panel.wallFolder)
-                        color: Theme.fg
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                        elide: Text.ElideMiddle
-                    }
-                    Text {
-                        text: "▾"
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                    }
-                }
-
-                MouseArea {
-                    id: folderMouse
-
-                    anchors.fill: parent
-                    acceptedButtons: Qt.LeftButton
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-
-                    onClicked: panel.togglePicker()
-                    onWheel: (wheel) => {
-                        wheel.accepted = true
-                        panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
-                    }
+                onClicked: panel.togglePicker()
+                onWheel: (wheel) => {
+                    wheel.accepted = true
+                    panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
                 }
             }
         }
 
-        // ── folder picker popup ─────────────────────────────────────────
+        // ── folder picker popup (below the top-right selector) ────────
         Rectangle {
             id: picker
 
             anchors.right: parent.right
             anchors.rightMargin: 24
-            anchors.bottom: bottomBar.top
-            anchors.bottomMargin: 10
+            anchors.top: folderBtn.bottom
+            anchors.topMargin: 8
             width: Math.min(parent.width - 48, 440)
-            height: 250
+            height: 240
             visible: panel.pickerOpen
             z: 30
             radius: 14
@@ -758,6 +774,15 @@ PanelWindow {
         }
     }
 
+    NumberAnimation {
+        id: scrollAnim
+        target: panel
+        property: "scrollPos"
+        duration: Motion.slide
+        easing.type: Motion.enter
+        onFinished: panel.settleScroll()
+    }
+
     // ── background processes ────────────────────────────────────────────
     Process {
         id: stateProc
@@ -798,14 +823,14 @@ PanelWindow {
                         if (found >= 0) idx = found
                     }
                     if (panel.files.length > 0)
-                        panel.selectedIndex = Math.max(0, Math.min(panel.files.length - 1, idx))
+                        panel.resetCarousel(Math.max(0, Math.min(panel.files.length - 1, idx)))
                     else
-                        panel.selectedIndex = -1
+                        panel.resetCarousel(-1)
                     panel.pendingSelectPath = ""
                     panel.ready = true
                 } catch (e) {
                     panel.files = []
-                    panel.selectedIndex = -1
+                    panel.resetCarousel(-1)
                     panel.ready = true
                 }
             }

@@ -184,15 +184,17 @@ overlay itself). State: `~/.local/state/mydots/layouts.json`.
 ### Wallpaper panel
 
 The wall icon in the bar, `Super + Shift + W`, or
-`qs -c mydots ipc call panels toggle wallpaper` opens a full-width bottom
-sheet from below the screen. Wallpapers are laid out
-as one touching row of slanted parallelogram thumbnails; the selected tile
-scales up and animates to the centre. Click a tile (or `Enter`) to set it with
-`awww`; rest the wheel or use `←`/`→` to move the selection (it applies after
-a short debounce). `Esc` or clicking above the sheet closes it.
+`qs -c mydots ipc call panels toggle wallpaper` opens a full-width
+square-cornered sheet that slides up from below, floating a small gap above
+the bottom edge. Wallpapers form one endless, touching loop of slanted
+parallelogram thumbnails with equal space above and below; the selected tile
+scales up and animates to the centre (wrapping past either end back to the
+start). Click a tile (or `Enter`) to set it with `awww`; scroll, `←`/`→`, or
+click another tile to move the selection (it applies after a short debounce).
+`Esc` or clicking above the sheet closes it.
 
 The source folder defaults to `~/Documents/Wallpapers`. The small folder
-button in the bottom-right corner (or `F`) opens a folder browser (`↑`/Up,
+control in the top-right corner (or `F`) opens a folder browser (`↑`/Up,
 `Home`, directory list, **Use this folder**) to pick another folder. The
 chosen folder and wallpaper path are saved to
 `~/.local/state/mydots/wallpaper.json`; `wallpaper-start.sh` reads that file at
