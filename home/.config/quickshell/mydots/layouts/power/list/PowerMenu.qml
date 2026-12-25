@@ -110,15 +110,10 @@ Scope {
         WlrLayershell.namespace: "quickshell-power"
         WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        Rectangle {
+        // no scrim: the wallpaper stays visible around the glass card
+        MouseArea {
             anchors.fill: parent
-            color: Theme.overlay
-            opacity: life.progress
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.dismiss()
-            }
+            onClicked: root.dismiss()
         }
 
         Item {
@@ -148,6 +143,25 @@ Scope {
         }
 
         Rectangle {
+            x: panel.x - 10
+            y: panel.y + 10
+            width: panel.width + 20
+            height: panel.height + 20
+            radius: panel.radius + 10
+            color: "#22000000"
+            opacity: life.progress
+        }
+        Rectangle {
+            x: panel.x - 4
+            y: panel.y + 5
+            width: panel.width + 8
+            height: panel.height + 10
+            radius: panel.radius + 5
+            color: "#3a000000"
+            opacity: life.progress
+        }
+
+        Rectangle {
             id: panel
 
             width: 360
@@ -155,9 +169,12 @@ Scope {
             anchors.centerIn: parent
             radius: 24
             clip: true
-            color: Theme.bg
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.90) }
+            }
             border.width: 1
-            border.color: Theme.accentSoft
+            border.color: Theme.alpha(Theme.accent, 0.38)
 
 
 
@@ -228,8 +245,8 @@ Scope {
                         Layout.preferredHeight: 46
                         radius: 14
                         color: row.sel
-                            ? Theme.chip
-                            : (rowHover.hovered ? Theme.alpha(Theme.accent, 0.08) : "transparent")
+                            ? Theme.alpha(Theme.accent, 0.22)
+                            : (rowHover.hovered ? Theme.alpha(Theme.accent, 0.12) : "transparent")
                         border.width: row.sel ? 1 : 0
                         border.color: Theme.accentSoft
 

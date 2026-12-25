@@ -316,16 +316,30 @@ Scope {
         Shortcut { sequence: "Tab"; onActivated: root.setMode(root.mode === "apps" ? "windows" : "apps") }
         Shortcut { sequence: "Backtab"; onActivated: root.setMode(root.mode === "apps" ? "windows" : "apps") }
 
-        // fullscreen dim: fades in first, never scales with the card
-        Rectangle {
+        // no scrim: the wallpaper stays visible around the glass card
+        MouseArea {
             anchors.fill: parent
-            color: Theme.overlay
-            opacity: life.progress
+            onClicked: root.dismiss()
+        }
 
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.dismiss()
-            }
+        // layered soft shadows instead of a dark backdrop
+        Rectangle {
+            x: panel.x - 10
+            y: panel.y + 10
+            width: panel.width + 20
+            height: panel.height + 20
+            radius: panel.radius + 10
+            color: "#22000000"
+            opacity: life.progress
+        }
+        Rectangle {
+            x: panel.x - 4
+            y: panel.y + 5
+            width: panel.width + 8
+            height: panel.height + 10
+            radius: panel.radius + 5
+            color: "#3a000000"
+            opacity: life.progress
         }
 
         Rectangle {
@@ -338,12 +352,12 @@ Scope {
             radius: 30
             clip: true
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.cardTop }
-                GradientStop { position: 0.48; color: Theme.bg }
-                GradientStop { position: 1.0; color: Theme.bg }
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
+                GradientStop { position: 0.48; color: Theme.alpha(Theme.bg, 0.92) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.90) }
             }
             border.width: 1
-            border.color: Theme.accentSoft
+            border.color: Theme.alpha(Theme.accent, 0.42)
 
             opacity: life.progress
             scale: 0.94 + 0.06 * life.progress
@@ -403,9 +417,9 @@ Scope {
                 width: root.panelW - 48
                 height: 46
                 radius: 16
-                color: Theme.alpha(Theme.cardTop, 0.86)
+                color: Theme.alpha(Theme.bg, 0.82)
                 border.width: 1
-                border.color: input.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.12)
+                border.color: input.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.16)
 
                 Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 

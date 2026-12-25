@@ -83,8 +83,7 @@ Scope {
     readonly property var layoutSections: [
         { key: "bar", title: "TOP BAR", note: "switches live", options: ShellLayout.barOptions, current: ShellLayout.bar },
         { key: "launcher", title: "LAUNCHER", note: "Super+A / Super+Tab", options: ShellLayout.launcherOptions, current: ShellLayout.launcher },
-        { key: "power", title: "POWER MENU", note: "Ctrl+Alt+Delete", options: ShellLayout.powerOptions, current: ShellLayout.power },
-        { key: "menu", title: "CLIPBOARD · KEYBINDS", note: "Super+V / Super+/", options: ShellLayout.menuOptions, current: ShellLayout.menu }
+        { key: "power", title: "POWER MENU", note: "Ctrl+Alt+Delete", options: ShellLayout.powerOptions, current: ShellLayout.power }
     ]
 
     function isPaletteActive(it) {
@@ -421,15 +420,30 @@ Scope {
         Shortcut { sequence: "8"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[7]) }
         Shortcut { sequence: "9"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[8]) }
 
-        Rectangle {
+        // no scrim: the wallpaper stays visible behind the floating drawer
+        MouseArea {
             anchors.fill: parent
-            color: Theme.overlay
-            opacity: 0.7 * life.progress
+            onClicked: if (life.open) root.dismiss()
+        }
 
-            MouseArea {
-                anchors.fill: parent
-                onClicked: if (life.open) root.dismiss()
-            }
+        // two offset shadows give the glass card depth without a backdrop
+        Rectangle {
+            x: card.x - 10
+            y: card.y + 10
+            width: card.width + 20
+            height: card.height + 20
+            radius: card.radius + 12
+            color: "#22000000"
+            opacity: Math.min(1, life.progress * 1.8)
+        }
+        Rectangle {
+            x: card.x - 4
+            y: card.y + 5
+            width: card.width + 8
+            height: card.height + 10
+            radius: card.radius + 5
+            color: "#3a000000"
+            opacity: Math.min(1, life.progress * 1.8)
         }
 
         Rectangle {
@@ -441,9 +455,13 @@ Scope {
             x: Motion.lerp(-(root.cardW + 32), 12, life.progress)
             y: ShellLayout.windowTop
             radius: 22
-            color: Theme.bg
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
+                GradientStop { position: 0.55; color: Theme.alpha(Theme.bg, 0.92) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.90) }
+            }
             border.width: 1
-            border.color: Theme.line
+            border.color: Theme.alpha(Theme.accent, 0.42)
             opacity: Math.min(1, life.progress * 1.8)
 
             MouseArea { anchors.fill: parent }

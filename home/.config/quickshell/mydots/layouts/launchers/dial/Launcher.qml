@@ -318,19 +318,13 @@ Scope {
             onActivated: root.setMode(root.mode === "apps" ? "windows" : "apps")
         }
 
-        // fullscreen dim: fades in first, never scales with the card
-        Rectangle {
+        // no scrim: the ring floats directly over the wallpaper
+        MouseArea {
             anchors.fill: parent
-            color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, 0.85)
-            opacity: life.progress
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.dismiss()
-            }
+            onClicked: root.dismiss()
         }
 
-        // no card: the dial floats directly on the dimmed overlay
+        // no card: the dial floats over the wallpaper with a glass lens
         Item {
             id: panel
 
@@ -342,6 +336,22 @@ Scope {
             opacity: life.progress
             scale: 0.96 + 0.04 * life.progress
 
+            // frosted glass lens under the readout so the floating dial keeps
+            // contrast on a bright / busy wallpaper
+            Rectangle {
+                x: root.centerX - 172
+                y: root.centerY - 172
+                width: 344
+                height: 344
+                radius: 172
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.74) }
+                    GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.58) }
+                }
+                border.width: 1
+                border.color: Theme.alpha(Theme.accent, 0.28)
+            }
+
             // faint dial ring
             Rectangle {
                 x: root.centerX - root.ringR
@@ -351,7 +361,7 @@ Scope {
                 radius: root.ringR
                 color: "transparent"
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.18)
+                border.color: Theme.alpha(Theme.accent, 0.28)
             }
 
             // ── central readout ──────────────────────────────────────────
@@ -370,9 +380,9 @@ Scope {
                     width: 84
                     height: 84
                     radius: 25
-                    color: Theme.alpha(Theme.accent, 0.11)
+                    color: Theme.alpha(Theme.accent, 0.18)
                     border.width: 1
-                    border.color: Theme.alpha(Theme.accent, 0.40)
+                    border.color: Theme.alpha(Theme.accent, 0.62)
 
                     Image {
                         id: centerIcon
@@ -558,6 +568,16 @@ Scope {
                         enabled: node.shown
                     }
 
+                    // soft shadow so glass tiles read on any wallpaper
+                    Rectangle {
+                        anchors.centerIn: parent
+                        anchors.verticalCenterOffset: 4
+                        width: 72
+                        height: 72
+                        radius: 20
+                        color: "#44000000"
+                    }
+
                     Rectangle {
                         id: tile
 
@@ -566,16 +586,16 @@ Scope {
                         height: 72
                         radius: 20
                         color: node.sel
-                            ? Theme.alpha(Theme.accent, 0.17)
+                            ? Theme.alpha(Theme.accent, 0.38)
                             : (node.hoveredNow
-                                ? Theme.alpha(Theme.accent, 0.13)
-                                : Theme.alpha(Theme.fg, 0.055))
+                                ? Theme.alpha(Theme.accent, 0.30)
+                                : Theme.alpha(Theme.bg, 0.78))
                         border.width: node.sel ? 1.5 : (node.hoveredNow ? 1.3 : 1)
                         border.color: node.sel
-                            ? Theme.alpha(Theme.accent, 0.75)
+                            ? Theme.alpha(Theme.accent, 0.90)
                             : (node.hoveredNow
-                                ? Theme.alpha(Theme.accent, 0.55)
-                                : Theme.alpha(Theme.fg, 0.09))
+                                ? Theme.alpha(Theme.accent, 0.72)
+                                : Theme.alpha(Theme.fg, 0.18))
 
                         Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
                         Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
@@ -630,6 +650,15 @@ Scope {
 
             // ── search bar ───────────────────────────────────────────────
             Rectangle {
+                x: searchBar.x - 2
+                y: searchBar.y + 4
+                width: searchBar.width + 4
+                height: searchBar.height + 8
+                radius: searchBar.radius + 3
+                color: "#33000000"
+            }
+
+            Rectangle {
                 id: searchBar
 
                 x: 24
@@ -637,11 +666,11 @@ Scope {
                 width: root.panelW - 48
                 height: 48
                 radius: 14
-                color: Theme.alpha(Theme.cardBottom, 0.90)
+                color: Theme.alpha(Theme.bg, 0.84)
                 border.width: 1
                 border.color: input.activeFocus
-                    ? Theme.alpha(Theme.accent, 0.42)
-                    : Theme.alpha(Theme.fg, 0.09)
+                    ? Theme.alpha(Theme.accent, 0.62)
+                    : Theme.alpha(Theme.fg, 0.16)
 
                 Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 

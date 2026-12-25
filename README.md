@@ -7,12 +7,14 @@ sheet and notification daemon. Look and feel has two independent axes:
 - **colour palette** — presets grouped as sci-fi / Frutiger Aero / Sakura, plus
   a custom base+accent palette. Colours drive the shell, the Hyprland window
   borders and kitty.
-- **layout** — which launcher, power menu and clipboard/keys card you use.
-  Any palette works with any layout.
+- **layout** — which launcher and power menu you use. Clipboard/keybinds use
+  one fixed right-side folio drawer. Any palette works with any layout.
 
 Both live in one drawer, `Super + U` (U for UI): rest on a colour for a short
 dwell and it previews live; resting on a layout option previews the real
-launcher / power menu / card. Sweeping across tiles does not flicker.
+launcher / power menu. Sweeping across tiles does not flicker. Overlays are
+floating **glass surfaces without a fullscreen dim backdrop** — the wallpaper
+stays visible around (and faintly through) cards, the dial and the folio.
 
 Pressing a launcher/clipboard/keys/shell-menu shortcut again while its surface
 is open closes it.
@@ -121,7 +123,7 @@ home/.config/quickshell/mydots/
                                    shaders/, widgets/, panels/
     layouts/launchers/             dial · grid · list
     layouts/power/                 tiles · orb · list
-    layouts/menus/                 solid · glass · petal (clipboard + keybind cards)
+    layouts/menus/folio/           fixed right-side glass clipboard + keybind drawer
     scripts/                       data helpers (python)
     data/keybinds.txt              keybind sheet source
 home/.config/zsh/                  zsh bootstrap, aliases, functions
@@ -174,7 +176,7 @@ qs -c mydots ipc call system mute             # micmute, natural true|false, tap
 ```
 
 The **Custom** tab holds the rest of the drawer: **COLOURS**, **TOP BAR**,
-**LAUNCHER**, **POWER MENU**, **CLIPBOARD · KEYBINDS** and **WALLPAPER**
+**LAUNCHER**, **POWER MENU** and **WALLPAPER**
 (scroll with the wheel if the screen is short). `Esc` closes, `1`–`9`
 quick-pick a palette, clicking a layout applies it, and clicking a wallpaper
 tile switches the picker style live (same state as the picker's style buttons
@@ -213,7 +215,7 @@ through `SIGUSR1`). State: `~/.local/state/mydots/palette.json`.
 
 ### Layouts (rest-to-preview the real thing)
 
-Resting on a launcher, power menu or card option for ~380 ms opens the real
+Resting on a launcher or power menu option for ~380 ms opens the real
 overlay in a non-interactive preview behind the drawer. Moving away restores
 the committed layout, clicking commits. The top bar is a single self-contained
 variant: **Unified band** (`layouts/bars/scoop`) — one continuous Waybar-style
@@ -234,18 +236,19 @@ copied from it and own its own panels.
 | top bar | **Unified band** (`scoop`) |
 | launcher | **Radial dial** (`dial`), **Sticker grid** (`grid`), **Petal rolodex** (`list`) |
 | power menu | **Tiles**, **Orbs**, **List** |
-| clipboard / keys | **Solid card**, **Glass card**, **Petal card** |
+| clipboard / keys | fixed **Folio dock** (`folio`, right-edge glass drawer) |
 
 The three launchers are deliberately different shapes while sharing search,
 `Tab` apps/windows mode, usage sorting and keyboard navigation
 (`Super + A` / `Super + Tab`):
 
-- **Radial dial** (`layouts/launchers/dial`) — no card: a floating ring of
-  apps around a central readout on a themed scrim. 46 px icons (1.5× the old
-  30 px), the centre icon is the same 46 px, and the selected tile scales
-  gently (1.10×). Arrow keys / `PageUp` / `PageDown` rotate the ring; hovering
-  an icon only highlights and lifts it (the ring never spins under the
-  cursor), and clicking any icon launches it directly.
+- **Radial dial** (`layouts/launchers/dial`) — no card and no scrim: a floating
+  ring of apps around a central readout on a frosted **glass lens** over the
+  wallpaper. 46 px icons (1.5× the old 30 px), the centre icon is the same
+  46 px, and the selected tile scales gently (1.10×). Arrow keys / `PageUp` /
+  `PageDown` rotate the ring; hovering an icon only highlights and lifts it
+  (the ring never spins under the cursor), and clicking any icon launches it
+  directly.
 - **Sticker grid** (`layouts/launchers/grid`) — a 4×4 dot-grid **sticker
   sheet**: each app is a tilted washi sticker with a strip of tape, a gloss cap
   and soft shadow. Hovering straightens/lifts the sticker; the selected one
@@ -259,7 +262,29 @@ The three launchers are deliberately different shapes while sharing search,
   `PageDown` or the mouse wheel turn it, hovering a neighbour only highlights
   it and clicking launches that row directly.
 
-State: `~/.local/state/mydots/layouts.json`.
+State: `~/.local/state/mydots/layouts.json`. Old `menu` values
+(`solid`/`glass`/`petal`) migrate automatically to `folio`.
+
+### Clipboard + keybinds (Folio dock)
+
+`Super + V` (`qs -c mydots ipc call clipboard open`) opens the single fixed
+**Folio** drawer from the **right edge** — it slides in from the right below the
+bar, full height minus margins, as a glass card over the wallpaper (no dim
+backdrop; clicking outside or `Esc` closes). There are no more
+solid/glass/petal variants.
+
+- **Search + history**: clipboard entries come from `cliphist list`; typing
+  filters, ↑/↓/PgUp/PgDn select, clicking or `↵` copies the entry back with
+  `cliphist decode … | wl-copy` and closes the drawer. Image entries are copied
+  with `wl-copy --type image/png|jpeg|webp|gif…` so apps receive the right MIME.
+- **Live preview pane**: the right side shows the selected clip. Text is
+  decoded (`cliphist decode <id>`) and shown scrollable; image clips
+  (`[[ binary data … png 405x601 ]]`) are decoded to a per-clip file under
+  `~/.cache/mydots/clipboard/` and rendered with aspect-fit, with a header like
+  `PNG · 405 × 601 · 60 KiB`. Previews are debounced ~80 ms and stale decodes
+  are ignored; old preview files are pruned after 30 min.
+- **Keybind sheet**: `Super + /` (`keys open`) uses the same right-side drawer
+  with the keybind list filling the full width (searchable; no preview pane).
 
 ### Wallpaper panel
 
@@ -333,7 +358,9 @@ set <id> | custom <dark|light> <#rrggbb> | current | list` and
 `qs -c mydots ipc call layout menu | toggle | dismiss | state |
 set <bar|launcher|power|menu> <id> | bar <id> | launcher <id> |
 power <id> | menus <id> | preset <scifi|aero|sakura> |
-preview <part> <id> | unpreview | list`.
+preview <part> <id> | unpreview | list` (`menu` is fixed to `folio`; old
+values fall back to it). Clipboard/keys are driven with
+`qs -c mydots ipc call clipboard open|close` and `keys open|close`.
 
 Old theme files are migrated once: `~/.local/state/mydots/theme` maps onto the
 matching palette and layout preset.
@@ -343,9 +370,10 @@ matching palette and layout preset.
 Every overlay surface runs an explicit, interruptible lifecycle
 (`hidden → opening → open → closing → hidden`) driven by `core/SurfaceState.qml`;
 re-opening mid-close reverses from the current progress, and stale completions
-are ignored. `core/SurfaceHost.qml` swaps launcher / power / menu variants only
-after the outgoing surface finishes closing, and the bar waits for a closing
-dropdown before swapping too. Notification cards animate out from their own
+are ignored. `core/SurfaceHost.qml` swaps launcher / power variants (and hosts
+the single clipboard folio) only after the outgoing surface finishes closing,
+and the bar waits for a closing dropdown before swapping too. Notification
+cards animate out from their own
 lifecycle and collapse their row so the stack reflows smoothly.
 
 Timing and curves live in `core/Motion.qml` (`fast`, `normal`, `slow`, `card`,
@@ -380,6 +408,11 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   `qs -c mydots ipc call launcher apps`. Pressing the same shortcut again
   (`Super + A`, `Super + Tab`, `Super + V`, `Super + /`, `Super + U`,
   `Ctrl + Alt + Delete`) while that surface is open closes it.
+- `Super + V` opens the right-edge Folio clipboard drawer with decoded text
+  previews and real image previews (PNG/JPEG/WebP/GIF); `Super + /` shares the
+  same drawer for the keybind sheet. Previews live in
+  `~/.cache/mydots/clipboard/` (pruned after 30 min) and never touch
+  `~/.local/state`.
 - Launcher layouts are keyed by `dial`, `grid`, `list`;
   `qs -c mydots ipc call layout set launcher <id>` switches them live and
   `launcher apps` / `launcher windows` / `launcher state` drive the launcher.

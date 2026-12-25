@@ -113,16 +113,10 @@ Scope {
         WlrLayershell.namespace: "quickshell-power"
         WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        // fullscreen dim: fades in first, never scales with the card
-        Rectangle {
+        // no scrim: the wallpaper stays visible around the glass card
+        MouseArea {
             anchors.fill: parent
-            color: Theme.overlay
-            opacity: life.progress
-
-            MouseArea {
-                anchors.fill: parent
-                onClicked: root.dismiss()
-            }
+            onClicked: root.dismiss()
         }
 
         Item {
@@ -152,15 +146,37 @@ Scope {
         }
 
         Rectangle {
+            x: panel.x - 10
+            y: panel.y + 10
+            width: panel.width + 20
+            height: panel.height + 20
+            radius: panel.radius + 10
+            color: "#22000000"
+            opacity: life.progress
+        }
+        Rectangle {
+            x: panel.x - 4
+            y: panel.y + 5
+            width: panel.width + 8
+            height: panel.height + 10
+            radius: panel.radius + 5
+            color: "#3a000000"
+            opacity: life.progress
+        }
+
+        Rectangle {
             id: panel
 
             width: 588
             height: body.implicitHeight + 28
             anchors.centerIn: parent
             radius: 20
-            color: Theme.bg
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.90) }
+            }
             border.width: 1
-            border.color: Theme.line
+            border.color: Theme.alpha(Theme.accent, 0.38)
 
             opacity: life.progress
             scale: 0.96 + 0.04 * life.progress
@@ -242,8 +258,9 @@ Scope {
                             Layout.fillWidth: true
                             height: 112
                             radius: 14
-                            color: tile.sel ? Qt.rgba(tile.tint.r, tile.tint.g, tile.tint.b, 0.18)
-                                 : (tileHover.hovered ? Theme.chip : "transparent")
+                            color: tile.sel ? Qt.rgba(tile.tint.r, tile.tint.g, tile.tint.b, 0.24)
+                                 : (tileHover.hovered ? Theme.alpha(Theme.accent, 0.12)
+                                                      : Theme.alpha(Theme.bg, 0.26))
                             border.width: tile.sel ? 1 : 0
                             border.color: tile.modelData.colour
 

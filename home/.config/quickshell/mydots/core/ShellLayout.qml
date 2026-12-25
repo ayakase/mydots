@@ -29,16 +29,16 @@ QtObject {
         { id: "list", label: "List", desc: "vertical list" }
     ]
 
+    // Clipboard/keybind sheet is one fixed design now (no more variants),
+    // kept as a single "folio" id so layouts.json and IPC stay compatible.
     readonly property var menuOptions: [
-        { id: "solid", label: "Solid card", desc: "flat themed card" },
-        { id: "glass", label: "Glass card", desc: "translucent card" },
-        { id: "petal", label: "Petal card", desc: "soft rounded washi card" }
+        { id: "folio", label: "Folio dock", desc: "right-side clipboard + keybinds" }
     ]
 
     property string bar: "scoop"
     property string launcher: "dial"
     property string power: "tiles"
-    property string menu: "solid"
+    property string menu: "folio"
 
     // transient preview overrides: used while the pointer rests on a layout
     // option so the real bar / launcher / power menu / card is shown
@@ -140,18 +140,16 @@ QtObject {
     // map an old theme name onto a matching set of layouts
     function setPreset(name) {
         root.bar = "scoop"
+        root.menu = "folio"
         if (name === "aero") {
             root.launcher = "grid"
             root.power = "orb"
-            root.menu = "glass"
         } else if (name === "sakura") {
             root.launcher = "list"
             root.power = "list"
-            root.menu = "petal"
         } else if (name === "scifi") {
             root.launcher = "dial"
             root.power = "tiles"
-            root.menu = "solid"
         }
         root.save()
     }
@@ -186,14 +184,18 @@ QtObject {
                 } catch (e) {
                     s = null
                 }
+                let migrate = false
                 if (s) {
                     const ok = (list, v) => !!list.find(o => o.id === v)
                     if (ok(root.barOptions, s.bar)) root.bar = s.bar
                     if (ok(root.launcherOptions, s.launcher)) root.launcher = s.launcher
                     if (ok(root.powerOptions, s.power)) root.power = s.power
                     if (ok(root.menuOptions, s.menu)) root.menu = s.menu
+                    else migrate = true
                 }
                 root.ready = true
+                // migrate old solid/glass/petal menu values to the single folio design
+                if (migrate) root.save()
             }
         }
     }
