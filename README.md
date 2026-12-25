@@ -189,9 +189,9 @@ square-cornered sheet that slides up from below, floating a small gap above
 the bottom edge. Wallpapers form one endless, touching loop of slanted
 parallelogram thumbnails with equal space above and below; the selected tile
 scales up and animates to the centre (wrapping past either end back to the
-start). Click a tile (or `Enter`) to set it with `awww`; scroll, `←`/`→`, or
-click another tile to move the selection (it applies after a short debounce).
-`Esc` or clicking above the sheet closes it.
+start). Click a tile, scroll, or use `←`/`→` to move the selection only;
+pressing `Return`/`Enter` applies the selected wallpaper with `awww` (it also
+saves it to the state file). `Esc` or clicking above the sheet closes it.
 
 The source folder defaults to `~/Documents/Wallpapers`. The small folder
 control in the top-right corner (or `F`) opens a folder browser (`↑`/Up,

@@ -189,13 +189,12 @@ PanelWindow {
         panel.targetScroll = 0
     }
 
-    // click a visible card: slide its slot (offset) into the centre
-    function pickOffset(offset, apply) {
+    // click a visible card: slide its slot (offset) into the centre. Selection
+    // only — the wallpaper is applied when Enter/Return is pressed.
+    function pickOffset(offset) {
         const n = panel.files.length
         if (n <= 0) return
-        const next = panel.mod(panel.baseSelected + offset, n)
-        panel.selectedIndex = next
-        if (apply) panel.requestApply(panel.files[next].path)
+        panel.selectedIndex = panel.mod(panel.baseSelected + offset, n)
         panel.animateScroll(offset)
     }
 
@@ -205,7 +204,6 @@ PanelWindow {
         const nextTarget = panel.targetScroll + delta
         if (Math.abs(nextTarget) > panel.slotRadius - 1) return
         panel.selectedIndex = panel.mod(panel.baseSelected + nextTarget, panel.files.length)
-        panel.requestApply(panel.files[panel.selectedIndex].path)
         panel.animateScroll(nextTarget)
     }
 
@@ -448,7 +446,7 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
 
-                        onClicked: panel.pickOffset(card.offset, true)
+                        onClicked: panel.pickOffset(card.offset)
                         onWheel: (wheel) => {
                             wheel.accepted = true
                             panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
