@@ -1,8 +1,8 @@
-// WallpaperFan.qml — "Fan" wallpaper style: a half-circle deck of slightly
-// rounded cards, dealt up from the bottom edge. Cards sit only on the upper
-// half of a large circle whose centre is at the screen bottom; the lower half
-// stays empty/hidden. The selected card rises to the top, straightens and
-// scales up. Selection is endless around the arc.
+// WallpaperFan.qml — "Fan" wallpaper style: a hand-fan of large, slightly
+// rounded cards dealt up from the bottom edge. Cards pivot around a point near
+// the bottom centre and overlap tightly along an upper arc (~135°), like a
+// spread deck of playing cards (without the hand). The selected card rises to
+// the top, straightens and scales up. Selection is endless around the arc.
 // Contract: files, openProgress, inputEnabled, selectedIndex, picked, reset(), step().
 import QtQuick
 import Qt5Compat.GraphicalEffects
@@ -17,20 +17,23 @@ Item {
     property int selectedIndex: -1
     signal picked(int index)
 
-    readonly property int cardW: 175
-    readonly property int cardH: 235
-    readonly property real cardRadius: 12
-    // upper half-circle rising from the bottom edge; the lower half is hidden
-    // (never populated), and cards wrap around the arc endlessly.
+    readonly property int cardW: 228
+    readonly property int cardH: 316
+    readonly property real cardRadius: 14
+    // Cards pivot around a point near the bottom centre and spread over an
+    // upper arc; the lower half stays empty and cards wrap around endlessly
+    // through the hidden seam at the bottom.
     readonly property real ringCX: root.width / 2
     readonly property real ringCY: root.height - 16
-    readonly property real ringR: Math.max(160, Math.min(620, root.height * 0.52))
-    readonly property real angleStep: (180 / Math.max(1, root.files.length)) * 0.92
-    readonly property real hidePhase: {
-        const n = root.files.length
-        if (n <= 3) return n / 2 + 1
-        return n / 2 - 0.35
-    }
+    readonly property real ringR: Math.max(160, Math.min(540, root.height * 0.435))
+    // dense hand-fan: up to 12 gaps across ~132°, capped so smaller folders
+    // still keep tight overlap instead of going sparse.
+    readonly property real angleStep: Math.min(12,
+        root.fanSpread / Math.max(1, Math.min(12, root.files.length - 1)))
+    readonly property real fanSpread: 132
+    // keep only the front arc visible; the rest wait outside the faded seam.
+    readonly property real hidePhase: Math.min(6.25,
+        Math.max(0.75, root.files.length / 2 - 0.35))
     readonly property real entrance: Math.max(0, Math.min(1, root.openProgress))
 
     // continuous selection position; cards derive their circular phase from it
@@ -159,8 +162,8 @@ Item {
                     id: cardImage
                     anchors.fill: parent
                     source: card.modelData && card.modelData.url ? card.modelData.url : ""
-                    sourceSize.width: 360
-                    sourceSize.height: 480
+                    sourceSize.width: 480
+                    sourceSize.height: 660
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: true
