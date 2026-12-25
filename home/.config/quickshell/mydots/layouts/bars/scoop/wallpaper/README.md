@@ -3,7 +3,8 @@
 `WallpaperPanel.qml` owns the sheet, folder picker, apply logic (`aww img`)
 and the persistent selected index. The visual selector is pluggable: styles
 are standalone QML files in this folder, loaded by `Loader` and selected from
-the top-right `Fan` / `Strip` buttons (or `S` to cycle). The chosen style id
+the top-right style buttons (or `S` to cycle; overlay styles and Strip are
+listed in that order). The chosen style id
 is stored as `style` in `~/.local/state/mydots/wallpaper.json`;
 
 ## Contract
@@ -35,14 +36,31 @@ the sheet, so styles should keep the top ~52 px clear and draw inside the full
   up; the rest follow the tight fan around it. Cards wrap endlessly through a
   faded seam at the edges. Click a card to bring it to the top; circular
   endless selection.
+- **Louver** (`WallpaperLouver.qml`) — one horizontal row of tall rounded
+  slats; the selected slat opens like a venetian shutter from a narrow slice to
+  the full portrait card while the rest stay closed. Selection opens the new
+  slat and closes the old one; a small ripple runs down the row. Overlay style.
+- **Flap** (`WallpaperFlap.qml`) — one large portrait print at centre;
+  every step is a split-flap flip (old top half folds down, new top revealed,
+  then the new bottom half is uncovered from the seam with a small settle).
+  Previous/next prints peek from behind the sides and a tick row tracks the
+  position. Overlay style.
+- **Mobile** (`WallpaperMobile.qml`) — prints hang from thin cords on a
+  horizontal rail like a hanging mobile: the selected print hangs lowest at
+  centre, others rise and shrink outwards, tipping with a damped swing on
+  selection. Cords drop out of the rail on open with a stagger. Overlay style.
 - **Strip** (`WallpaperCarousel.qml`) — endless horizontal bottom band of
   touching slanted parallelogram cards; the selected card scales and centres.
 
 To add a style: copy one of these files, implement the contract above, add an
-entry to `styleOptions` in `WallpaperPanel.qml`, and map its id in
-`styleSource` (and add its id to `STYLES` in `scripts/wallpapers.py`). If the
-style needs different card dimensions, add a matching cached thumbnail variant
-in `scripts/wallpapers.py` (`list_images`/`build_thumbs`).
+entry to `styleOptions` in `WallpaperPanel.qml` (`overlay: true` draws directly
+over the desktop at full height with no sheet background; otherwise it uses the
+full-width bottom sheet), map its id in `styleSource`, and add its id to
+`STYLES` in `scripts/wallpapers.py`. If the style needs different card
+dimensions, add a matching cached thumbnail variant in `scripts/wallpapers.py`
+(`list_images`/`build_thumbs`). Use the cached thumbnails (`thumb` / `strip`),
+never the original full-resolution `url`, and keep any shader/mask effects out
+of per-card delegates.
 
 ## Thumbnail cache
 

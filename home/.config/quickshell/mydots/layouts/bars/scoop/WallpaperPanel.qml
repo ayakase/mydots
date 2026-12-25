@@ -33,14 +33,37 @@ PanelWindow {
     // wallpaper style id; styles are self-contained files under wallpaper/
     // following the contract in wallpaper/README.md.
     property string styleId: "fan"
+    // style metadata: `overlay: true` styles draw directly over the desktop
+    // (transparent full-height layer); the others use the bottom sheet.
     readonly property var styleOptions: [
-        { id: "fan", label: "Fan" },
-        { id: "carousel", label: "Strip" }
+        { id: "fan", label: "Fan", overlay: true },
+        { id: "louver", label: "Louver", overlay: true },
+        { id: "flap", label: "Flap", overlay: true },
+        { id: "mobile", label: "Mobile", overlay: true },
+        { id: "carousel", label: "Strip", overlay: false }
     ]
-    readonly property string styleSource: panel.styleId === "carousel"
-        ? "wallpaper/WallpaperCarousel.qml"
-        : "wallpaper/WallpaperFan.qml"
-    readonly property bool fanStyle: panel.styleId === "fan"
+    readonly property string styleSource: {
+        switch (panel.styleId) {
+        case "louver": return "wallpaper/WallpaperLouver.qml"
+        case "flap": return "wallpaper/WallpaperFlap.qml"
+        case "mobile": return "wallpaper/WallpaperMobile.qml"
+        case "carousel": return "wallpaper/WallpaperCarousel.qml"
+        default: return "wallpaper/WallpaperFan.qml"
+        }
+    }
+    readonly property bool overlayStyle: panel.styleMetaFor(panel.styleId).overlay === true
+
+    function styleMetaFor(id) {
+        for (let i = 0; i < panel.styleOptions.length; ++i)
+            if (panel.styleOptions[i].id === id) return panel.styleOptions[i]
+        return panel.styleOptions[0]
+    }
+
+    function normalizeStyle(id) {
+        for (let i = 0; i < panel.styleOptions.length; ++i)
+            if (panel.styleOptions[i].id === id) return id
+        return "fan"
+    }
 
     property bool pickerOpen: false
     property string browseFolder: ""
@@ -163,7 +186,7 @@ PanelWindow {
     }
 
     function setStyle(id) {
-        if (id !== "fan" && id !== "carousel") return
+        if (panel.normalizeStyle(id) !== id) return
         if (id === panel.styleId) return
         panel.styleId = id
         panel.pickerOpen = false
@@ -185,8 +208,8 @@ PanelWindow {
 
     SurfaceState {
         id: life
-        openDuration: panel.fanStyle ? Motion.spatial : Motion.slide
-        closeDuration: panel.fanStyle ? Motion.slide : Motion.normal
+        openDuration: panel.overlayStyle ? Motion.spatial : Motion.slide
+        closeDuration: panel.overlayStyle ? Motion.slide : Motion.normal
         openEasing: Motion.enter
         closeEasing: Motion.exit
         onClosed: Panels.endClose(panel.panelId)
@@ -249,24 +272,24 @@ PanelWindow {
         id: sheet
 
         x: 0
-        y: panel.fanStyle ? 0
+        y: panel.overlayStyle ? 0
             : panel.height - (panel.sheetH + panel.bottomGap)
                 * Math.min(1, Math.max(0, life.progress))
         width: panel.width
-        height: panel.fanStyle ? panel.height : panel.sheetH
+        height: panel.overlayStyle ? panel.height : panel.sheetH
         radius: 0
-        color: panel.fanStyle ? "transparent" : Theme.bg
-        border.width: panel.fanStyle ? 0 : 1
+        color: panel.overlayStyle ? "transparent" : Theme.bg
+        border.width: panel.overlayStyle ? 0 : 1
         border.color: Theme.line
         clip: true
-        opacity: panel.fanStyle ? 1 : Math.min(1, life.progress * 1.8)
+        opacity: panel.overlayStyle ? 1 : Math.min(1, life.progress * 1.8)
 
         // swallow clicks/wheel on the sheet itself; the carousel cards and
         // controls sit above this and handle their own events
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
-            onClicked: if (panel.fanStyle) panel.dismiss()
+            onClicked: if (panel.overlayStyle) panel.dismiss()
             onWheel: (wheel) => {
                 wheel.accepted = true
                 panel.step(wheel.angleDelta.y > 0 ? -1 : 1)
@@ -278,14 +301,14 @@ PanelWindow {
             id: titlePill
 
             x: 24
-            y: panel.fanStyle ? 54 : 19
-            width: titleRow.implicitWidth + (panel.fanStyle ? 22 : 0)
-            height: panel.fanStyle ? 30 : 22
-            radius: panel.fanStyle ? 9 : 0
-            color: panel.fanStyle ? Theme.alpha(Theme.bg, 0.88) : "transparent"
-            border.width: panel.fanStyle ? 1 : 0
+            y: panel.overlayStyle ? 54 : 19
+            width: titleRow.implicitWidth + (panel.overlayStyle ? 22 : 0)
+            height: panel.overlayStyle ? 30 : 22
+            radius: panel.overlayStyle ? 9 : 0
+            color: panel.overlayStyle ? Theme.alpha(Theme.bg, 0.88) : "transparent"
+            border.width: panel.overlayStyle ? 1 : 0
             border.color: Theme.line
-            opacity: panel.fanStyle ? Math.min(1, life.progress * 2.2) : 1
+            opacity: panel.overlayStyle ? Math.min(1, life.progress * 2.2) : 1
 
             RowLayout {
                 id: titleRow
@@ -343,7 +366,7 @@ PanelWindow {
             anchors.rightMargin: 8
             anchors.top: folderBtn.top
             spacing: 4
-            opacity: panel.fanStyle ? Math.min(1, life.progress * 2.2) : 1
+            opacity: panel.overlayStyle ? Math.min(1, life.progress * 2.2) : 1
 
             Repeater {
                 model: panel.styleOptions
@@ -358,10 +381,10 @@ PanelWindow {
                     height: 30
                     radius: 8
                     color: styleBtn.current
-                        ? (panel.fanStyle ? Theme.mix(Theme.bg, Theme.accent, 0.20) : Theme.alpha(Theme.accent, 0.18))
+                        ? (panel.overlayStyle ? Theme.mix(Theme.bg, Theme.accent, 0.20) : Theme.alpha(Theme.accent, 0.18))
                         : (styleMouse.containsMouse
-                            ? (panel.fanStyle ? Theme.mix(Theme.bg, Theme.accent, 0.12) : Theme.alpha(Theme.accent, 0.10))
-                            : (panel.fanStyle ? Theme.alpha(Theme.bg, 0.88) : Theme.alpha(Theme.fg, 0.04)))
+                            ? (panel.overlayStyle ? Theme.mix(Theme.bg, Theme.accent, 0.12) : Theme.alpha(Theme.accent, 0.10))
+                            : (panel.overlayStyle ? Theme.alpha(Theme.bg, 0.88) : Theme.alpha(Theme.fg, 0.04)))
                     border.width: 1
                     border.color: styleBtn.current ? Theme.accent : Theme.line
 
@@ -397,16 +420,16 @@ PanelWindow {
             anchors.right: parent.right
             anchors.rightMargin: 24
             anchors.top: parent.top
-            anchors.topMargin: panel.fanStyle ? 54 : 14
+            anchors.topMargin: panel.overlayStyle ? 54 : 14
             width: Math.min(panel.width * 0.44, folderLabel.implicitWidth + 56)
             height: 30
             radius: 9
             color: folderMouse.containsMouse || panel.pickerOpen
-                ? (panel.fanStyle ? Theme.mix(Theme.bg, Theme.accent, 0.18) : Theme.alpha(Theme.accent, 0.14))
-                : (panel.fanStyle ? Theme.alpha(Theme.bg, 0.88) : Theme.alpha(Theme.fg, 0.04))
+                ? (panel.overlayStyle ? Theme.mix(Theme.bg, Theme.accent, 0.18) : Theme.alpha(Theme.accent, 0.14))
+                : (panel.overlayStyle ? Theme.alpha(Theme.bg, 0.88) : Theme.alpha(Theme.fg, 0.04))
             border.width: 1
             border.color: panel.pickerOpen ? Theme.accent : Theme.line
-            opacity: panel.fanStyle ? Math.min(1, life.progress * 2.2) : 1
+            opacity: panel.overlayStyle ? Math.min(1, life.progress * 2.2) : 1
 
             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
@@ -705,7 +728,7 @@ PanelWindow {
                     panel.wallFolder = payload.folder || (panel.homeDir + "/Documents/Wallpapers")
                     panel.currentPath = payload.path || ""
                     panel.pendingSelectPath = panel.currentPath
-                    panel.styleId = payload.style === "carousel" ? "carousel" : "fan"
+                    panel.styleId = panel.normalizeStyle(payload.style)
                     panel.stateLoaded = true
                     panel.runList(panel.wallFolder)
                 } catch (e) {

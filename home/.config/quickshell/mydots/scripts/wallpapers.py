@@ -23,7 +23,7 @@ STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or str(HOME / ".local" / "stat
 STATE_FILE = STATE_DIR / "wallpaper.json"
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or str(HOME / ".cache")) / "mydots" / "wallpapers"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
-STYLES = {"fan", "carousel"}
+STYLES = {"fan", "louver", "flap", "mobile", "carousel"}
 DEFAULT_STYLE = "fan"
 
 # Cached picker thumbnails: tiny pre-decoded images so the panel opens

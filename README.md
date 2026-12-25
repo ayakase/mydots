@@ -190,14 +190,13 @@ overlay itself). State: `~/.local/state/mydots/layouts.json`.
 
 The wall icon in the bar, `Super + Shift + W`, or
 `qs -c mydots ipc call panels toggle wallpaper` opens the wallpaper picker:
-**Fan** floats as a transparent full-screen overlay, while **Strip** is a
-full-width square-cornered bottom sheet floating a small gap above the bottom
-edge.
+overlay styles (**Fan**, **Louver**, **Flap**, **Mobile**) float as a
+transparent full-screen overlay, while **Strip** is a full-width
+square-cornered bottom sheet floating a small gap above the bottom edge.
 
 The selector is pluggable (`layouts/bars/scoop/wallpaper/` — see its
-`README.md` for the style contract). Two styles ship now, switchable with the
-top-right `Fan` / `Strip` buttons (or `S`, persisted as `style` in the state
-file):
+`README.md` for the style contract). Five styles ship now, switchable with the
+top-right style buttons (or `S`, persisted as `style` in the state file):
 
 - **Fan** (default) — a dense hand-fan of large, slightly rounded cards
   floating directly over the desktop with no sheet background and no hand.
@@ -206,18 +205,30 @@ file):
   selected card sits at the top, upright, raised and scaled up while the rest
   form a tight fan around it. Clicking a card brings it to the top; circular
   endless selection through a faded seam at the edges.
+- **Louver** — a row of tall rounded slats; the selected slat opens like a
+  venetian shutter from a narrow slice to the full portrait card while the rest
+  stay closed, with a small ripple down the row on selection changes.
+- **Flap** — one large portrait print at centre; each step is a split-flap
+  flip (old top half folds down, new bottom half is uncovered from the seam
+  with a small settle), previous/next prints peek from the sides and a tick row
+  tracks the position.
+- **Mobile** — prints hang from thin cords on a horizontal rail like a hanging
+  mobile; the selected print hangs lowest at centre, the rest rise and shrink
+  outwards and swing on selection. Cords drop out of the rail on open with a
+  stagger.
 - **Strip** — a bottom sheet with an endless horizontal row of touching
   slanted parallelogram cards with the selected card scaled and centred.
 
-In both styles `←`/`→` or the mouse wheel moves the selection only; pressing
+In every style `←`/`→` or the mouse wheel moves the selection only; pressing
 `Return`/`Enter` applies the selected wallpaper with `awww` (and saves it).
 `Esc` or clicking above the sheet closes it.
 
 Card images come from a thumbnail cache (`~/.cache/mydots/wallpapers/`, built
 once per file in parallel by `wallpapers.py list`, refreshed at shell startup
-and invalidated by mtime/size). Fan thumbnails are 504×700 with rounded
-corners baked in, Strip thumbnails are 440×280, so opening the picker never
-decodes the multi-megapixel originals and needs no per-card mask effect.
+and invalidated by mtime/size). Portrait thumbnails are 504×700 with rounded
+corners baked in (used by Fan, Louver, Flap and Mobile), Strip thumbnails are
+440×280, so opening the picker never decodes the multi-megapixel originals and
+needs no per-card mask effect.
 
 The source folder defaults to `~/Documents/Wallpapers`. The small folder
 control in the top-right corner (or `F`) opens a folder browser (`↑`/Up,
