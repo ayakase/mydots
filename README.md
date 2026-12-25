@@ -101,6 +101,7 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Return` / `Super + T` | terminal (kitty) |
 | `Super + B` / `Super + C` | Vivaldi / editor |
 | `Super + W` | toggle floating |
+| `Super + Shift + W` | wallpaper picker |
 
 ## Repo layout
 
@@ -182,8 +183,9 @@ overlay itself). State: `~/.local/state/mydots/layouts.json`.
 
 ### Wallpaper panel
 
-The wall icon in the bar (or `qs -c mydots ipc call panels toggle wallpaper`)
-opens a full-width bottom sheet from below the screen. Wallpapers are laid out
+The wall icon in the bar, `Super + Shift + W`, or
+`qs -c mydots ipc call panels toggle wallpaper` opens a full-width bottom
+sheet from below the screen. Wallpapers are laid out
 as one touching row of slanted parallelogram thumbnails; the selected tile
 scales up and animates to the centre. Click a tile (or `Enter`) to set it with
 `awww`; rest the wheel or use `←`/`→` to move the selection (it applies after
