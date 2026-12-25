@@ -94,6 +94,15 @@ def backlight():
     return None
 
 
+def kbd_backlight():
+    for path in sorted(glob.glob("/sys/class/leds/*kbd_backlight*")):
+        cur = read_int(os.path.join(path, "brightness"))
+        mx = read_int(os.path.join(path, "max_brightness"))
+        if cur is not None and mx:
+            return cur, mx
+    return None, None
+
+
 def wifi_signal(iface):
     """Link quality percentage from /proc/net/wireless (53/70 -> 76%)."""
     try:
@@ -215,6 +224,7 @@ def main():
 
         cpu_temp, dgpu_temp, igpu_temp = temps()
         fan_cpu, fan_gpu = fans()
+        kbd_cur, kbd_max = kbd_backlight()
 
         try:
             with open("/proc/uptime") as f:
@@ -236,6 +246,8 @@ def main():
             "swap_used": round(swap_used / 1024**3, 1),
             "swap_total": round(swap_total / 1024**3, 1),
             "backlight": backlight(),
+            "kbd_backlight": kbd_cur,
+            "kbd_backlight_max": kbd_max,
             "temps": [cpu_temp, dgpu_temp, igpu_temp],
             "fans": [fan_cpu, fan_gpu],
             "wifi": {"ssid": ssid, "signal": signal} if ssid else None,

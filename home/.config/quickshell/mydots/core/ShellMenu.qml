@@ -1,13 +1,14 @@
 // ShellMenu.qml — the one control drawer (Super+U). It slides in from the
-// left and holds both axes of the shell:
+// left and has two tabs that slide horizontally into each other:
 //
-//   * colours — resting on a preset (or arrow-keying) previews it; the pointer
-//               leaving (or Esc) restores the committed one. Click / Enter
-//               commits. Window borders + kitty follow the commit.
-//   * layouts — resting on an option shows the real launcher / power menu /
-//               card preview, leaving puts the committed one back, clicking
-//               commits. Hover previews wait for a pointer dwell so sweeping
-//               across tiles never flickers between states.
+//   * System — live hardware + pointer controls (ShellSystemTab): screen and
+//               keyboard backlight, output/mic volume, mouse/touchpad speed,
+//               touchpad scroll and switches. No commit step.
+//   * Custom — colours and layouts: resting on a preset (or arrow-keying)
+//               previews it; the pointer leaving (or Esc) restores the
+//               committed one. Click / Enter commits. Window borders + kitty
+//               follow the commit. Layouts preview the real launcher / power /
+//               card after a pointer dwell, clicking commits.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -17,7 +18,10 @@ import Quickshell.Hyprland
 Scope {
     id: root
 
-    property string scrollTarget: "colours"
+    property string scrollTarget: "system"
+    // active tab ("system" | "custom") and its animated 0..1 slide position
+    property string tab: "system"
+    property real tabSlide: 0
 
     readonly property alias open: life.open
     readonly property alias lifeState: life.state
@@ -229,13 +233,55 @@ Scope {
 
     function applyScroll() {
         if (!life.open) return
-        const y = root.scrollTarget === "layout" ? layoutStart.y - 6 : 0
+        const y = root.scrollTarget === "layout"
+            ? layoutStart.mapToItem(contentColumn, 0, 0).y - 6 : 0
         const maxY = Math.max(0, flick.contentHeight - flick.height)
         flick.contentY = Math.max(0, Math.min(maxY, y))
     }
 
+    // Slide between the System and Custom pages. The leading tab indicator
+    // and the two pages share `tabSlide`, so one animation moves both.
+    function setTab(next, animate) {
+        if (next !== "system" && next !== "custom") return
+        const changed = root.tab !== next
+        root.tab = next
+        const target = next === "custom" ? 1 : 0
+        tabAnim.stop()
+        if (animate && !Motion.reduced && Math.abs(root.tabSlide - target) > 0.0001) {
+            tabAnim.from = root.tabSlide
+            tabAnim.to = target
+            tabAnim.duration = Motion.dur(Motion.slow)
+            tabAnim.start()
+        } else {
+            root.tabSlide = target
+        }
+        if (changed) {
+            root.keyboardNav = false
+            root.clearColorHover()
+            root.clearLayoutPreviews()
+            Colorway.reapply()
+            root.scrollTarget = "top"
+            flick.contentY = 0
+        }
+    }
+
+    function toggleTab() {
+        if (!life.open) return
+        root.setTab(root.tab === "system" ? "custom" : "system", true)
+    }
+
     function show(section) {
-        root.scrollTarget = section || "colours"
+        let targetTab = "system"
+        let scroll = "top"
+        if (section === "custom" || section === "colours") {
+            targetTab = "custom"
+            scroll = "top"
+        } else if (section === "layout") {
+            targetTab = "custom"
+            scroll = "layout"
+        }
+        root.setTab(targetTab, false)
+        root.scrollTarget = scroll
         root.cursor = root.committedIndex()
         root.keyboardNav = false
         root.clearColorHover()
@@ -257,6 +303,14 @@ Scope {
     function toggle(section) {
         if (life.open) root.dismiss()
         else root.show(section)
+    }
+
+    NumberAnimation {
+        id: tabAnim
+        target: root
+        property: "tabSlide"
+        duration: Motion.dur(Motion.slow)
+        easing.type: Motion.enter
     }
 
     Timer {
@@ -329,27 +383,43 @@ Scope {
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Shortcut { sequence: "Escape"; onActivated: root.dismiss() }
-        Shortcut { sequence: "Left"; onActivated: root.navigatePalette(-1) }
-        Shortcut { sequence: "Right"; onActivated: root.navigatePalette(1) }
-        Shortcut { sequence: "Up"; onActivated: root.navigatePalette(-2) }
-        Shortcut { sequence: "Down"; onActivated: root.navigatePalette(2) }
+        Shortcut { sequence: "Tab"; onActivated: root.toggleTab() }
+        Shortcut { sequence: "Backtab"; onActivated: root.toggleTab() }
+        Shortcut {
+            sequence: "Left"
+            onActivated: if (root.tab === "custom") root.navigatePalette(-1)
+        }
+        Shortcut {
+            sequence: "Right"
+            onActivated: if (root.tab === "custom") root.navigatePalette(1)
+        }
+        Shortcut {
+            sequence: "Up"
+            onActivated: if (root.tab === "custom") root.navigatePalette(-2)
+        }
+        Shortcut {
+            sequence: "Down"
+            onActivated: if (root.tab === "custom") root.navigatePalette(2)
+        }
         Shortcut {
             sequence: "Return"
-            onActivated: if (root.cursor >= 0) root.commitPalette(root.paletteItems[root.cursor])
+            onActivated: if (root.tab === "custom" && root.cursor >= 0)
+                root.commitPalette(root.paletteItems[root.cursor])
         }
         Shortcut {
             sequence: "Enter"
-            onActivated: if (root.cursor >= 0) root.commitPalette(root.paletteItems[root.cursor])
+            onActivated: if (root.tab === "custom" && root.cursor >= 0)
+                root.commitPalette(root.paletteItems[root.cursor])
         }
-        Shortcut { sequence: "1"; onActivated: root.commitPalette(root.paletteItems[0]) }
-        Shortcut { sequence: "2"; onActivated: root.commitPalette(root.paletteItems[1]) }
-        Shortcut { sequence: "3"; onActivated: root.commitPalette(root.paletteItems[2]) }
-        Shortcut { sequence: "4"; onActivated: root.commitPalette(root.paletteItems[3]) }
-        Shortcut { sequence: "5"; onActivated: root.commitPalette(root.paletteItems[4]) }
-        Shortcut { sequence: "6"; onActivated: root.commitPalette(root.paletteItems[5]) }
-        Shortcut { sequence: "7"; onActivated: root.commitPalette(root.paletteItems[6]) }
-        Shortcut { sequence: "8"; onActivated: root.commitPalette(root.paletteItems[7]) }
-        Shortcut { sequence: "9"; onActivated: root.commitPalette(root.paletteItems[8]) }
+        Shortcut { sequence: "1"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[0]) }
+        Shortcut { sequence: "2"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[1]) }
+        Shortcut { sequence: "3"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[2]) }
+        Shortcut { sequence: "4"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[3]) }
+        Shortcut { sequence: "5"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[4]) }
+        Shortcut { sequence: "6"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[5]) }
+        Shortcut { sequence: "7"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[6]) }
+        Shortcut { sequence: "8"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[7]) }
+        Shortcut { sequence: "9"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[8]) }
 
         Rectangle {
             anchors.fill: parent
@@ -387,6 +457,7 @@ Scope {
                 contentHeight: contentColumn.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                interactive: !systemTab.dragging
 
                 Column {
                     id: contentColumn
@@ -414,10 +485,18 @@ Scope {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: "rest to preview · click commits"
+                            text: root.tab === "system"
+                                ? "drag to adjust · applies live"
+                                : "rest to preview · click commits"
                             color: Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 11
+                        }
+                        Text {
+                            text: "tab"
+                            color: Theme.dim
+                            font.family: Theme.font
+                            font.pixelSize: 10
                         }
                         Text {
                             text: "esc"
@@ -432,6 +511,138 @@ Scope {
                         height: 1
                         color: Theme.line
                     }
+
+                    // ── tabs ──────────────────────────────────────────
+                    Rectangle {
+                        id: tabBar
+
+                        width: parent.width
+                        height: 38
+                        radius: 12
+                        color: Theme.alpha(Theme.fg, 0.035)
+                        border.width: 1
+                        border.color: Theme.line
+
+                        readonly property real tabWidth: (width - 8) / 2
+
+                        // sliding pill shared with the page slide
+                        Rectangle {
+                            x: 4 + root.tabSlide * tabBar.tabWidth
+                            y: 4
+                            width: tabBar.tabWidth
+                            height: 30
+                            radius: 9
+                            color: Theme.alpha(Theme.accent, 0.16)
+                            border.width: 1
+                            border.color: Theme.accent
+                        }
+
+                        Item {
+                            x: 4
+                            y: 4
+                            width: tabBar.tabWidth
+                            height: 30
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Text {
+                                    text: "󰒓"
+                                    color: root.tab === "system" ? Theme.accent : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    text: "System"
+                                    color: root.tab === "system" ? Theme.accent : Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                    font.bold: root.tab === "system"
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.setTab("system", true)
+                            }
+                        }
+
+                        Item {
+                            x: 4 + tabBar.tabWidth
+                            y: 4
+                            width: tabBar.tabWidth
+                            height: 30
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 6
+
+                                Text {
+                                    text: "󰏘"
+                                    color: root.tab === "custom" ? Theme.accent : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 12
+                                }
+                                Text {
+                                    text: "Custom"
+                                    color: root.tab === "custom" ? Theme.accent : Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: 11
+                                    font.bold: root.tab === "custom"
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.setTab("custom", true)
+                            }
+                        }
+                    }
+
+                    // sliding pages: System ←→ Custom share tabSlide
+                    Item {
+                        id: pageHost
+
+                        width: parent.width
+                        clip: true
+                        height: root.tab === "custom" ? customCol.implicitHeight : systemTab.implicitHeight
+
+                        Behavior on height {
+                            NumberAnimation { duration: Motion.dur(Motion.slow); easing.type: Motion.enter }
+                        }
+
+                        Item {
+                            id: systemPage
+
+                            width: pageHost.width
+                            height: systemTab.implicitHeight
+                            x: -root.tabSlide * pageHost.width
+                            enabled: root.tab === "system"
+
+                            ShellSystemTab {
+                                id: systemTab
+                                width: parent.width
+                            }
+                        }
+
+                        Item {
+                            id: customPage
+
+                            width: pageHost.width
+                            height: customCol.implicitHeight
+                            x: (1 - root.tabSlide) * pageHost.width
+                            enabled: root.tab === "custom"
+
+                            Column {
+                                id: customCol
+
+                                width: parent.width
+                                spacing: 10
 
                     // ── colours ────────────────────────────────────────
                     RowLayout {
@@ -916,6 +1127,9 @@ Scope {
                         font.family: Theme.font
                         font.pixelSize: 9
                         wrapMode: Text.Wrap
+                    }
+                            }
+                        }
                     }
                 }
             }

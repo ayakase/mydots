@@ -113,6 +113,7 @@ home/.config/quickshell/mydots/
         Theme.qml Motion.qml Colorway.qml ShellLayout.qml WallpaperStyle.qml
         SystemStats.qml Panels.qml SurfaceState.qml SurfaceHost.qml Preview.qml
         LockScreen.qml ShellMenu.qml Notifications.qml NotificationCard.qml
+        SystemSettings.qml ShellSystemTab.qml SliderRow.qml ToggleChip.qml
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
     layouts/bars/scoop/            self-contained top bar family: Bar, BarSpace, Host,
                                    BandSlot, BandDrop, BlobBackdrop, BlobPhysics,
@@ -132,12 +133,52 @@ home/.local/share/mydots/          session scripts + wallpaper
 ## Shell menu
 
 `Super + U` opens the drawer from the left edge, top-aligned with the tiled
-windows below the bar (`ShellLayout.windowTop`, 52 logical px). Colours are at
-the top, layouts below, then a **WALLPAPER** section for the picker styles
+windows below the bar (`ShellLayout.windowTop`, 52 logical px). The card has two
+tabs: **System** (opened by default) and **Custom**. Clicking the tab pill or
+pressing `Tab` / `Shift+Tab` slides between them: the active pill and both page
+columns share one 280 ms eased slide (instant under reduced motion) while the
+card height eases to the active page. `Esc` closes the drawer; pressing
+`Super + U` again closes it too.
+
+### System tab
+
+Live controls — every slider applies immediately, no commit step:
+
+- **Display** — screen brightness (`brightnessctl`, 1–100%) and keyboard
+  backlight (`asus::kbd_backlight`: Off / Low / Med / High on this laptop; the
+  row hides when no `*kbd_backlight` LED is present).
+- **Sound** — output volume + mute and microphone volume + mute (`wpctl`;
+  muted rows light the mute chip in red).
+- **Pointer** — mouse speed (`input:sensitivity`, shown as `(1 + value)×`,
+  default 1.30×), touchpad speed (per-device `device:<touchpad>:sensitivity`,
+  shown as `(1 + value)×`), touchpad scroll factor
+  (`input:touchpad:scroll_factor`, 0.2–3.0×), and **Natural scroll** /
+  **Tap to click** switches. Touchpad rows are hidden when no touchpad is
+  detected.
+
+Sliders support click, drag and wheel; hardware writes are throttled so
+dragging does not spawn a process per pixel. Pointer settings are persisted to
+`~/.local/state/mydots/system.json` and pushed to the running compositor with
+`hyprctl eval` (`hl.config(...)` for global sensitivity + touchpad options,
+`hl.device(...)` for the per-device touchpad override) on shell start and on
+every change. Hardware values stay owned by `brightnessctl` / `wpctl` and are
+polled by `SystemStats` (`scripts/qs-stats.py` also reads the keyboard LED).
+IPC:
+
+```bash
+qs -c mydots ipc call theme menu|system|tab <system|custom>|state
+qs -c mydots ipc call system state
+qs -c mydots ipc call system mouse 0.35        # touchpad, scroll likewise
+qs -c mydots ipc call system brightness 80    # kbd 0..3, volume / mic 0..100
+qs -c mydots ipc call system mute             # micmute, natural true|false, tap true|false
+```
+
+The **Custom** tab holds the rest of the drawer: **COLOURS**, **TOP BAR**,
+**LAUNCHER**, **POWER MENU**, **CLIPBOARD · KEYBINDS** and **WALLPAPER**
 (scroll with the wheel if the screen is short). `Esc` closes, `1`–`9`
 quick-pick a palette, clicking a layout applies it, and clicking a wallpaper
 tile switches the picker style live (same state as the picker's style buttons
-and `S`). Pressing `Super + U` again closes the drawer.
+and `S`).
 
 The top bar is a full-screen overlay so its SDF blob can host dropdowns, which
 means it cannot reserve space itself; an invisible 1×1 `BarSpace` layer surface
@@ -146,8 +187,9 @@ instead of letting the bar cover their top edge. Monitor `reserved` reports
 `[0, 42, 0, 0]`, and tiled windows begin at y = 52 (42 bar reserve + 8
 `gaps_out` + 2 border).
 
-IPC still exposes both sections, e.g. `theme menu` and `layout menu` toggle the
-same drawer at the colour / layout section. Wallpaper style can be driven with
+IPC can open straight to a page: `theme menu` / `theme system` open the System
+tab, `theme tab custom` slides to Custom, `layout menu` opens the Custom tab
+scrolled to the layout section. Wallpaper style can be driven with
 `qs -c mydots ipc call wallpaper style louver` / `current`.
 
 ### Colours (rest-to-preview, click commits)
@@ -325,6 +367,14 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   `openrouter`, `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`,
   `tray`) opens one
   directly; `panels close` folds it. Only one panel is open at a time.
+- System tab pointer settings are stored in
+  `~/.local/state/mydots/system.json` (mouse / touchpad sensitivity, touchpad
+  scroll factor, natural scroll, tap to click). Hardware changes are not
+  duplicated in state: `brightnessctl` and `wpctl` are the source of truth.
+- When restarting Quickshell by hand, launch it from the Hyprland session (or
+  keep `QT_QPA_PLATFORMTHEME=qt6ct`, `XDG_DATA_HOME` and `XDG_DATA_DIRS` in the
+  environment) so Qt keeps using the `Tela-circle-dracula` icon theme and
+  `Quickshell.iconPath()` does not fall back to the magenta placeholder icons.
 
 ## License
 

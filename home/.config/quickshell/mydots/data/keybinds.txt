@@ -7,7 +7,7 @@ SUPER + A                 App launcher (quickshell)
 SUPER + TAB               Window switcher (quickshell)
 SUPER + V                 Clipboard history
 SUPER + /                 This keybind sheet
-SUPER + U                 Shell menu (colours + layout)
+SUPER + U                 Shell menu (system + custom)
 SUPER + T                 Terminal (kitty)
 SUPER + L                 Lock (quickshell)
 CTRL + ALT + DELETE       Power / logout menu (quickshell)

@@ -165,9 +165,17 @@ ShellRoot {
         target: "theme"
         function menu() {
             if (shellMenu.open) shellMenu.dismiss()
-            else shellMenu.show("colours")
+            else shellMenu.show("system")
         }
-        function toggle() { shellMenu.toggle("colours") }
+        function toggle() { shellMenu.toggle("system") }
+        function system() {
+            if (shellMenu.open) shellMenu.setTab("system", true)
+            else shellMenu.show("system")
+        }
+        function tab(name: string) {
+            if (shellMenu.open) shellMenu.setTab(name, true)
+            else shellMenu.show(name)
+        }
         function dismiss() { shellMenu.dismiss() }
         function next() { Colorway.next() }
         function prev() { Colorway.prev() }
@@ -185,6 +193,8 @@ ShellRoot {
                 open: shellMenu.open,
                 drawer: shellMenu.lifeState,
                 progress: shellMenu.lifeProgress,
+                tab: shellMenu.tab,
+                tabSlide: Number(shellMenu.tabSlide.toFixed(4)),
                 id: Colorway.id,
                 label: Colorway.currentLabel,
                 custom: Colorway.custom,
@@ -194,6 +204,54 @@ ShellRoot {
                 menu: ShellLayout.menu
             })
         }
+    }
+
+    IpcHandler {
+        target: "system"
+        function state(): string {
+            return JSON.stringify({
+                ready: SystemSettings.ready,
+                mouseSpeed: SystemSettings.mouseSpeed,
+                touchpadSpeed: SystemSettings.touchpadSpeed,
+                touchpadScroll: SystemSettings.touchpadScroll,
+                touchpadNatural: SystemSettings.touchpadNatural,
+                touchpadTap: SystemSettings.touchpadTap,
+                touchpadAvailable: SystemSettings.touchpadAvailable,
+                touchpadName: SystemSettings.touchpadName
+            })
+        }
+        function mouse(v: string) {
+            const x = parseFloat(v)
+            if (isFinite(x)) SystemSettings.setMouseSpeed(x)
+        }
+        function touchpad(v: string) {
+            const x = parseFloat(v)
+            if (isFinite(x)) SystemSettings.setTouchpadSpeed(x)
+        }
+        function scroll(v: string) {
+            const x = parseFloat(v)
+            if (isFinite(x)) SystemSettings.setTouchpadScroll(x)
+        }
+        function natural(on: string) { SystemSettings.setTouchpadNatural(on) }
+        function tap(on: string) { SystemSettings.setTouchpadTap(on) }
+        function brightness(v: string) {
+            const x = parseFloat(v)
+            if (isFinite(x)) SystemSettings.setBacklight(x)
+        }
+        function kbd(v: string) {
+            const x = parseFloat(v)
+            if (isFinite(x)) SystemSettings.setKbdBacklight(x)
+        }
+        function volume(v: string) {
+            const x = parseFloat(v)
+            if (isFinite(x)) SystemSettings.setVolume(x)
+        }
+        function mute() { SystemSettings.toggleMute() }
+        function mic(v: string) {
+            const x = parseFloat(v)
+            if (isFinite(x)) SystemSettings.setMic(x)
+        }
+        function micmute() { SystemSettings.toggleMicMute() }
     }
 
     IpcHandler {

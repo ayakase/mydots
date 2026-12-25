@@ -9,6 +9,12 @@ QtObject {
     id: root
 
     property var stats: ({})
+    readonly property int backlight: root.stats.backlight !== undefined
+        && root.stats.backlight !== null ? root.stats.backlight : 0
+    readonly property int kbdBacklight: root.stats.kbd_backlight !== undefined
+        && root.stats.kbd_backlight !== null ? root.stats.kbd_backlight : -1
+    readonly property int kbdBacklightMax: root.stats.kbd_backlight_max !== undefined
+        && root.stats.kbd_backlight_max !== null ? root.stats.kbd_backlight_max : 0
     property real vol: 0
     property bool volMuted: false
     property real micLevel: 0
