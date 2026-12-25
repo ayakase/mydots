@@ -65,10 +65,10 @@ PanelWindow {
         width: root.width
         height: root.bandHeight
         Region {
-            x: root.activeDrop && root.activeDrop.open ? root.activeDrop.panelX : 0
-            y: root.bandHeight
-            width: root.activeDrop && root.activeDrop.open ? root.activeDrop.targetW : 0
-            height: root.activeDrop && root.activeDrop.open ? root.activeDrop.targetH : 0
+            x: root.activeDrop && root.activeDrop.open ? root.activeDrop.blobX : 0
+            y: root.activeDrop && root.activeDrop.open ? root.activeDrop.blobY : root.bandHeight
+            width: root.activeDrop && root.activeDrop.open ? root.activeDrop.blobW : 0
+            height: root.activeDrop && root.activeDrop.open ? root.activeDrop.blobH : 0
         }
     }
 

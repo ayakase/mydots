@@ -70,6 +70,15 @@ QtObject {
         root.progress = 0
     }
 
+    // jump straight to open without animating; used when a blob is handed off
+    // between panels (the incoming panel is already open while the blob morphs)
+    function showNow() {
+        root._anim.stop()
+        root.open = true
+        root.state = "open"
+        root.progress = 1
+    }
+
     function _run(target) {
         root._anim.stop()
 

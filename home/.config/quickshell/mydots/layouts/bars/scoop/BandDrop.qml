@@ -1,9 +1,13 @@
 // BandDrop.qml — dropdown panel owned by the scoop bar.
 //
-// Caelestia dashboard-style reveal: the full panel blob slides down from behind
-// the bar (opaque background driven by BlobBackdrop, content fades/moves with
-// it, BlobPhysics stretches the blob while it travels). The smooth-min fillet
-// stays attached to the bar through the whole reveal. No separate window/card.
+// Caelestia-style reveal + handoff: opening slides the full panel blob down
+// from behind the bar (opaque background driven by BlobBackdrop, content
+// fades/moves with it, BlobPhysics stretches the blob while it travels). When
+// switching straight from one open panel to another, the SAME blob rect
+// interpolates (travels + resizes/morphs) from the outgoing panel's current
+// rect to this panel's target rect, while old content fades out in place and
+// new content fades in clipped to the travelling shape. The smooth-min fillet
+// stays attached to the bar the whole time. No separate window/card.
 import QtQuick
 import "."
 import "../../../core"
@@ -46,18 +50,68 @@ Item {
     readonly property real hiddenOffset: pop.targetH + 5
     readonly property real panelY: pop.barBottom - pop.hiddenOffset * (1 - life.progress)
 
-    readonly property real blobW: pop.targetW
-    readonly property real blobH: pop.targetH
-    readonly property real blobX: pop.panelX
-    readonly property real blobY: pop.panelY
-    readonly property real blobCX: pop.panelX + pop.targetW / 2
-    readonly property real blobCY: pop.panelY + pop.targetH / 2
-    readonly property real blobHW: pop.targetW / 2
-    readonly property real blobHH: pop.targetH / 2
+    // Caelestia popout-style handoff: when another panel takes over while
+    // this one is open, the single blob rect interpolates from the outgoing
+    // panel's current geometry to the incoming panel's target geometry
+    // (travel + shape-shift) instead of one closing and the other opening.
+    property bool handoffOut: false
+    property var handoffFrom: null
+    property real morphT: 1
+    property real outOpacity: 1
+
+    readonly property bool morphing: pop.handoffFrom !== null
+    readonly property bool incomingMorph: pop.morphing && !pop.handoffOut
+
+    function handoffRect() {
+        return { x: pop.blobX, y: pop.blobY, w: pop.blobW, h: pop.blobH }
+    }
+
+    function beginHandoffFrom(rect) {
+        if (!rect) return false
+        pop.handoffFrom = rect
+        pop.morphT = 0
+        return true
+    }
+
+    function beginHandoffOut() {
+        pop.handoffOut = true
+    }
+
+    function morphMix(key, target) {
+        const f = pop.handoffFrom
+        if (!f) return target
+        return f[key] + (target - f[key]) * pop.morphT
+    }
+
+    function finishHandoffOut() {
+        if (Panels.active === pop.panelId) return
+        Panels.endClose(pop.panelId)
+        life.reset()
+        pop.handoffFrom = null
+        pop.morphT = 1
+        pop.handoffOut = false
+        pop.outOpacity = 1
+    }
+
+    readonly property real blobX: pop.morphMix("x", pop.panelX)
+    readonly property real blobY: pop.morphMix("y", pop.panelY)
+    readonly property real blobW: Math.max(1, pop.morphMix("w", pop.targetW))
+    readonly property real blobH: Math.max(1, pop.morphMix("h", pop.targetH))
+    readonly property real blobCX: pop.blobX + pop.blobW / 2
+    readonly property real blobCY: pop.blobY + pop.blobH / 2
+    readonly property real blobHW: pop.blobW / 2
+    readonly property real blobHH: pop.blobH / 2
 
     readonly property bool blobVisible: life.shown && life.progress > 0.0001
+        && !pop.handoffOut
     // wrapper opacity in Caelestia is 1 - offsetScale = progress
-    readonly property real contentOpacity: Math.max(0, Math.min(1, life.progress))
+    readonly property real baseOpacity: Math.max(0, Math.min(1, life.progress))
+    // old content fades in place (outOpacity); new content fades in while the
+    // blob travels (morphT)
+    readonly property real contentOpacity: pop.baseOpacity * pop.outOpacity
+        * (pop.incomingMorph
+            ? Math.max(0, Math.min(1, (pop.morphT - 0.12) / 0.62))
+            : 1)
 
     SurfaceState {
         id: life
@@ -72,8 +126,31 @@ Item {
 
     BlobPhysics {
         id: phys
-        active: life.shown
+        active: life.shown && !pop.handoffOut
         center: Qt.point(pop.blobCX, pop.blobCY)
+    }
+
+    NumberAnimation {
+        id: morphAnim
+        target: pop
+        property: "morphT"
+        from: 0
+        to: 1
+        duration: Motion.reduced ? 0 : Motion.spatial
+        easing.type: Motion.spatialSpline
+        easing.bezierCurve: Motion.spatialCurve
+        onFinished: pop.handoffFrom = null
+    }
+
+    // outgoing content: Caelestia DefaultEffects fade in place
+    NumberAnimation {
+        id: outFade
+        target: pop
+        property: "outOpacity"
+        to: 0
+        duration: Motion.dur(Motion.fast)
+        easing.type: Motion.linear
+        onFinished: pop.finishHandoffOut()
     }
 
     function refreshAnchor() {
@@ -84,9 +161,11 @@ Item {
     }
 
     Component.onCompleted: {
+        Panels.registerDrop(pop.panelId, pop)
         pop.refreshAnchor()
         if (Panels.active === pop.panelId) life.show()
     }
+    Component.onDestruction: Panels.unregisterDrop(pop.panelId, pop)
     onAnchorItemChanged: refreshAnchor()
 
     Connections {
@@ -96,7 +175,23 @@ Item {
             if (Panels.active === pop.panelId) {
                 Panels.cancelClose(pop.panelId)
                 pop.refreshAnchor()
-                life.show()
+                outFade.stop()
+                pop.outOpacity = 1
+                pop.handoffOut = false
+                if (pop.handoffFrom) {
+                    // blob is already flying in from the outgoing panel;
+                    // open the surface at its destination and just morph
+                    life.showNow()
+                    morphAnim.restart()
+                } else {
+                    life.show()
+                }
+            } else if (pop.handoffOut) {
+                // our blob was handed to the incoming panel; fade content in
+                // place, then close invisibly
+                morphAnim.stop()
+                if (life.open || life.shown) Panels.beginClose(pop.panelId)
+                outFade.restart()
             } else {
                 if (life.open || life.shown) Panels.beginClose(pop.panelId)
                 life.hide()
@@ -125,7 +220,7 @@ Item {
 
         HoverHandler {
             id: cardHover
-            enabled: life.open
+            enabled: life.open && !pop.handoffOut
             onHoveredChanged: {
                 Panels.hold = hovered
                 if (hovered) hoverClose.stop()
@@ -151,8 +246,13 @@ Item {
 
             x: 0
             y: 0
-            width: pop.targetW
-            height: pop.targetH + 12
+            // during a handoff keep the fading-in content inside the morphing
+            // blob rect so it never spills past a narrower travelling shape
+            width: pop.incomingMorph
+                ? Math.max(1, Math.min(pop.targetW, pop.blobW)) : pop.targetW
+            height: pop.incomingMorph
+                ? Math.max(1, Math.min(pop.targetH + 12, pop.blobH))
+                : pop.targetH + 12
             clip: true
             opacity: pop.contentOpacity
 

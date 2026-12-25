@@ -168,9 +168,13 @@ band with left / centre / right sections. The bar and its dropdowns share one
 full-screen layer window and one SDF blob background (`BlobBackdrop`): the
 open panel is smooth-min unioned into the bar underside, with a single border
 and shadow, while `BandDrop` hides/slides the panel behind the bar and
-`BlobPhysics` adds the velocity spring deformation. The bar, its slots, its
-widgets, its shader and all detail panels live inside that folder so another
-bar variant can be copied from it and own its own panels.
+`BlobPhysics` adds the velocity spring deformation. Switching directly from
+one open dropdown to another hands the same blob over Caelestia-popout-style:
+its rect travels along the bar and morphs from the outgoing panel's geometry
+to the incoming panel's, with old content fading out while new content fades
+in inside the travelling shape. The bar, its slots, its widgets, its shader
+and all detail panels live inside that folder so another bar variant can be
+copied from it and own its own panels.
 
 | Part | Options |
 |---|---|
@@ -265,9 +269,15 @@ blob implementation: `BlobBackdrop` runs a compiled fragment shader
 between the bar and up to two panel rects, Caelestia corner-fill, one border
 and one soft shadow; `BandDrop` uses Caelestia's dashboard wrapper reveal
 (opaque blob slides down from behind the bar while content fades, 500 ms
-expressive spatial cubic-bezier `0.38, 1.21, 0.22, 1`); `BlobPhysics` copies
-BlobRect's 200/16 velocity spring (symmetric stretch around the motion axis,
-applied to both shader rect and content). Rebuild the shader with `qsb --glsl
+expressive spatial cubic-bezier `0.38, 1.21, 0.22, 1`). For a direct
+panel → panel switch, `Panels` hands the blob from the outgoing drop to the
+incoming one: the incoming rect starts at the outgoing panel's current
+geometry and morphs x/y/width/height to its own target with the same spatial
+curve (Caelestia's single `popoutBg` travelling between status popouts), while
+the old content fades in place and the new content fades in clipped to the
+travelling blob. `BlobPhysics` copies BlobRect's 200/16 velocity spring
+(symmetric stretch around the motion axis, applied to both shader rect and
+content). Rebuild the shader with `qsb --glsl
 "300es,330" -o blob.frag.qsb blob.frag` if `blob.frag` changes. Durations bound
 to these tokens snap to zero when reduced motion is requested:
 
