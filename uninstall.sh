@@ -26,7 +26,7 @@ fi
 mkdir -p "$BACKUP"
 BACKUP_FILE="$BACKUP/mydots-preuninstall-$TS.tar.gz"
 tar -czf "$BACKUP_FILE" -P --ignore-failed-read \
-  "$CONF/hypr" "$CONF/kitty" "$CONF/quickshell" "$CONF/zsh" \
+  "$HOME/.zshenv" "$CONF/hypr" "$CONF/kitty" "$CONF/quickshell" "$CONF/zsh" \
   "$DATA" "$BIN" 2>/dev/null || true
 echo "Backup: $BACKUP_FILE"
 
@@ -34,6 +34,7 @@ count=0
 while IFS= read -r rel; do
   [ -n "$rel" ] || continue
   case "$rel" in
+    .zshenv) target="$HOME/.zshenv" ;;
     .config/*) target="$CONF/${rel#.config/}" ;;
     .local/share/mydots/*) target="$DATA/${rel#.local/share/mydots/}" ;;
     .local/bin/*) target="$BIN/${rel#.local/bin/}" ;;

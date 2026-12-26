@@ -16,11 +16,12 @@ mkdir -p "$CONF" "$DATA" "$BIN" "$BACKUP"
 
 BACKUP_FILE="$BACKUP/mydots-preinstall-$TS.tar.gz"
 tar -czf "$BACKUP_FILE" -P --ignore-failed-read \
-  "$CONF/hypr" "$CONF/kitty" "$CONF/quickshell" "$CONF/zsh" \
+  "$HOME/.zshenv" "$CONF/hypr" "$CONF/kitty" "$CONF/quickshell" "$CONF/zsh" \
   "$DATA" "$BIN" 2>/dev/null || true
 echo "Backup: $BACKUP_FILE"
 
 cp -a "$REPO/home/.config/." "$CONF/"
+cp -a "$REPO/home/.zshenv" "$HOME/.zshenv"
 mkdir -p "$DATA" "$BIN"
 cp -a "$REPO/home/.local/share/mydots/." "$DATA/"
 cp -a "$REPO/home/.local/bin/." "$BIN/"

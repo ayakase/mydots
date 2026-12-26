@@ -5,25 +5,11 @@
 
 [[ -o interactive ]] || return 0
 
-# Startup-art helper used by user.zsh.
-function do_render {
-    local type="${1:-image}"
-    local term="${TERM_PROGRAM:-$(ps -o comm= -p $PPID 2>/dev/null)}"
-    case "$type" in
-        image) [[ " kitty konsole ghostty WezTerm " == *" $term "* ]] ;;
-        art)   [[ " vscode code codium " != *" $term "* ]] ;;
-        *)     return 1 ;;
-    esac
-}
-
 # History.
 HISTFILE="${HISTFILE:-$ZDOTDIR/.zsh_history}"
 HISTSIZE=10000
 SAVEHIST=10000
 export HISTFILE HISTSIZE SAVEHIST
-
-# User overrides first: plugins array, MYDOTS_ZSH_* flags, startup art.
-[[ -r "$ZDOTDIR/user.zsh" ]] && source "$ZDOTDIR/user.zsh"
 
 # Completions.
 fpath=("$ZDOTDIR/completions" $fpath)
@@ -35,11 +21,12 @@ export ZSH_CUSTOM="${ZSH_CUSTOM:-$ZSH/custom}"
 export ZSH_THEME=""
 export DISABLE_AUTO_UPDATE=true
 export DISABLE_UPDATE_PROMPT=true
+export ZSH_DISABLE_COMPFIX=true
 ZSH_AUTOSUGGEST_STRATEGY=(history completion)
 
-if [[ "${MYDOTS_ZSH_NO_PLUGINS}" != "1" && -r "$ZSH/oh-my-zsh.sh" ]]; then
+if [[ "${ZSH_NO_PLUGINS}" != "1" && -r "$ZSH/oh-my-zsh.sh" ]]; then
     typeset -ga plugins
-    plugins=(git zsh-256color zsh-autosuggestions zsh-syntax-highlighting $plugins)
+    plugins=(git zsh-autosuggestions zsh-syntax-highlighting sudo $plugins)
     plugins=(${(u)plugins})
     source "$ZSH/oh-my-zsh.sh"
 else

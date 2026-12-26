@@ -57,8 +57,9 @@ cd mydots
 ```
 
 The installer backs up existing files to
-`~/.local/state/mydots-backups/`, then copies config to `~/.config/` and
-scripts/assets to `~/.local/share/mydots` and `~/.local/bin`.
+`~/.local/state/mydots-backups/`, then copies config to `~/.config/`,
+shell env to `~/.zshenv`, and scripts/assets to `~/.local/share/mydots` and
+`~/.local/bin`.
 
 Log out and back in after installing. Hyprland starts Quickshell through
 `hyprland.lua`.

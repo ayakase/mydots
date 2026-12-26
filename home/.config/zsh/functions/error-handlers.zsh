@@ -20,7 +20,7 @@ function command_not_found_handler {
 
 # Warn once per login if zsh startup is slow.
 function _slow_load_warning {
-    local lock_file="/tmp/.mydots_slow_load_warning.lock"
+    local lock_file="/tmp/.zsh_slow_load_warning.lock"
     local load_time=$SECONDS
 
     [[ -f $lock_file ]] && return 0
@@ -31,7 +31,7 @@ function _slow_load_warning {
     ⚠️  Shell startup took more than 3 seconds. Things to check:
         1. Slow or duplicated plugin initialisation.
         2. `source oh-my-zsh.sh` called twice (once here, once in ~/.zshrc).
-        3. Slow command substitutions in ~/.config/zsh/user.zsh.
+        3. Slow command substitutions in $ZDOTDIR/custom.zsh.
 EOF
     fi
 }
