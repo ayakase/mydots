@@ -320,22 +320,15 @@ Scope {
                 height: root.tileH + 12
                 radius: 28
                 z: 1
-                color: Theme.alpha(Theme.accent, 0.10)
+                color: Theme.alpha(Theme.accent, 0.14)
                 border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.48)
+                border.color: Theme.alpha(Theme.accent, 0.62)
 
                 Behavior on x {
                     NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter }
                 }
                 Behavior on y {
                     NumberAnimation { duration: Motion.dur(Motion.slide); easing.type: Motion.enter }
-                }
-
-                SequentialAnimation on opacity {
-                    running: !Motion.reduced && root.open
-                    loops: Animation.Infinite
-                    NumberAnimation { from: 0.55; to: 1.0; duration: 1400; easing.type: Easing.InOutSine }
-                    NumberAnimation { from: 1.0; to: 0.55; duration: 1400; easing.type: Easing.InOutSine }
                 }
             }
 

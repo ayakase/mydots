@@ -562,7 +562,7 @@ Scope {
                         }
                     }
 
-                    // subtle breathing ring on the selected node
+                    // static accent ring on the selected node
                     Rectangle {
                         visible: node.sel
                         anchors.fill: tile
@@ -570,14 +570,7 @@ Scope {
                         radius: 25
                         color: "transparent"
                         border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.5)
-
-                        SequentialAnimation on opacity {
-                            running: node.sel && !Motion.reduced
-                            loops: Animation.Infinite
-                            NumberAnimation { from: 0.25; to: 0.85; duration: 1000; easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 0.85; to: 0.25; duration: 1000; easing.type: Easing.InOutSine }
-                        }
+                        border.color: Theme.alpha(Theme.accent, 0.70)
                     }
 
                     MouseArea {
