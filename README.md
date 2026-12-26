@@ -11,13 +11,15 @@ sheet and notification daemon. Look and feel has two independent axes:
   one fixed right-side folio drawer. Any palette works with any layout.
 
 Both live in one drawer, `Super + U` (U for UI): hovering does nothing and
-there are **no live previews** — clicking a tile (or selecting a palette with
-the arrow keys and pressing `Enter`) applies it. The `Super + A` launchers are
-the only surfaces with **no dialog background** — apps and readout chips float
-directly over the wallpaper. Other overlays (the `Super + U` drawer, power menu
-and clipboard folio) keep the dark card / dimmed backdrop design, with flat
-surfaces (no drop shadows) and panel corners rounded like app windows
-(radius 10, matching Hyprland's `rounding`).
+there are **no live previews** — arrows move inside a section, `Tab` /
+`Shift+Tab` jump between sections, `Enter` activates, and `Ctrl+Shift+U`
+switches between the Custom and System tabs. Standalone panels (`Super + U`,
+the `Super + A` launchers, power menu, clipboard folio and wallpaper picker)
+share one **Panel overlay** dim-backdrop setting; top-bar dropdowns stay
+attached to the bar and are not affected. Panels are flat (no drop shadows)
+and use app-window corners (radius 10, matching Hyprland's `rounding`). The
+launchers still have no dialog card — apps and chips float over the optionally
+dimmed wallpaper.
 
 Pressing a launcher/clipboard/keys/shell-menu shortcut again while its surface
 is open closes it.
@@ -100,6 +102,7 @@ Table `kv` stores one JSON value per shell setting:
 | `palette` | colour palette id + custom base/accent |
 | `system` | mouse/touchpad sensitivity, scroll factor, switches |
 | `shell_menu` | last chosen Super+U tab |
+| `overlay` | common dim-backdrop switch for standalone panels |
 | `wallpaper` | wallpaper folder + path + picker style |
 | `launcher_usage` | app launch counts |
 | `caffeine` | caffeine mode boolean |
@@ -169,7 +172,7 @@ home/.config/quickshell/mydots/
                                    BandSlot, BandDrop, BlobBackdrop, BlobPhysics,
                                    WallpaperPanel, wallpaper/ (plug-in styles + README),
                                    shaders/, widgets/, panels/
-    layouts/launchers/             dial · spiral · vortex
+    layouts/launchers/             dial · grid
     layouts/power/                 tiles · orb · list
     layouts/menus/folio/           fixed right-side glass clipboard + keybind drawer
     scripts/                       data helpers (python); state.py = single SQLite state store
@@ -187,9 +190,10 @@ radius 10 like app windows, no drop shadow) from the left edge, top-aligned
 with the tiled windows below the bar (`ShellLayout.windowTop`, 52 logical px).
 The card has two tabs: **Custom**
 (first, and the default) and **System**. Clicking the tab pill or pressing
-`Tab` / `Shift+Tab` slides between them: the active pill and both page columns
+`Ctrl+Shift+U` slides between them: the active pill and both page columns
 share one 280 ms eased slide (instant under reduced motion) while the card
-height eases to the active page. The last chosen tab is remembered in
+height eases to the active page. `Tab` / `Shift+Tab` jump between sections
+inside the active tab. The last chosen tab is remembered in
 the shared state store (`shell_menu` key in `~/.local/state/mydots/mydots.db`),
 so `Super + U` reopens that tab until you switch again. `Esc` closes the
 drawer; pressing `Super + U` again closes it too.
@@ -210,8 +214,11 @@ Live controls — every slider applies immediately, no commit step:
   **Tap to click** switches. Touchpad rows are hidden when no touchpad is
   detected.
 
-Sliders support click, drag and wheel; hardware writes are throttled so
-dragging does not spawn a process per pixel. Pointer settings are persisted to
+Sliders support click, drag and wheel; keyboard navigation moves the focus
+up/down between controls, `←`/`→` adjust the focused slider or toggle the
+focused chip, `Enter` toggles mute/switches, and `Tab` / `Shift+Tab` move
+between DISPLAY / SOUND / POINTER. Hardware writes are throttled so dragging
+does not spawn a process per pixel. Pointer settings are persisted to
 the `system` key in `~/.local/state/mydots/mydots.db` and pushed to the
 running compositor with
 `hyprctl eval` (`hl.config(...)` for global sensitivity + touchpad options,
@@ -229,12 +236,24 @@ qs -c mydots ipc call system brightness 80    # kbd 0..3, volume / mic 0..100
 qs -c mydots ipc call system mute             # micmute, natural true|false, tap true|false
 ```
 
-The **Custom** tab holds the rest of the drawer: **COLOURS**, **TOP BAR**,
-**LAUNCHER**, **POWER MENU** and **WALLPAPER**
-(scroll with the wheel if the screen is short). **Hovering does nothing** — no
-tile previews on hover. `Esc` closes, `1`–`9` quick-pick a palette, clicking a
-layout applies it, and clicking a wallpaper tile switches the picker style
-live (same state as the picker's style buttons and `S`).
+The **Custom** tab holds **OVERLAY**, **COLOURS**, **CUSTOM**, **TOP BAR**,
+**LAUNCHER**, **POWER MENU** and **WALLPAPER** (scroll with the wheel if the
+screen is short). **Hovering does nothing**; keyboard navigation is
+section-based:
+
+- Arrow keys move inside the focused section (`←→` within rows; `↑↓` between
+  rows in the palette/custom/wallpaper grids, or between options in a layout
+  row), `Enter` applies / toggles, `PageUp` / `PageDown` still step by ±6/±8
+  where applicable.
+- `Tab` moves to the next section, `Shift+Tab` to the previous one.
+- `Ctrl+Shift+U` switches between the **Custom** and **System** tabs (`Tab` no
+  longer switches tabs). The tab pills remain clickable.
+- `Esc` closes, and `1`–`9` still quick-pick a palette.
+
+`OVERLAY` is the common **Panel overlay** switch (`overlay` boolean in
+`mydots.db`) — it turns the dim backdrop on/off for every standalone
+overlay/panel (`Super + U`, `Super + A` launchers, power menu, clipboard folio
+and wallpaper picker). Bar dropdowns and the top bar itself are excluded.
 
 The top bar is a full-screen overlay so its SDF blob can host dropdowns, which
 means it cannot reserve space itself; an invisible 1×1 `BarSpace` layer surface
@@ -256,8 +275,9 @@ to the layout section. Wallpaper style can be driven with
 
 Nothing changes on hover. Arrow keys move the highlight over the palette grid;
 `Enter` applies the highlighted palette, and clicking a tile (or a
-Dark/Light chip / accent swatch) applies it immediately. Presets live in
-`palettes/palettes.json`:
+Dark/Light chip / accent swatch) applies it immediately. `Tab` moves on to the
+`CUSTOM` section (base Dark/Light + 12 accent swatches) and the layout sections.
+Presets live in `palettes/palettes.json`:
 
 - **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
 - **Frutiger Aero** — Sky Glass, Lagoon, Lime Fresh (light, blue/green/teal)
@@ -290,51 +310,44 @@ copied from it and own its own panels.
 | Part | Options |
 |---|---|
 | top bar | **Unified band** (`scoop`) |
-| launcher | **Radial dial** (`dial`), **Spiral** (`spiral`), **Vortex** (`vortex`) |
+| launcher | **Radial dial** (`dial`), **App grid** (`grid`) |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | fixed **Folio dock** (`folio`, right-edge glass drawer) |
 
-The three launchers are deliberately different structures while sharing
-search, `Tab` apps/windows mode, usage sorting and keyboard navigation
-(`Super + A` / `Super + Tab`):
-
-**No dialog background**: the launchers use no scrim, no enclosing card / glass
-sheet and **no drop shadows** — icons and chips float directly over the
-wallpaper.
+The two launchers share search, `Tab` apps/windows mode, usage sorting,
+keyboard navigation (`Super + A` / `Super + Tab`) and **no dialog card or glass
+sheet** — icons and chips float over the optionally dimmed wallpaper (the
+common `Panel overlay` setting controls the dim backdrop). Both are flat, with
+no drop shadows.
 
 - **Radial dial** (`layouts/launchers/dial`) — a floating ring of glass icon
-  tiles around a central readout made of small dark-glass chips (icon tile,
-  name pill, subtitle pill, `↵ launch` chip). 46 px icons (1.5× the old
-  30 px), the centre icon is the same 46 px, and the selected tile scales
-  gently (1.10×). Arrow keys / `PageUp` / `PageDown` rotate the ring; hovering
-  an icon only highlights and lifts it (the ring never spins under the cursor),
-  and clicking any icon launches it directly.
-- **Spiral** (`layouts/launchers/spiral`) — a two-arm galaxy: the selected app
-  sits at the centre eye, while the rest of the list winds outward along two
-  faint dotted spiral arms (one clockwise, one counter-clockwise), shrinking
-  and fading with distance along the arms. Arrow keys / wheel move the eye
-  through the list so both arms turn around it; a dark-glass header plate at
-  the top shows the selected name, description, `↵ launch` and usage count.
-  Hover highlights a node, click launches it; no scrim/card/shadows.
-- **Vortex** (`layouts/launchers/vortex`) — a depth coil: the selected app is
-  the front eye, and the following apps coil clockwise around it into depth,
-  each step shrinking and fading like a 3D whirlpool (with a faint dotted coil
-  guide). Arrow keys / wheel pull the next app to the front while the whole
-  coil rotates and tightens around the eye. Same floating header plate, search
-  bar, hover-highlight only and click-to-launch behaviour.
+  tiles around a central readout with the current app's icon and name chip.
+  46 px icons (1.5× the old 30 px), the centre icon is the same 46 px, and the
+  selected tile scales gently (1.10×). Arrow keys / `PageUp` / `PageDown`
+  rotate the ring; hovering an icon only highlights and lifts it (the ring
+  never spins under the cursor), and clicking any icon launches it directly.
+- **App grid** (`layouts/launchers/grid`) — a centered 4×4 grid of dark-glass
+  app tiles with icons and names. Tiles fly in with a stagger on open,
+  smoothly reflow when filtering, lift on hover and scale up when selected;
+  an accent focus plate slides between tiles. Arrows move by 1 (left/right) or
+  by a row (up/down), the wheel moves by rows, `PageUp` / `PageDown` jump by 8,
+  `Tab` switches apps ↔ windows, `Enter` / click launches. Search is a single
+  bottom bar; there is no footer or helper text.
 
 State: `layouts` key in `~/.local/state/mydots/mydots.db`. Old launcher ids
-migrate automatically (`grid` → `vortex`, `list` → `spiral`), and old `menu`
+migrate automatically (`spiral` / `vortex` / `list` → `grid`), and old `menu`
 values (`solid`/`glass`/`petal`) migrate to `folio`.
 
 ### Clipboard + keybinds (Folio dock)
 
 `Super + V` (`qs -c mydots ipc call clipboard open`) opens the single fixed
 **Folio** drawer from the **right edge** — it slides in from the right below the
-bar, full height minus margins, as a glass card over the dimmed backdrop with
-app-window corners (radius 10), no drop shadow and no ambient background
-circles (clicking outside or `Esc` closes). There are no more solid/glass/petal
-variants.
+bar, full height minus margins, as a glass card over the dimmed backdrop
+(controlled by the common `Panel overlay` setting) with app-window corners
+(radius 10), no drop shadow and no ambient background circles (clicking outside
+or `Esc` closes). There are no more solid/glass/petal variants. The UI is
+minimal: no type labels (`TXT`/`IMG`), no image metadata text and no shortcut
+hints.
 
 - **Capture**: `session-start.sh` runs two watchers —
   `wl-paste --type text --watch python3 …/scripts/state.py clipboard store text`
@@ -357,16 +370,18 @@ variants.
   (`✕`) button, `Delete` purges the selected clip, and **Empty** clears the
   whole trash. Trash entries live in the same table with a `trashed_at`
   timestamp and are auto-purged after 30 days (`MYDOTS_CLIP_TRASH_AGE_DAYS`).
-- **Inline image thumbnails**: image rows in the list show a real 96px
-  thumbnail decoded lazily (`state.py clipboard get <id> | magick - -thumbnail
-  '96x96>' -strip png:…`) into `~/.cache/mydots/clipboard/thumbs/`, so image
-  clips are recognizable directly in the list without selecting them.
-- **Live preview pane**: the right side shows the selected clip. Text is
-  fetched with `state.py clipboard get <id>` and shown scrollable; image clips
-  are written to a per-clip file under `~/.cache/mydots/clipboard/` and rendered
-  with aspect-fit, with a header like `PNG · 405 × 601 · 60 KiB`. Previews are
-  debounced ~80 ms and stale decodes are ignored; old preview and thumbnail
-  files are pruned after 30 min.
+- **Full-width image rows**: image clips in the list show a 132 px tall
+  full-width preview thumbnail decoded lazily (`state.py clipboard get <id> |
+  magick - -thumbnail '480x320^' -gravity center -extent 480x320 -strip png:…`)
+  into `~/.cache/mydots/clipboard/thumbs/` (v2 keys). The row image fills the
+  row and crops the rest (`Image.PreserveAspectCrop`); no `PNG · size · dims`
+  label is shown.
+- **Preview pane**: the right side shows the selected clip. Text is fetched
+  with `state.py clipboard get <id>` and shown scrollable; image clips are
+  written to a per-clip file under `~/.cache/mydots/clipboard/` and fill the
+  whole pane, cropped (`Image.PreserveAspectCrop`), with no metadata header.
+  Previews are debounced ~80 ms and stale decodes are ignored; old preview and
+  thumbnail files are pruned after 30 min.
 - **Keybind sheet**: `Super + /` (`keys open`) uses the same right-side drawer
   with the keybind list filling the full width (searchable; no preview pane).
 
@@ -503,11 +518,16 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   `clipboard` table of `~/.local/state/mydots/mydots.db`; rendered
   preview/thumbnail files live in `~/.cache/mydots/clipboard/` (pruned after
   30 min).
-- Launcher layouts are keyed by `dial`, `spiral`, `vortex`;
+- Launcher layouts are keyed by `dial`, `grid`;
   `qs -c mydots ipc call layout set launcher <id>` switches them live and
   `launcher apps` / `launcher windows` / `launcher state` drive the launcher.
-  `Super + Tab` toggles apps ↔ windows; in the dial and spiral, hover never
-  moves the selection; in the dial the ring never spins under the cursor.
+  `Super + Tab` toggles apps ↔ windows. Hover never moves the selection in the
+  dial or grid, and the dial ring never spins under the cursor.
+- `Super + U` is keyboard-driven: arrows move inside the focused section,
+  `Tab` / `Shift+Tab` move between sections, `Enter` activates,
+  `Ctrl+Shift+U` flips Custom ↔ System. The common **Panel overlay** toggle in
+  Custom (`overlay` key) dims or clears the backdrop for all standalone panels
+  and menus; top-bar dropdowns are excluded.
 - Hovering a bar slot opens its detail panel; moving away closes it. The same
   panels are available from IPC as `system`, `clock`, `media`, `network`,
   `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`, `tray` (OpenRouter

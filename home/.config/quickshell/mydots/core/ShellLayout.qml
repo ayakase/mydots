@@ -19,8 +19,7 @@ QtObject {
 
     readonly property var launcherOptions: [
         { id: "dial", label: "Radial dial", desc: "orbiting icon ring" },
-        { id: "spiral", label: "Spiral", desc: "two-arm galaxy" },
-        { id: "vortex", label: "Vortex", desc: "depth coil" }
+        { id: "grid", label: "App grid", desc: "animated tile grid" }
     ]
 
     readonly property var powerOptions: [
@@ -108,10 +107,10 @@ QtObject {
         root.bar = "scoop"
         root.menu = "folio"
         if (name === "aero") {
-            root.launcher = "vortex"
+            root.launcher = "grid"
             root.power = "orb"
         } else if (name === "sakura") {
-            root.launcher = "spiral"
+            root.launcher = "grid"
             root.power = "list"
         } else if (name === "scifi") {
             root.launcher = "dial"
@@ -150,7 +149,7 @@ QtObject {
                 let migrate = false
                 if (s) {
                     const ok = (list, v) => !!list.find(o => o.id === v)
-                    const legacyLauncher = { grid: "vortex", list: "spiral" }
+                    const legacyLauncher = { spiral: "grid", vortex: "grid", list: "grid" }
                     if (ok(root.barOptions, s.bar)) root.bar = s.bar
                     if (ok(root.launcherOptions, s.launcher)) root.launcher = s.launcher
                     else if (legacyLauncher[s.launcher]) {

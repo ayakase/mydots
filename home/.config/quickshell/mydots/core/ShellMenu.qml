@@ -1,18 +1,17 @@
-// ShellMenu.qml — the one control drawer (Super+U). It slides in from the
-// left and has two tabs that slide horizontally into each other:
+// ShellMenu.qml — the Super+U control drawer. Two pages sharing a horizontal
+// slide: Custom (colours / custom palette / layouts / wallpaper style) and
+// System (live hardware + pointer controls).
 //
-//   * Custom (first, default) — colours, layouts and wallpaper style. Hover
-//               does nothing; clicking a tile (or ↑↓←→ + Enter for palettes)
-//               commits it. Window borders + kitty follow the palette commit.
-//   * System — live hardware + pointer controls (ShellSystemTab): screen and
-//               keyboard backlight, output/mic volume, mouse/touchpad speed,
-//               touchpad scroll and switches. No commit step.
+// Keyboard: arrows move inside the focused section, Tab / Shift+Tab jump to
+// the next / previous section, Enter activates, Ctrl+Shift+U flips between
+// Custom and System. Hover never previews or applies anything.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import "."
 
 Scope {
     id: root
@@ -21,9 +20,6 @@ Scope {
         .toString().replace("file://", "")
 
     property string scrollTarget: "top"
-    // active tab ("custom" | "system"); Custom is first (slide 0), System
-    // second (slide 1). The last chosen tab is remembered in
-    // ~/.local/state/mydots/mydots.db (`shell_menu` key).
     property string tab: "custom"
     property real tabSlide: 0
     property bool tabLoaded: false
@@ -40,12 +36,22 @@ Scope {
         openEasing: Motion.enter
         closeEasing: Motion.exit
         onOpened: root.applyScroll()
-        onClosed: root.cursor = root.committedIndex()
+        onClosed: { root.cursor = root.committedIndex() }
     }
 
-    // palette cursor: arrow keys move the highlight; nothing applies until
-    // a tile is clicked or Enter commits the highlighted palette
+    // Custom-tab keyboard focus
     property int cursor: -1
+    property string focusArea: "colours"
+    property int focusIndex: 0
+    property int customRow: 0
+    property int customCol: 0
+    readonly property var customSections: [
+        "overlay", "colours", "custom", "bar", "launcher", "power", "wallpaper"
+    ]
+    readonly property var baseChoices: [
+        { id: "dark", label: "Dark" },
+        { id: "light", label: "Light" }
+    ]
 
     readonly property int cardW: 440
     readonly property int pad: 18
@@ -57,7 +63,6 @@ Scope {
         return Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0]
     }
 
-    // 9 presets + the custom palette
     readonly property var paletteItems: {
         const out = []
         for (let i = 0; i < Colorway.presets.length; ++i) {
@@ -76,9 +81,9 @@ Scope {
     }
 
     readonly property var layoutSections: [
-        { key: "bar", title: "TOP BAR", note: "switches live", options: ShellLayout.barOptions, current: ShellLayout.bar },
-        { key: "launcher", title: "LAUNCHER", note: "Super+A / Super+Tab", options: ShellLayout.launcherOptions, current: ShellLayout.launcher },
-        { key: "power", title: "POWER MENU", note: "Ctrl+Alt+Delete", options: ShellLayout.powerOptions, current: ShellLayout.power }
+        { key: "bar", title: "TOP BAR", options: ShellLayout.barOptions, current: ShellLayout.bar },
+        { key: "launcher", title: "LAUNCHER", options: ShellLayout.launcherOptions, current: ShellLayout.launcher },
+        { key: "power", title: "POWER MENU", options: ShellLayout.powerOptions, current: ShellLayout.power }
     ]
 
     function isPaletteActive(it) {
@@ -91,20 +96,97 @@ Scope {
         return -1
     }
 
+    function optionListFor(part) {
+        if (part === "bar") return ShellLayout.barOptions
+        if (part === "launcher") return ShellLayout.launcherOptions
+        if (part === "power") return ShellLayout.powerOptions
+        return []
+    }
+
+    function currentOptionIndex(part) {
+        const list = root.optionListFor(part)
+        if (!list || list.length === 0) return 0
+        const cur = part === "bar" ? ShellLayout.bar
+            : part === "launcher" ? ShellLayout.launcher : ShellLayout.power
+        const idx = list.findIndex(o => o.id === cur)
+        return idx >= 0 ? idx : 0
+    }
+
+    function currentWallpaperIndex() {
+        const list = WallpaperStyle.styles
+        const idx = list.findIndex(o => o.id === WallpaperStyle.styleId)
+        return idx >= 0 ? idx : 0
+    }
+
+    function scrollToItem(item) {
+        if (!item || !flick) return
+        const p = item.mapToItem(contentColumn, 0, 0)
+        const top = p.y - 6
+        const bottom = p.y + item.height + 6
+        const viewTop = flick.contentY
+        const viewBottom = viewTop + flick.height
+        const maxY = Math.max(0, flick.contentHeight - flick.height)
+        if (top < viewTop) flick.contentY = Math.max(0, Math.min(maxY, top))
+        else if (bottom > viewBottom) flick.contentY = Math.max(0, Math.min(maxY, bottom - flick.height))
+    }
+
+    function ensureFocusVisible() {
+        if (root.tab === "system") {
+            root.scrollToItem(systemTab.sectionAnchor())
+            return
+        }
+        if (root.focusArea === "overlay") root.scrollToItem(overlayAnchor)
+        else if (root.focusArea === "colours") root.scrollToItem(coloursAnchor)
+        else if (root.focusArea === "custom") root.scrollToItem(customAnchor)
+        else if (root.focusArea === "wallpaper") root.scrollToItem(wallpaperAnchor)
+        else root.scrollToItem(layoutStart)
+    }
+
+    function setFocusArea(area, index) {
+        if (area === "overlay") {
+            root.focusArea = "overlay"
+            root.focusIndex = 0
+        } else if (area === "colours") {
+            root.focusArea = "colours"
+            if (index !== undefined && index >= 0) root.cursor = index
+            else if (root.cursor < 0) root.cursor = Math.max(0, root.committedIndex())
+        } else if (area === "custom") {
+            root.focusArea = "custom"
+            if (index !== undefined && index >= 0) {
+                if (index < root.baseChoices.length) {
+                    root.customRow = 0
+                    root.customCol = index
+                } else {
+                    root.customRow = 1
+                    root.customCol = index - root.baseChoices.length
+                }
+            } else {
+                root.customRow = Colorway.custom.base === "light" ? 1 : 0
+                root.customCol = 0
+            }
+        } else if (area === "wallpaper") {
+            root.focusArea = "wallpaper"
+            root.focusIndex = index !== undefined ? index : root.currentWallpaperIndex()
+        } else if (area === "bar" || area === "launcher" || area === "power") {
+            root.focusArea = area
+            root.focusIndex = index !== undefined ? index : root.currentOptionIndex(area)
+        }
+        Qt.callLater(root.ensureFocusVisible)
+    }
+
     function commitPalette(it) {
         if (!it) return
         if (it.kind === "custom") Colorway.applyCustom(Colorway.custom.base, Colorway.custom.accent)
         else Colorway.applyId(it.id)
+        root.focusArea = "colours"
         root.cursor = root.committedIndex()
     }
 
     function navigatePalette(delta) {
         const n = root.paletteItems.length
         if (n === 0) return
-        let i = root.cursor
-        if (i < 0) i = root.committedIndex()
-        i = (i + delta + n) % n
-        root.cursor = i
+        const base = root.cursor < 0 ? Math.max(0, root.committedIndex()) : root.cursor
+        root.cursor = ((base + delta) % n + n) % n
     }
 
     function commitCustom(base, accent) {
@@ -112,8 +194,101 @@ Scope {
         root.cursor = root.committedIndex()
     }
 
-    function commitLayout(part, id) {
+    function commitLayout(part, id, index) {
         ShellLayout.setPart(part, id)
+        root.focusArea = part
+        root.focusIndex = index !== undefined ? index : root.currentOptionIndex(part)
+    }
+
+    function nextSection(delta) {
+        if (root.tab === "system") {
+            systemTab.nextSection(delta)
+            Qt.callLater(root.ensureFocusVisible)
+            return
+        }
+        let i = root.customSections.indexOf(root.focusArea)
+        if (i < 0) i = 0
+        const n = root.customSections.length
+        i = ((i + delta) % n + n) % n
+        root.setFocusArea(root.customSections[i])
+    }
+
+    function arrowCustom(dx, dy) {
+        if (root.focusArea === "colours") {
+            if (dx !== 0) root.navigatePalette(dx)
+            else if (dy !== 0) root.navigatePalette(dy * 2)
+        } else if (root.focusArea === "custom") {
+            if (dx !== 0) {
+                if (root.customRow === 0)
+                    root.customCol = ((root.customCol + dx) % root.baseChoices.length
+                        + root.baseChoices.length) % root.baseChoices.length
+                else {
+                    const n = Colorway.accentSwatches.length
+                    root.customCol = ((root.customCol + dx) % n + n) % n
+                }
+            } else if (dy !== 0) {
+                if (root.customRow === 0) {
+                    root.customRow = 1
+                    root.customCol = 0
+                } else {
+                    root.customRow = 0
+                    root.customCol = Math.min(root.customCol, root.baseChoices.length - 1)
+                }
+            }
+        } else if (root.focusArea === "bar" || root.focusArea === "launcher"
+                || root.focusArea === "power") {
+            const list = root.optionListFor(root.focusArea)
+            if (!list || list.length === 0) return
+            const d = dx !== 0 ? dx : dy
+            root.focusIndex = Math.max(0, Math.min(list.length - 1, root.focusIndex + d))
+        } else if (root.focusArea === "wallpaper") {
+            const n = WallpaperStyle.styles.length
+            if (dx !== 0) root.focusIndex = Math.max(0, Math.min(n - 1, root.focusIndex + dx))
+            else if (dy !== 0) root.focusIndex = Math.max(0, Math.min(n - 1, root.focusIndex + dy * 2))
+        }
+    }
+
+    function activateFocus() {
+        if (root.focusArea === "overlay") {
+            OverlayPrefs.toggle()
+        } else if (root.focusArea === "colours") {
+            if (root.cursor >= 0) root.commitPalette(root.paletteItems[root.cursor])
+        } else if (root.focusArea === "custom") {
+            if (root.customRow === 0)
+                root.commitCustom(root.baseChoices[root.customCol].id, Colorway.custom.accent)
+            else
+                root.commitCustom(Colorway.custom.base, Colorway.accentSwatches[root.customCol])
+        } else if (root.focusArea === "bar" || root.focusArea === "launcher"
+                || root.focusArea === "power") {
+            const list = root.optionListFor(root.focusArea)
+            if (list && list[root.focusIndex])
+                root.commitLayout(root.focusArea, list[root.focusIndex].id, root.focusIndex)
+        } else if (root.focusArea === "wallpaper") {
+            const list = WallpaperStyle.styles
+            if (list[root.focusIndex])
+                WallpaperStyle.setStyle(list[root.focusIndex].id)
+        }
+    }
+
+    function navLeft() {
+        if (root.tab === "system") systemTab.adjust(-1)
+        else root.arrowCustom(-1, 0)
+    }
+    function navRight() {
+        if (root.tab === "system") systemTab.adjust(1)
+        else root.arrowCustom(1, 0)
+    }
+    function navUp() {
+        if (root.tab === "system") systemTab.moveControl(-1)
+        else root.arrowCustom(0, -1)
+    }
+    function navDown() {
+        if (root.tab === "system") systemTab.moveControl(1)
+        else root.arrowCustom(0, 1)
+    }
+    function activateCurrent() {
+        if (root.tab === "system") systemTab.activate()
+        else root.activateFocus()
     }
 
     function applyScroll() {
@@ -130,9 +305,6 @@ Scope {
         tabSaveProc.running = true
     }
 
-    // Slide between the Custom and System pages. The leading tab indicator
-    // and the two pages share `tabSlide` (Custom 0 ←→ System 1), so one
-    // animation moves both; the chosen tab is remembered across opens.
     function setTab(next, animate, remember) {
         if (next !== "system" && next !== "custom") return
         const changed = root.tab !== next
@@ -148,7 +320,11 @@ Scope {
             root.tabSlide = target
         }
         if (changed) {
-            root.cursor = root.committedIndex()
+            if (next === "system") systemTab.resetFocus(0)
+            else {
+                root.focusArea = "colours"
+                root.cursor = root.committedIndex()
+            }
             root.scrollTarget = "top"
             flick.contentY = 0
         }
@@ -164,22 +340,33 @@ Scope {
     }
 
     function show(section) {
-        // empty section = Super+U = last remembered tab
         let targetTab = root.tab
         let scroll = "top"
+        let area = "colours"
         if (section === "system") {
             targetTab = "system"
         } else if (section === "custom" || section === "colours") {
             targetTab = "custom"
+            area = "colours"
         } else if (section === "layout") {
             targetTab = "custom"
             scroll = "layout"
+            area = "launcher"
         }
         root.setTab(targetTab, false, true)
         root.scrollTarget = scroll
-        root.cursor = root.committedIndex()
+        if (targetTab === "system") {
+            systemTab.resetFocus(0)
+        } else {
+            root.cursor = root.committedIndex()
+            root.focusArea = area
+            root.focusIndex = area === "launcher" ? root.currentOptionIndex("launcher") : 0
+        }
         life.show()
-        Qt.callLater(root.applyScroll)
+        Qt.callLater(function() {
+            root.applyScroll()
+            root.ensureFocusVisible()
+        })
     }
 
     function dismiss() {
@@ -240,34 +427,15 @@ Scope {
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Shortcut { sequence: "Escape"; onActivated: root.dismiss() }
-        Shortcut { sequence: "Tab"; onActivated: root.toggleTab() }
-        Shortcut { sequence: "Backtab"; onActivated: root.toggleTab() }
-        Shortcut {
-            sequence: "Left"
-            onActivated: if (root.tab === "custom") root.navigatePalette(-1)
-        }
-        Shortcut {
-            sequence: "Right"
-            onActivated: if (root.tab === "custom") root.navigatePalette(1)
-        }
-        Shortcut {
-            sequence: "Up"
-            onActivated: if (root.tab === "custom") root.navigatePalette(-2)
-        }
-        Shortcut {
-            sequence: "Down"
-            onActivated: if (root.tab === "custom") root.navigatePalette(2)
-        }
-        Shortcut {
-            sequence: "Return"
-            onActivated: if (root.tab === "custom" && root.cursor >= 0)
-                root.commitPalette(root.paletteItems[root.cursor])
-        }
-        Shortcut {
-            sequence: "Enter"
-            onActivated: if (root.tab === "custom" && root.cursor >= 0)
-                root.commitPalette(root.paletteItems[root.cursor])
-        }
+        Shortcut { sequence: "Tab"; onActivated: root.nextSection(1) }
+        Shortcut { sequence: "Backtab"; onActivated: root.nextSection(-1) }
+        Shortcut { sequence: "Ctrl+Shift+U"; onActivated: root.toggleTab() }
+        Shortcut { sequence: "Left"; onActivated: root.navLeft() }
+        Shortcut { sequence: "Right"; onActivated: root.navRight() }
+        Shortcut { sequence: "Up"; onActivated: root.navUp() }
+        Shortcut { sequence: "Down"; onActivated: root.navDown() }
+        Shortcut { sequence: "Return"; onActivated: root.activateCurrent() }
+        Shortcut { sequence: "Enter"; onActivated: root.activateCurrent() }
         Shortcut { sequence: "1"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[0]) }
         Shortcut { sequence: "2"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[1]) }
         Shortcut { sequence: "3"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[2]) }
@@ -278,7 +446,12 @@ Scope {
         Shortcut { sequence: "8"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[7]) }
         Shortcut { sequence: "9"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[8]) }
 
-        // no scrim: the wallpaper stays visible behind the floating drawer
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.overlay
+            opacity: OverlayPrefs.enabled ? life.progress : 0
+        }
+
         MouseArea {
             anchors.fill: parent
             onClicked: if (life.open) root.dismiss()
@@ -335,27 +508,7 @@ Scope {
                             font.pixelSize: 15
                             font.bold: true
                         }
-                        Text {
-                            Layout.fillWidth: true
-                            text: root.tab === "system"
-                                ? "drag to adjust · applies live"
-                                : "click to apply"
-                            color: Theme.muted
-                            font.family: Theme.font
-                            font.pixelSize: 11
-                        }
-                        Text {
-                            text: "tab"
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 10
-                        }
-                        Text {
-                            text: "esc"
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 10
-                        }
+                        Item { Layout.fillWidth: true }
                     }
 
                     Rectangle {
@@ -364,7 +517,7 @@ Scope {
                         color: Theme.line
                     }
 
-                    // ── tabs (Custom first, System second) ─────────────
+                    // ── tabs ───────────────────────────────────────────
                     Rectangle {
                         id: tabBar
 
@@ -377,7 +530,6 @@ Scope {
 
                         readonly property real tabWidth: (width - 8) / 2
 
-                        // sliding pill shared with the page slide
                         Rectangle {
                             x: 4 + root.tabSlide * tabBar.tabWidth
                             y: 4
@@ -416,7 +568,6 @@ Scope {
 
                             MouseArea {
                                 anchors.fill: parent
-                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.setTab("custom", true)
                             }
@@ -449,7 +600,6 @@ Scope {
 
                             MouseArea {
                                 anchors.fill: parent
-                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.setTab("system", true)
                             }
@@ -479,6 +629,7 @@ Scope {
                             ShellSystemTab {
                                 id: systemTab
                                 width: parent.width
+                                active: root.tab === "system" && root.open
                             }
                         }
 
@@ -496,453 +647,483 @@ Scope {
                                 width: parent.width
                                 spacing: 10
 
-                    // ── colours ────────────────────────────────────────
-                    RowLayout {
-                        width: parent.width
-                        spacing: 8
-
-                        Text {
-                            text: "COLOURS"
-                            color: Theme.muted
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            font.bold: true
-                            font.letterSpacing: 1.4
-                        }
-                        Text {
-                            Layout.fillWidth: true
-                            text: "↑↓←→ select · ↵ apply"
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            horizontalAlignment: Text.AlignRight
-                        }
-                        Text {
-                            text: Colorway.currentLabel
-                            color: Theme.accent
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            font.bold: true
-                        }
-                    }
-
-                    Grid {
-                        id: paletteGrid
-
-                        width: parent.width
-                        columns: 2
-                        spacing: 6
-
-                        Repeater {
-                            model: root.paletteItems
-
-                            delegate: Rectangle {
-                                id: palTile
-
-                                required property var modelData
-                                required property int index
-
-                                readonly property var item: palTile.modelData
-                                readonly property bool active: root.isPaletteActive(palTile.item)
-                                readonly property bool focused: root.cursor === palTile.index
-
-                                width: (paletteGrid.width - 6) / 2
-                                height: 46
-                                radius: 11
-                                color: palTile.focused
-                                    ? Theme.alpha(Theme.accent, 0.16)
-                                    : (palTile.active
-                                        ? Theme.alpha(Theme.accent, 0.10)
-                                        : Theme.alpha(Theme.fg, 0.035))
-                                border.width: 1
-                                border.color: palTile.focused
-                                    ? Theme.accent
-                                    : (palTile.active ? Theme.accentSoft : Theme.line)
-
-                                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
-
-                                // palette swatch
-                                Rectangle {
-                                    x: 8
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 42
-                                    height: 30
-                                    radius: 8
-                                    color: palTile.item.bg
-                                    border.width: 1
-                                    border.color: Theme.line
-
-                                    Rectangle {
-                                        x: 5
-                                        y: 5
-                                        width: 21
-                                        height: 6
-                                        radius: 3
-                                        color: palTile.item.accent
-                                    }
-                                    Rectangle {
-                                        x: 5
-                                        y: 15
-                                        width: 12
-                                        height: 4
-                                        radius: 2
-                                        color: palTile.item.fg
-                                        opacity: 0.6
-                                    }
-                                    Rectangle {
-                                        x: 20
-                                        y: 15
-                                        width: 16
-                                        height: 4
-                                        radius: 2
-                                        color: palTile.item.teal
-                                        opacity: 0.85
-                                    }
-                                }
-
-                                Text {
-                                    x: 58
-                                    y: 10
-                                    width: parent.width - 66
-                                    text: palTile.item.label
-                                    color: Theme.fg
-                                    font.family: Theme.font
-                                    font.pixelSize: 11
-                                    font.bold: palTile.focused || palTile.active
-                                    elide: Text.ElideRight
-                                }
-
-                                Text {
-                                    x: 58
-                                    y: 26
-                                    width: parent.width - 66
-                                    text: palTile.item.family
-                                    color: Theme.muted
-                                    font.family: Theme.font
-                                    font.pixelSize: 9
-                                    elide: Text.ElideRight
-                                }
-
-                                MouseArea {
-                                    id: palMouse
-
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.commitPalette(palTile.item)
-                                }
-                            }
-                        }
-                    }
-
-                    // ── custom palette ─────────────────────────────────
-                    Row {
-                        width: parent.width
-                        spacing: 6
-
-                        Repeater {
-                            model: [ { "id": "dark", "label": "Dark" }, { "id": "light", "label": "Light" } ]
-
-                            delegate: Rectangle {
-                                id: baseChip
-
-                                required property var modelData
-
-                                readonly property bool on: Colorway.id === "custom"
-                                    && Colorway.custom.base === baseChip.modelData.id
-
-                                width: 64
-                                height: 28
-                                radius: 9
-                                color: baseChip.on
-                                    ? Theme.alpha(Theme.accent, 0.20)
-                                    : Theme.alpha(Theme.fg, 0.035)
-                                border.width: 1
-                                border.color: baseChip.on ? Theme.accent : Theme.line
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: baseChip.modelData.label
-                                    color: baseChip.on ? Theme.accent : Theme.fg
-                                    font.family: Theme.font
-                                    font.pixelSize: 10
-                                    font.bold: baseChip.on
-                                }
-
-                                MouseArea {
-                                    id: baseMouse
-
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.commitCustom(baseChip.modelData.id, Colorway.custom.accent)
-                                }
-                            }
-                        }
-                    }
-
-                    Flow {
-                        width: parent.width
-                        spacing: 5
-
-                        Repeater {
-                            model: Colorway.accentSwatches
-
-                            delegate: Rectangle {
-                                id: dot
-
-                                required property var modelData
-
-                                readonly property bool on: Colorway.id === "custom"
-                                    && String(Colorway.custom.accent).toLowerCase()
-                                    === String(dot.modelData).toLowerCase()
-
-                                width: 22
-                                height: 22
-                                radius: 7
-                                color: dot.modelData
-                                border.width: dot.on ? 2 : 1
-                                border.color: dot.on ? Theme.fg : Theme.line
-                                MouseArea {
-                                    id: dotMouse
-
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.commitCustom(Colorway.custom.base, dot.modelData)
-                                }
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        id: layoutStart
-
-                        width: parent.width
-                        height: 1
-                        color: Theme.line
-                    }
-
-                    // ── layouts ────────────────────────────────────────
-                    Repeater {
-                        model: root.layoutSections
-
-                        delegate: Column {
-                            id: section
-
-                            required property var modelData
-
-                            width: contentColumn.width
-                            spacing: 6
-
-                            RowLayout {
-                                width: parent.width
-                                spacing: 8
-
-                                Text {
-                                    text: section.modelData.title
-                                    color: Theme.muted
-                                    font.family: Theme.font
-                                    font.pixelSize: 9
-                                    font.bold: true
-                                    font.letterSpacing: 1.4
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: section.modelData.note
-                                    color: Theme.dim
-                                    font.family: Theme.font
-                                    font.pixelSize: 9
-                                    horizontalAlignment: Text.AlignRight
-                                }
-                            }
-
-                            Row {
-                                width: parent.width
-                                spacing: 8
-
-                                Repeater {
-                                    model: section.modelData.options
-
-                                    delegate: Rectangle {
-                                        id: optTile
-
-                                        required property var modelData
-
-                                        readonly property bool on: section.modelData.current === optTile.modelData.id
-
-                                        width: (contentColumn.width - 16) / 3
-                                        height: 46
-                                        radius: 11
-                                        color: optTile.on
-                                            ? Theme.alpha(Theme.accent, 0.14)
-                                            : Theme.alpha(Theme.fg, 0.03)
-                                        border.width: 1
-                                        border.color: optTile.on ? Theme.accent : Theme.line
-
-                                        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
-
-                                        Text {
-                                            x: 9
-                                            y: 6
-                                            width: parent.width - 14
-                                            text: optTile.modelData.label
-                                            color: optTile.on ? Theme.accent : Theme.fg
-                                            font.family: Theme.font
-                                            font.pixelSize: 10
-                                            font.bold: optTile.on
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            x: 9
-                                            y: 23
-                                            width: parent.width - 14
-                                            text: optTile.modelData.desc
-                                            color: Theme.muted
-                                            font.family: Theme.font
-                                            font.pixelSize: 8
-                                            elide: Text.ElideRight
-                                        }
-
-                                        Text {
-                                            x: parent.width - 15
-                                            y: 5
-                                            visible: optTile.on
-                                            text: "✓"
-                                            color: Theme.accent
-                                            font.family: Theme.font
-                                            font.pixelSize: 9
-                                            font.bold: true
-                                        }
-
-                                        MouseArea {
-                                            id: optMouse
-
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.commitLayout(section.modelData.key, optTile.modelData.id)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // ── wallpaper picker style ────────────────────────
-                    Column {
-                        width: contentColumn.width
-                        spacing: 6
-
-                        RowLayout {
-                            width: parent.width
-                            spacing: 8
-
-                            Text {
-                                text: "WALLPAPER"
-                                color: Theme.muted
-                                font.family: Theme.font
-                                font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 1.4
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                text: "Super+Shift+W · click to pick"
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 9
-                                horizontalAlignment: Text.AlignRight
-                            }
-                            Text {
-                                text: WallpaperStyle.labelFor(WallpaperStyle.styleId)
-                                color: Theme.accent
-                                font.family: Theme.font
-                                font.pixelSize: 9
-                                font.bold: true
-                            }
-                        }
-
-                        Grid {
-                            id: wallpaperGrid
-
-                            width: parent.width
-                            columns: 2
-                            spacing: 6
-
-                            Repeater {
-                                model: WallpaperStyle.styles
-
-                                delegate: Rectangle {
-                                    id: wpTile
-
-                                    required property var modelData
-                                    readonly property bool on: WallpaperStyle.styleId === wpTile.modelData.id
-
-                                    width: (contentColumn.width - 6) / 2
-                                    height: 42
-                                    radius: 11
-                                    color: wpTile.on
-                                        ? Theme.alpha(Theme.accent, 0.14)
-                                        : Theme.alpha(Theme.fg, 0.03)
-                                    border.width: 1
-                                    border.color: wpTile.on ? Theme.accent : Theme.line
-
-                                    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                                // ── common overlay setting ─────────────
+                                RowLayout {
+                                    id: overlayAnchor
+                                    width: parent.width
+                                    spacing: 8
+                                    height: 28
 
                                     Text {
-                                        x: 9
-                                        y: 6
-                                        width: parent.width - 14
-                                        text: wpTile.modelData.label
-                                        color: wpTile.on ? Theme.accent : Theme.fg
-                                        font.family: Theme.font
-                                        font.pixelSize: 10
-                                        font.bold: wpTile.on
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Text {
-                                        x: 9
-                                        y: 23
-                                        width: parent.width - 14
-                                        text: wpTile.modelData.desc
+                                        text: "OVERLAY"
                                         color: Theme.muted
                                         font.family: Theme.font
-                                        font.pixelSize: 8
-                                        elide: Text.ElideRight
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        font.letterSpacing: 1.4
                                     }
+                                    Item { Layout.fillWidth: true }
+                                    ToggleChip {
+                                        label: "Panel overlay"
+                                        on: OverlayPrefs.enabled
+                                        focused: root.focusArea === "overlay"
+                                        onToggled: {
+                                            root.focusArea = "overlay"
+                                            OverlayPrefs.toggle()
+                                        }
+                                    }
+                                }
+
+                                // ── colours ────────────────────────────
+                                RowLayout {
+                                    id: coloursAnchor
+                                    width: parent.width
+                                    spacing: 8
 
                                     Text {
-                                        x: parent.width - 15
-                                        y: 5
-                                        visible: wpTile.on
-                                        text: "✓"
+                                        text: "COLOURS"
+                                        color: Theme.muted
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        font.letterSpacing: 1.4
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: Colorway.currentLabel
                                         color: Theme.accent
                                         font.family: Theme.font
                                         font.pixelSize: 9
                                         font.bold: true
                                     }
+                                }
 
-                                    MouseArea {
-                                        id: wpMouse
+                                Grid {
+                                    id: paletteGrid
 
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: WallpaperStyle.setStyle(wpTile.modelData.id)
+                                    width: parent.width
+                                    columns: 2
+                                    spacing: 6
+
+                                    Repeater {
+                                        model: root.paletteItems
+
+                                        delegate: Rectangle {
+                                            id: palTile
+
+                                            required property var modelData
+                                            required property int index
+
+                                            readonly property var item: palTile.modelData
+                                            readonly property bool active: root.isPaletteActive(palTile.item)
+                                            readonly property bool focused: root.focusArea === "colours"
+                                                && root.cursor === palTile.index
+
+                                            width: (paletteGrid.width - 6) / 2
+                                            height: 40
+                                            radius: 11
+                                            color: palTile.focused
+                                                ? Theme.alpha(Theme.accent, 0.16)
+                                                : (palTile.active
+                                                    ? Theme.alpha(Theme.accent, 0.10)
+                                                    : Theme.alpha(Theme.fg, 0.035))
+                                            border.width: 1
+                                            border.color: palTile.focused
+                                                ? Theme.accent
+                                                : (palTile.active ? Theme.accentSoft : Theme.line)
+
+                                            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                                            Rectangle {
+                                                x: 8
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 42
+                                                height: 28
+                                                radius: 8
+                                                color: palTile.item.bg
+                                                border.width: 1
+                                                border.color: Theme.line
+
+                                                Rectangle {
+                                                    x: 5
+                                                    y: 5
+                                                    width: 21
+                                                    height: 6
+                                                    radius: 3
+                                                    color: palTile.item.accent
+                                                }
+                                                Rectangle {
+                                                    x: 5
+                                                    y: 15
+                                                    width: 12
+                                                    height: 4
+                                                    radius: 2
+                                                    color: palTile.item.fg
+                                                    opacity: 0.6
+                                                }
+                                                Rectangle {
+                                                    x: 20
+                                                    y: 15
+                                                    width: 16
+                                                    height: 4
+                                                    radius: 2
+                                                    color: palTile.item.teal
+                                                    opacity: 0.85
+                                                }
+                                            }
+
+                                            Text {
+                                                x: 58
+                                                width: parent.width - 66
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: palTile.item.label
+                                                color: Theme.fg
+                                                font.family: Theme.font
+                                                font.pixelSize: 11
+                                                font.bold: palTile.focused || palTile.active
+                                                elide: Text.ElideRight
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.focusArea = "colours"
+                                                    root.cursor = palTile.index
+                                                    root.commitPalette(palTile.item)
+                                                }
+                                            }
+                                        }
                                     }
                                 }
-                            }
-                        }
-                    }
 
-                    Item { width: 1; height: 2 }
+                                // ── custom palette ─────────────────────
+                                Column {
+                                    id: customSection
+                                    width: parent.width
+                                    spacing: 6
 
-                    Text {
-                        width: parent.width
-                        text: "saved automatically · layout preset: Sci-Fi / Aero / Sakura via IPC"
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                        wrapMode: Text.Wrap
-                    }
+                                    RowLayout {
+                                        id: customAnchor
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Text {
+                                            text: "CUSTOM"
+                                            color: Theme.muted
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                            font.letterSpacing: 1.4
+                                        }
+                                    }
+
+                                    Row {
+                                        width: parent.width
+                                        spacing: 6
+
+                                        Repeater {
+                                            model: root.baseChoices
+
+                                            delegate: Rectangle {
+                                                id: baseChip
+
+                                                required property var modelData
+                                                required property int index
+
+                                                readonly property bool on: Colorway.id === "custom"
+                                                    && Colorway.custom.base === baseChip.modelData.id
+                                                readonly property bool focused: root.focusArea === "custom"
+                                                    && root.customRow === 0 && root.customCol === baseChip.index
+
+                                                width: 64
+                                                height: 28
+                                                radius: 9
+                                                color: baseChip.on
+                                                    ? Theme.alpha(Theme.accent, 0.20)
+                                                    : (baseChip.focused ? Theme.alpha(Theme.accent, 0.10)
+                                                        : Theme.alpha(Theme.fg, 0.035))
+                                                border.width: 1
+                                                border.color: (baseChip.on || baseChip.focused)
+                                                    ? Theme.accent : Theme.line
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: baseChip.modelData.label
+                                                    color: (baseChip.on || baseChip.focused)
+                                                        ? Theme.accent : Theme.fg
+                                                    font.family: Theme.font
+                                                    font.pixelSize: 10
+                                                    font.bold: baseChip.on || baseChip.focused
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.focusArea = "custom"
+                                                        root.customRow = 0
+                                                        root.customCol = baseChip.index
+                                                        root.commitCustom(baseChip.modelData.id,
+                                                            Colorway.custom.accent)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Flow {
+                                        width: parent.width
+                                        spacing: 5
+
+                                        Repeater {
+                                            model: Colorway.accentSwatches
+
+                                            delegate: Rectangle {
+                                                id: dot
+
+                                                required property var modelData
+                                                required property int index
+
+                                                readonly property bool on: Colorway.id === "custom"
+                                                    && String(Colorway.custom.accent).toLowerCase()
+                                                    === String(dot.modelData).toLowerCase()
+                                                readonly property bool focused: root.focusArea === "custom"
+                                                    && root.customRow === 1 && root.customCol === dot.index
+
+                                                width: 22
+                                                height: 22
+                                                radius: 7
+                                                color: dot.modelData
+                                                border.width: (dot.on || dot.focused) ? 2 : 1
+                                                border.color: dot.focused ? Theme.fg
+                                                    : (dot.on ? Theme.fg : Theme.line)
+                                                scale: dot.focused ? 1.16 : 1.0
+
+                                                Behavior on scale {
+                                                    NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.focusArea = "custom"
+                                                        root.customRow = 1
+                                                        root.customCol = dot.index
+                                                        root.commitCustom(Colorway.custom.base,
+                                                            dot.modelData)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    id: layoutStart
+
+                                    width: parent.width
+                                    height: 1
+                                    color: Theme.line
+                                }
+
+                                // ── layouts ────────────────────────────
+                                Repeater {
+                                    model: root.layoutSections
+
+                                    delegate: Column {
+                                        id: section
+
+                                        required property var modelData
+
+                                        width: contentColumn.width
+                                        spacing: 6
+
+                                        Text {
+                                            text: section.modelData.title
+                                            color: Theme.muted
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                            font.letterSpacing: 1.4
+                                        }
+
+                                        Row {
+                                            width: parent.width
+                                            spacing: 8
+
+                                            Repeater {
+                                                model: section.modelData.options
+
+                                                delegate: Rectangle {
+                                                    id: optTile
+
+                                                    required property var modelData
+                                                    required property int index
+
+                                                    readonly property int optCount:
+                                                        section.modelData.options.length
+                                                    readonly property bool on:
+                                                        section.modelData.current === optTile.modelData.id
+                                                    readonly property bool focused:
+                                                        root.focusArea === section.modelData.key
+                                                        && root.focusIndex === optTile.index
+
+                                                    width: (contentColumn.width - 8 * (optTile.optCount - 1))
+                                                        / Math.max(1, optTile.optCount)
+                                                    height: 34
+                                                    radius: 10
+                                                    color: optTile.on
+                                                        ? Theme.alpha(Theme.accent, 0.14)
+                                                        : (optTile.focused
+                                                            ? Theme.alpha(Theme.accent, 0.08)
+                                                            : Theme.alpha(Theme.fg, 0.03))
+                                                    border.width: 1
+                                                    border.color: (optTile.on || optTile.focused)
+                                                        ? Theme.accent : Theme.line
+
+                                                    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                                                    Text {
+                                                        x: 10
+                                                        width: parent.width - 28
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        text: optTile.modelData.label
+                                                        color: optTile.on ? Theme.accent : Theme.fg
+                                                        font.family: Theme.font
+                                                        font.pixelSize: 10
+                                                        font.bold: optTile.on || optTile.focused
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    Text {
+                                                        anchors.right: parent.right
+                                                        anchors.rightMargin: 10
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        visible: optTile.on
+                                                        text: "✓"
+                                                        color: Theme.accent
+                                                        font.family: Theme.font
+                                                        font.pixelSize: 9
+                                                        font.bold: true
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: root.commitLayout(
+                                                            section.modelData.key,
+                                                            optTile.modelData.id,
+                                                            optTile.index)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // ── wallpaper style ────────────────────
+                                Column {
+                                    id: wallpaperSection
+
+                                    width: parent.width
+                                    spacing: 6
+
+                                    RowLayout {
+                                        id: wallpaperAnchor
+                                        width: parent.width
+                                        spacing: 8
+
+                                        Text {
+                                            text: "WALLPAPER"
+                                            color: Theme.muted
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                            font.letterSpacing: 1.4
+                                        }
+                                        Item { Layout.fillWidth: true }
+                                        Text {
+                                            text: WallpaperStyle.labelFor(WallpaperStyle.styleId)
+                                            color: Theme.accent
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                        }
+                                    }
+
+                                    Grid {
+                                        width: parent.width
+                                        columns: 2
+                                        spacing: 6
+
+                                        Repeater {
+                                            model: WallpaperStyle.styles
+
+                                            delegate: Rectangle {
+                                                id: wpTile
+
+                                                required property var modelData
+                                                required property int index
+
+                                                readonly property bool on:
+                                                    WallpaperStyle.styleId === wpTile.modelData.id
+                                                readonly property bool focused:
+                                                    root.focusArea === "wallpaper"
+                                                    && root.focusIndex === wpTile.index
+
+                                                width: (contentColumn.width - 6) / 2
+                                                height: 34
+                                                radius: 10
+                                                color: wpTile.on
+                                                    ? Theme.alpha(Theme.accent, 0.14)
+                                                    : (wpTile.focused
+                                                        ? Theme.alpha(Theme.accent, 0.08)
+                                                        : Theme.alpha(Theme.fg, 0.03))
+                                                border.width: 1
+                                                border.color: (wpTile.on || wpTile.focused)
+                                                    ? Theme.accent : Theme.line
+
+                                                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                                                Text {
+                                                    x: 10
+                                                    width: parent.width - 28
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    text: wpTile.modelData.label
+                                                    color: wpTile.on ? Theme.accent : Theme.fg
+                                                    font.family: Theme.font
+                                                    font.pixelSize: 10
+                                                    font.bold: wpTile.on || wpTile.focused
+                                                    elide: Text.ElideRight
+                                                }
+
+                                                Text {
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 10
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    visible: wpTile.on
+                                                    text: "✓"
+                                                    color: Theme.accent
+                                                    font.family: Theme.font
+                                                    font.pixelSize: 9
+                                                    font.bold: true
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.focusArea = "wallpaper"
+                                                        root.focusIndex = wpTile.index
+                                                        WallpaperStyle.setStyle(wpTile.modelData.id)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

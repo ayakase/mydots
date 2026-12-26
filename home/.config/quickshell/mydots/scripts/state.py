@@ -8,6 +8,7 @@ Two tables:
 
   kv          one JSON document per shell setting:
                 layouts         bar / launcher / power / menu ids
+                overlay         common dim-backdrop switch for panels
                 palette         colour palette id + custom base/accent
                 system          mouse/touchpad sensitivity, scroll factor, switches
                 shell_menu      last Super+U tab

@@ -7,6 +7,7 @@ Rectangle {
 
     property string label: ""
     property bool on: false
+    property bool focused: false
     signal toggled()
 
     implicitWidth: labelText.implicitWidth + 34
@@ -14,9 +15,11 @@ Rectangle {
     radius: 9
     color: root.on
         ? Theme.alpha(Theme.accent, 0.16)
-        : (chipMouse.containsMouse ? Theme.alpha(Theme.fg, 0.07) : Theme.alpha(Theme.fg, 0.035))
-    border.width: 1
-    border.color: root.on ? Theme.accent : Theme.line
+        : (root.focused
+            ? Theme.alpha(Theme.accent, 0.10)
+            : (chipMouse.containsMouse ? Theme.alpha(Theme.fg, 0.07) : Theme.alpha(Theme.fg, 0.035)))
+    border.width: root.focused ? 1.5 : 1
+    border.color: (root.on || root.focused) ? Theme.accent : Theme.line
 
     Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 

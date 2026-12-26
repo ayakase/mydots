@@ -309,7 +309,12 @@ Scope {
             onActivated: root.setMode(root.mode === "apps" ? "windows" : "apps")
         }
 
-        // no scrim: the ring floats directly over the wallpaper
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.overlay
+            opacity: OverlayPrefs.enabled ? life.progress : 0
+        }
+
         MouseArea {
             anchors.fill: parent
             onClicked: root.dismiss()
@@ -417,78 +422,6 @@ Scope {
                         }
                     }
 
-                    Item {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: subChipText.text !== ""
-                        width: Math.min(parent.width, subChipText.implicitWidth + 20)
-                        height: subChipText.implicitHeight + 6
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 9
-                            color: Theme.alpha(Theme.bg, 0.66)
-                            border.width: 1
-                            border.color: Theme.alpha(Theme.fg, 0.10)
-                        }
-
-                        Text {
-                            id: subChipText
-
-                            anchors.centerIn: parent
-                            width: Math.min(implicitWidth, 320)
-                            horizontalAlignment: Text.AlignHCenter
-                            text: !root.cur ? "" : (root.mode === "windows"
-                                ? (root.appClass(root.cur) || "")
-                                : (root.cur.genericName || root.cur.comment || ""))
-                            color: Theme.muted
-                            font.family: Theme.font
-                            font.pixelSize: 10
-                            elide: Text.ElideRight
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: root.cur !== null
-                        width: launchRow.implicitWidth + 22
-                        height: 26
-                        radius: 9
-                        color: Theme.alpha(Theme.accent, 0.30)
-                        border.width: 1
-                        border.color: Theme.alpha(Theme.accent, 0.55)
-
-                        Row {
-                            id: launchRow
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "↵"
-                                color: Theme.accent
-                                font.family: Theme.font
-                                font.pixelSize: 11
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.mode === "windows" ? "focus" : "launch"
-                                color: Theme.fg
-                                font.family: Theme.font
-                                font.pixelSize: 10
-                                font.bold: true
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: root.cur !== null && root.mode === "apps" &&
-                                         (root.usage[root.cur.id || root.cur.name] || 0) > 0
-                                text: root.cur && root.mode === "apps"
-                                    ? (root.usage[root.cur.id || root.cur.name] || 0) + "×" : ""
-                                color: Theme.dim
-                                font.family: Theme.font
-                                font.pixelSize: 9
-                            }
-                        }
-                    }
                 }
             }
 
@@ -702,7 +635,7 @@ Scope {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: input.text.length === 0
-                            text: root.mode === "windows" ? "filter windows…" : "filter apps…"
+                            text: root.mode === "windows" ? "windows…" : "apps…"
                             color: Theme.dim
                             font: input.font
                         }
@@ -763,7 +696,6 @@ Scope {
                         }
                     }
 
-                    Keycap { label: "esc" }
                 }
             }
         }

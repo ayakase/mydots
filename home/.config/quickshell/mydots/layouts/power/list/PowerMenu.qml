@@ -23,11 +23,11 @@ Scope {
     signal surfaceIdle()
 
     readonly property var items: [
-        { glyph: "󰌾", label: "Lock",      hint: "1", action: "lock",     colour: Theme.teal },
-        { glyph: "󰍃", label: "Log out",   hint: "2", action: "logout",   colour: Theme.accent },
-        { glyph: "󰒲", label: "Suspend",   hint: "3", action: "suspend",  colour: Theme.yellow },
-        { glyph: "󰜉", label: "Reboot",    hint: "4", action: "reboot",   colour: Theme.mix(Theme.red, Theme.yellow, 0.45) },
-        { glyph: "󰐥", label: "Shut down", hint: "5", action: "poweroff", colour: Theme.red }
+        { glyph: "󰌾", label: "Lock", action: "lock",     colour: Theme.teal },
+        { glyph: "󰍃", label: "Log out", action: "logout",   colour: Theme.accent },
+        { glyph: "󰒲", label: "Suspend", action: "suspend",  colour: Theme.yellow },
+        { glyph: "󰜉", label: "Reboot", action: "reboot",   colour: Theme.mix(Theme.red, Theme.yellow, 0.45) },
+        { glyph: "󰐥", label: "Shut down", action: "poweroff", colour: Theme.red }
     ]
 
     readonly property var targetScreen: {
@@ -109,7 +109,7 @@ Scope {
         Rectangle {
             anchors.fill: parent
             color: Theme.overlay
-            opacity: life.progress
+            opacity: OverlayPrefs.enabled ? life.progress : 0
 
             MouseArea {
                 anchors.fill: parent
@@ -187,19 +187,6 @@ Scope {
                         font.pixelSize: 14
                         font.bold: true
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: "choose what to do"
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 11
-                    }
-                    Text {
-                        text: "↑↓ · ↵ · esc"
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                    }
                 }
 
                 Rectangle {
@@ -276,16 +263,6 @@ Scope {
                             font.bold: row.sel
                         }
 
-                        Text {
-                            anchors.right: parent.right
-                            anchors.rightMargin: 14
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: row.modelData.hint
-                            color: row.sel ? Theme.accent : Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 11
-                            font.bold: row.sel
-                        }
 
                         MouseArea {
                             anchors.fill: parent

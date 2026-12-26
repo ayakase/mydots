@@ -12,6 +12,9 @@ Column {
     id: root
 
     property bool dragging: false
+    property bool active: false
+    property int sectionIndex: 0
+    property int controlIndex: 0
     property int brightness: 50
     property int kbdLevel: 0
     property int kbdMax: 0
@@ -21,11 +24,78 @@ Column {
     property bool micMuted: false
     property double syncHold: 0
 
+    readonly property var displayControls: root.kbdMax > 0 ? ["brightness", "kbd"] : ["brightness"]
+    readonly property var soundControls: ["volume", "mic"]
+    readonly property var pointerControls: SystemSettings.touchpadAvailable
+        ? ["mouse", "touchpad", "scroll", "natural", "tap"]
+        : ["mouse"]
+    readonly property var currentControls: root.sectionIndex === 0
+        ? root.displayControls
+        : (root.sectionIndex === 1 ? root.soundControls : root.pointerControls)
+    readonly property string focusedId: root.active
+        && root.controlIndex >= 0 && root.controlIndex < root.currentControls.length
+        ? root.currentControls[root.controlIndex] : ""
+
     width: parent ? parent.width : implicitWidth
     spacing: 10
 
+    function clampControl() {
+        const n = root.currentControls.length
+        if (n <= 0) {
+            root.controlIndex = 0
+            return
+        }
+        root.controlIndex = Math.max(0, Math.min(n - 1, root.controlIndex))
+    }
+
+    function resetFocus(section) {
+        root.sectionIndex = Math.max(0, Math.min(2, section === undefined ? 0 : section))
+        root.controlIndex = 0
+        root.clampControl()
+    }
+
+    function nextSection(delta) {
+        root.sectionIndex = ((root.sectionIndex + delta) % 3 + 3) % 3
+        root.controlIndex = 0
+        root.clampControl()
+    }
+
+    function moveControl(delta) {
+        const n = root.currentControls.length
+        if (n <= 0) return
+        root.controlIndex = ((root.controlIndex + delta) % n + n) % n
+    }
+
+    function adjust(delta) {
+        const id = root.focusedId
+        if (id === "brightness") brightnessSlider.adjust(delta)
+        else if (id === "kbd") kbdSlider.adjust(delta)
+        else if (id === "volume") volumeSlider.adjust(delta)
+        else if (id === "mic") micSlider.adjust(delta)
+        else if (id === "mouse") mouseSlider.adjust(delta)
+        else if (id === "touchpad") touchpadSpeedSlider.adjust(delta)
+        else if (id === "scroll") touchpadScrollSlider.adjust(delta)
+        else if (id === "natural") SystemSettings.setTouchpadNatural(!SystemSettings.touchpadNatural)
+        else if (id === "tap") SystemSettings.setTouchpadTap(!SystemSettings.touchpadTap)
+    }
+
+    function activate() {
+        const id = root.focusedId
+        if (id === "volume") SystemSettings.toggleMute()
+        else if (id === "mic") SystemSettings.toggleMicMute()
+        else if (id === "natural") SystemSettings.setTouchpadNatural(!SystemSettings.touchpadNatural)
+        else if (id === "tap") SystemSettings.setTouchpadTap(!SystemSettings.touchpadTap)
+    }
+
+    function sectionAnchor() {
+        if (root.sectionIndex === 0) return displayHead
+        if (root.sectionIndex === 1) return soundHead
+        return pointerHead
+    }
+
     function syncFromStats() {
         root.kbdMax = SystemStats.kbdBacklightMax
+        root.clampControl()
         if (Date.now() < root.syncHold) return
         if (!brightnessSlider.dragging) root.brightness = SystemStats.backlight
         if (!kbdSlider.dragging) {
@@ -66,6 +136,7 @@ Column {
 
     // ── DISPLAY ──────────────────────────────────────────────────────
     RowLayout {
+        id: displayHead
         width: parent.width
         height: 14
         spacing: 8
@@ -77,14 +148,6 @@ Column {
             font.pixelSize: 9
             font.bold: true
             font.letterSpacing: 1.4
-        }
-        Text {
-            Layout.fillWidth: true
-            text: "screen · keyboard backlight"
-            color: Theme.dim
-            font.family: Theme.font
-            font.pixelSize: 9
-            horizontalAlignment: Text.AlignRight
         }
     }
 
@@ -108,6 +171,7 @@ Column {
                 id: brightnessSlider
 
                 width: parent.width
+                focused: root.focusedId === "brightness"
                 icon: "󰃠"
                 label: "Screen brightness"
                 value: root.brightness
@@ -130,6 +194,7 @@ Column {
 
                 width: parent.width
                 visible: root.kbdMax > 0
+                focused: root.focusedId === "kbd"
                 icon: "󰌌"
                 label: "Keyboard backlight"
                 value: root.kbdLevel
@@ -152,6 +217,7 @@ Column {
 
     // ── SOUND ────────────────────────────────────────────────────────
     RowLayout {
+        id: soundHead
         width: parent.width
         height: 14
         spacing: 8
@@ -163,14 +229,6 @@ Column {
             font.pixelSize: 9
             font.bold: true
             font.letterSpacing: 1.4
-        }
-        Text {
-            Layout.fillWidth: true
-            text: "output · microphone"
-            color: Theme.dim
-            font.family: Theme.font
-            font.pixelSize: 9
-            horizontalAlignment: Text.AlignRight
         }
     }
 
@@ -194,6 +252,7 @@ Column {
                 id: volumeSlider
 
                 width: parent.width
+                focused: root.focusedId === "volume"
                 icon: root.volMuted ? "󰝟" : "󰕾"
                 label: "Output volume"
                 value: root.volume
@@ -222,6 +281,7 @@ Column {
                 id: micSlider
 
                 width: parent.width
+                focused: root.focusedId === "mic"
                 icon: root.micMuted ? "󰍭" : "󰍬"
                 label: "Microphone"
                 value: root.mic
@@ -250,6 +310,7 @@ Column {
 
     // ── POINTER ──────────────────────────────────────────────────────
     RowLayout {
+        id: pointerHead
         width: parent.width
         height: 14
         spacing: 8
@@ -261,14 +322,6 @@ Column {
             font.pixelSize: 9
             font.bold: true
             font.letterSpacing: 1.4
-        }
-        Text {
-            Layout.fillWidth: true
-            text: "mouse · touchpad"
-            color: Theme.dim
-            font.family: Theme.font
-            font.pixelSize: 9
-            horizontalAlignment: Text.AlignRight
         }
     }
 
@@ -292,6 +345,7 @@ Column {
                 id: mouseSlider
 
                 width: parent.width
+                focused: root.focusedId === "mouse"
                 icon: "󰍽"
                 label: "Mouse speed"
                 value: SystemSettings.mouseSpeed
@@ -310,6 +364,7 @@ Column {
 
                 width: parent.width
                 visible: SystemSettings.touchpadAvailable
+                focused: root.focusedId === "touchpad"
                 icon: "󰍽"
                 label: "Touchpad speed"
                 value: SystemSettings.touchpadSpeed
@@ -328,6 +383,7 @@ Column {
 
                 width: parent.width
                 visible: SystemSettings.touchpadAvailable
+                focused: root.focusedId === "scroll"
                 icon: "󱐋"
                 label: "Touchpad scroll"
                 value: SystemSettings.touchpadScroll
@@ -349,11 +405,13 @@ Column {
                 ToggleChip {
                     label: "Natural scroll"
                     on: SystemSettings.touchpadNatural
+                    focused: root.focusedId === "natural"
                     onToggled: SystemSettings.setTouchpadNatural(!SystemSettings.touchpadNatural)
                 }
                 ToggleChip {
                     label: "Tap to click"
                     on: SystemSettings.touchpadTap
+                    focused: root.focusedId === "tap"
                     onToggled: SystemSettings.setTouchpadTap(!SystemSettings.touchpadTap)
                 }
                 Item { Layout.fillWidth: true }
@@ -369,15 +427,4 @@ Column {
             }
         }
     }
-
-    Text {
-        width: parent.width
-        text: "Changes apply live · pointer settings saved to mydots.db"
-        color: Theme.dim
-        font.family: Theme.font
-        font.pixelSize: 9
-        wrapMode: Text.Wrap
-    }
-
-    Item { width: 1; height: 2 }
 }

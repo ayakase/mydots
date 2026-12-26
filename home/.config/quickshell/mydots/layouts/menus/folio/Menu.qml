@@ -49,7 +49,6 @@ Scope {
     property string previewKind: "none"   // none | loading | image | text | error
     property string previewSource: ""
     property string previewText: ""
-    property string previewInfo: ""
     property string previewError: ""
 
     // inline image thumbnails in the list (decoded lazily, one at a time)
@@ -203,7 +202,6 @@ Scope {
         root.previewKind = "none"
         root.previewSource = ""
         root.previewText = ""
-        root.previewInfo = ""
         root.previewError = ""
     }
 
@@ -222,7 +220,7 @@ Scope {
 
     function thumbKeyFor(it) {
         if (!it || !it.isImage) return ""
-        return String(it.id) + "-" + root.labelHash(String(it.label || it.meta || ""))
+        return "v2-" + String(it.id) + "-" + root.labelHash(String(it.label || it.meta || ""))
     }
 
     function thumbFor(it) {
@@ -251,7 +249,7 @@ Scope {
         thumbProc.targetKey = job.key
         thumbProc.targetPath = file
         thumbProc.command = ["sh", "-c",
-            "mkdir -p \"$1\" && python3 \"$2\" clipboard get \"$3\" | magick - -thumbnail '96x96>' -strip \"png:$4\"",
+            "mkdir -p \"$1\" && python3 \"$2\" clipboard get \"$3\" | magick - -thumbnail '480x320^' -gravity center -extent 480x320 -strip \"png:$4\"",
             "sh", root.thumbDir, root.stateScript, job.id, file]
         root.thumbBusy = true
         thumbProc.running = true
@@ -303,7 +301,6 @@ Scope {
             root.previewSource = ""
             root.previewText = ""
             root.previewError = ""
-            root.previewInfo = it.meta || "Image"
             if (!it.id) {
                 root.previewKind = "error"
                 root.previewError = "This clip has no history id"
@@ -328,7 +325,6 @@ Scope {
         root.previewSource = ""
         root.previewText = ""
         root.previewError = ""
-        root.previewInfo = "Text"
         if (!it.id) {
             root.previewKind = "error"
             root.previewError = "This clip has no history id"
@@ -462,7 +458,6 @@ Scope {
                 }
                 const t = this.text
                 root.previewText = t.length > 40000 ? t.slice(0, 40000) + "\n…" : t
-                root.previewInfo = "Text · " + t.length + " chars"
                 root.previewKind = "text"
             }
         }
@@ -540,7 +535,7 @@ Scope {
         Rectangle {
             anchors.fill: parent
             color: Theme.overlay
-            opacity: life.progress
+            opacity: OverlayPrefs.enabled ? life.progress : 0
 
             MouseArea {
                 anchors.fill: parent
@@ -593,18 +588,7 @@ Scope {
                         font.pixelSize: 14
                         font.bold: true
                     }
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.mode === "keys"
-                            ? "Super + /  ·  searchable keybind sheet"
-                            : (root.trashView
-                                ? "Trash · click restores · Delete purges · auto-clears after 30 days"
-                                : "Super + V  ·  click copies · Delete moves to trash")
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                        elide: Text.ElideRight
-                    }
+                    Item { Layout.fillWidth: true }
                     Rectangle {
                         visible: !root.loading
                         width: countLabel.implicitWidth + 14
@@ -695,7 +679,6 @@ Scope {
                             font.bold: true
                         }
                     }
-                    Keycap { label: "esc" }
                 }
 
                 // ── search ────────────────────────────────────────────
@@ -740,7 +723,7 @@ Scope {
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: inp.text.length === 0
-                                text: root.mode === "keys" ? "filter keybinds…" : "search clipboard…"
+                                text: "search…"
                                 color: Theme.dim
                                 font: inp.font
                             }
@@ -784,13 +767,6 @@ Scope {
                             }
                         }
 
-                        Text {
-                            text: root.mode === "keys" ? "KEYS" : "CLIP"
-                            color: Theme.dim
-                            font.family: Theme.font
-                            font.pixelSize: 9
-                            font.letterSpacing: 1.3
-                        }
                     }
                 }
 
@@ -838,13 +814,17 @@ Scope {
                                 readonly property bool current: row.index === root.selected
                                 readonly property string thumbPath: root.thumbFor(row.modelData)
 
+                                readonly property bool clipImage: root.mode === "clipboard"
+                                    && row.modelData && row.modelData.isImage === true
+
                                 width: list.width
                                 height: root.mode === "keys" ? 34
-                                    : (row.modelData.isImage ? 60 : 48)
+                                    : (row.clipImage ? 132 : 48)
                                 radius: 11
-                                color: row.current
-                                    ? Theme.alpha(Theme.accent, 0.24)
-                                    : "transparent"
+                                clip: row.clipImage
+                                color: row.clipImage
+                                    ? Theme.alpha(Theme.bg, 0.45)
+                                    : (row.current ? Theme.alpha(Theme.accent, 0.24) : "transparent")
                                 border.width: row.current ? 1 : 0
                                 border.color: Theme.alpha(Theme.accent, 0.50)
 
@@ -896,46 +876,28 @@ Scope {
                                     }
                                 }
 
-                                // clipboard rows
+                                // clipboard text rows
                                 RowLayout {
-                                    visible: root.mode === "clipboard"
+                                    visible: root.mode === "clipboard" && !row.clipImage
                                     anchors.fill: parent
                                     anchors.leftMargin: 8
                                     anchors.rightMargin: 10
                                     spacing: 9
 
                                     Rectangle {
-                                        Layout.preferredWidth: row.modelData.isImage ? 44 : 30
-                                        Layout.preferredHeight: row.modelData.isImage ? 44 : 30
-                                        radius: row.modelData.isImage ? 10 : 9
-                                        color: row.modelData.isImage
-                                            ? Theme.alpha(Theme.bg, 0.55)
-                                            : Theme.alpha(Theme.fg, 0.06)
+                                        Layout.preferredWidth: 28
+                                        Layout.preferredHeight: 28
+                                        radius: 9
+                                        color: Theme.alpha(Theme.fg, 0.06)
                                         border.width: 1
-                                        border.color: row.modelData.isImage
-                                            ? Theme.alpha(Theme.teal, 0.38)
-                                            : Theme.alpha(Theme.fg, 0.10)
-                                        clip: true
-
-                                        Image {
-                                            anchors.fill: parent
-                                            anchors.margins: 2
-                                            visible: row.thumbPath !== ""
-                                            source: row.thumbPath !== "" ? "file://" + row.thumbPath : ""
-                                            fillMode: Image.PreserveAspectFit
-                                            asynchronous: true
-                                            cache: false
-                                            sourceSize.width: 96
-                                            sourceSize.height: 96
-                                        }
+                                        border.color: Theme.alpha(Theme.fg, 0.10)
 
                                         Text {
                                             anchors.centerIn: parent
-                                            visible: !row.modelData.isImage || row.thumbPath === ""
-                                            text: row.modelData.isImage ? "󰋩" : "󰅇"
-                                            color: row.modelData.isImage ? Theme.teal : Theme.muted
+                                            text: "󰅇"
+                                            color: Theme.muted
                                             font.family: Theme.font
-                                            font.pixelSize: row.modelData.isImage ? 18 : 14
+                                            font.pixelSize: 13
                                         }
                                     }
 
@@ -950,23 +912,12 @@ Scope {
                                         maximumLineCount: 1
                                     }
 
-                                    Text {
-                                        text: row.modelData.isImage ? "IMG" : "TXT"
-                                        color: row.modelData.isImage
-                                            ? Theme.alpha(Theme.teal, 0.85)
-                                            : Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 8
-                                        font.letterSpacing: 1.1
-                                    }
-
-                                    // active: move to trash · trash: restore / purge
                                     Rectangle {
                                         visible: !root.trashView
                                         Layout.preferredWidth: 24
                                         Layout.preferredHeight: 24
                                         radius: 7
-                                        color: delMouse.containsMouse
+                                        color: delTextMouse.containsMouse
                                             ? Theme.alpha(Theme.red, 0.22)
                                             : Theme.alpha(Theme.fg, 0.05)
                                         border.width: 1
@@ -980,7 +931,7 @@ Scope {
                                             font.pixelSize: 12
                                         }
                                         MouseArea {
-                                            id: delMouse
+                                            id: delTextMouse
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
@@ -995,7 +946,7 @@ Scope {
                                         Layout.preferredWidth: 24
                                         Layout.preferredHeight: 24
                                         radius: 7
-                                        color: restoreMouse.containsMouse
+                                        color: restoreTextMouse.containsMouse
                                             ? Theme.alpha(Theme.green, 0.20)
                                             : Theme.alpha(Theme.fg, 0.05)
                                         border.width: 1
@@ -1009,7 +960,7 @@ Scope {
                                             font.pixelSize: 13
                                         }
                                         MouseArea {
-                                            id: restoreMouse
+                                            id: restoreTextMouse
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
@@ -1024,7 +975,7 @@ Scope {
                                         Layout.preferredWidth: 24
                                         Layout.preferredHeight: 24
                                         radius: 7
-                                        color: purgeMouse.containsMouse
+                                        color: purgeTextMouse.containsMouse
                                             ? Theme.alpha(Theme.red, 0.22)
                                             : Theme.alpha(Theme.fg, 0.05)
                                         border.width: 1
@@ -1038,13 +989,143 @@ Scope {
                                             font.pixelSize: 11
                                         }
                                         MouseArea {
-                                            id: purgeMouse
+                                            id: purgeTextMouse
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: (mouse) => {
                                                 mouse.accepted = true
                                                 root.purgeEntry(row.index)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // clipboard image rows: full-width cropped preview
+                                Item {
+                                    visible: root.mode === "clipboard" && row.clipImage
+                                    anchors.fill: parent
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: 1
+                                        radius: 10
+                                        color: Theme.alpha(Theme.bg, 0.50)
+                                        clip: true
+
+                                        Image {
+                                            anchors.fill: parent
+                                            visible: row.thumbPath !== ""
+                                            source: row.thumbPath !== "" ? "file://" + row.thumbPath : ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            horizontalAlignment: Image.AlignHCenter
+                                            verticalAlignment: Image.AlignVCenter
+                                            asynchronous: true
+                                            cache: false
+                                        }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: row.thumbPath === ""
+                                            text: "󰋩"
+                                            color: Theme.muted
+                                            font.family: Theme.font
+                                            font.pixelSize: 24
+                                        }
+                                    }
+
+                                    Row {
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: 8
+                                        anchors.top: parent.top
+                                        anchors.topMargin: 8
+                                        spacing: 6
+
+                                        Rectangle {
+                                            visible: !root.trashView
+                                            width: 26
+                                            height: 26
+                                            radius: 8
+                                            color: delImgMouse.containsMouse
+                                                ? Theme.alpha(Theme.red, 0.40)
+                                                : Theme.alpha(Theme.bg, 0.78)
+                                            border.width: 1
+                                            border.color: Theme.alpha(Theme.red, 0.38)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰩹"
+                                                color: Theme.red
+                                                font.family: Theme.font
+                                                font.pixelSize: 12
+                                            }
+                                            MouseArea {
+                                                id: delImgMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: (mouse) => {
+                                                    mouse.accepted = true
+                                                    root.trashEntry(row.index)
+                                                }
+                                            }
+                                        }
+                                        Rectangle {
+                                            visible: root.trashView
+                                            width: 26
+                                            height: 26
+                                            radius: 8
+                                            color: restoreImgMouse.containsMouse
+                                                ? Theme.alpha(Theme.green, 0.36)
+                                                : Theme.alpha(Theme.bg, 0.78)
+                                            border.width: 1
+                                            border.color: Theme.alpha(Theme.green, 0.38)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "↺"
+                                                color: Theme.green
+                                                font.family: Theme.font
+                                                font.pixelSize: 13
+                                            }
+                                            MouseArea {
+                                                id: restoreImgMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: (mouse) => {
+                                                    mouse.accepted = true
+                                                    root.restoreEntry(row.index)
+                                                }
+                                            }
+                                        }
+                                        Rectangle {
+                                            visible: root.trashView
+                                            width: 26
+                                            height: 26
+                                            radius: 8
+                                            color: purgeImgMouse.containsMouse
+                                                ? Theme.alpha(Theme.red, 0.40)
+                                                : Theme.alpha(Theme.bg, 0.78)
+                                            border.width: 1
+                                            border.color: Theme.alpha(Theme.red, 0.38)
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰅖"
+                                                color: Theme.red
+                                                font.family: Theme.font
+                                                font.pixelSize: 11
+                                            }
+                                            MouseArea {
+                                                id: purgeImgMouse
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: (mouse) => {
+                                                    mouse.accepted = true
+                                                    root.purgeEntry(row.index)
+                                                }
                                             }
                                         }
                                     }
@@ -1094,152 +1175,96 @@ Scope {
                         border.color: Theme.alpha(Theme.fg, 0.08)
                         clip: true
 
-                        Item {
+                        // image preview fills the whole pane, cropped
+                        Rectangle {
                             anchors.fill: parent
-                            anchors.margins: 12
+                            visible: root.previewKind === "image"
+                            radius: 16
+                            color: Theme.alpha(Theme.bg, 0.50)
+                            clip: true
 
-                            RowLayout {
-                                id: previewHead
+                            Image {
+                                id: previewImage
 
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                height: 18
-                                spacing: 8
+                                anchors.fill: parent
+                                source: root.previewKind === "image" ? root.previewSource : ""
+                                fillMode: Image.PreserveAspectCrop
+                                horizontalAlignment: Image.AlignHCenter
+                                verticalAlignment: Image.AlignVCenter
+                                asynchronous: true
+                                cache: false
+                                smooth: true
 
-                                Text {
-                                    text: "PREVIEW"
-                                    color: Theme.accent
-                                    font.family: Theme.font
-                                    font.pixelSize: 9
-                                    font.bold: true
-                                    font.letterSpacing: 1.4
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: root.previewInfo
-                                    color: Theme.muted
-                                    font.family: Theme.font
-                                    font.pixelSize: 9
-                                    elide: Text.ElideRight
+                                onStatusChanged: {
+                                    if (previewImage.status === Image.Error && root.previewKind === "image") {
+                                        root.previewKind = "error"
+                                        root.previewError = "Could not load image preview"
+                                    }
                                 }
                             }
+                        }
 
-                            Item {
-                                id: previewBody
+                        Flickable {
+                            id: textFlick
 
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                anchors.top: previewHead.bottom
-                                anchors.bottom: parent.bottom
-                                anchors.topMargin: 10
+                            anchors.fill: parent
+                            anchors.margins: 12
+                            visible: root.previewKind === "text"
+                            clip: true
+                            contentWidth: width
+                            contentHeight: previewTextItem.implicitHeight
+                            boundsBehavior: Flickable.StopAtBounds
 
-                                // image preview plate
-                                Rectangle {
-                                    anchors.fill: parent
-                                    visible: root.previewKind === "image"
-                                    radius: 12
-                                    color: Theme.alpha(Theme.bg, 0.50)
-                                    border.width: 1
-                                    border.color: Theme.alpha(Theme.fg, 0.08)
+                            Text {
+                                id: previewTextItem
 
-                                    Image {
-                                        id: previewImage
+                                width: textFlick.width
+                                text: root.previewText
+                                color: Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                lineHeight: 1.25
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                textFormat: Text.PlainText
+                            }
+                        }
 
-                                        anchors.fill: parent
-                                        anchors.margins: 8
-                                        source: root.previewKind === "image" ? root.previewSource : ""
-                                        fillMode: Image.PreserveAspectFit
-                                        asynchronous: true
-                                        cache: false
-                                        smooth: true
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 8
+                            visible: root.previewKind === "loading"
+                                || root.previewKind === "error"
+                                || root.previewKind === "none"
 
-                                        onStatusChanged: {
-                                            if (previewImage.status === Image.Error && root.previewKind === "image") {
-                                                root.previewKind = "error"
-                                                root.previewError = "Could not load image preview"
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // decoded text preview
-                                Flickable {
-                                    id: textFlick
-
-                                    anchors.fill: parent
-                                    visible: root.previewKind === "text"
-                                    clip: true
-                                    contentWidth: width
-                                    contentHeight: previewTextItem.implicitHeight
-                                    boundsBehavior: Flickable.StopAtBounds
-
-                                    Text {
-                                        id: previewTextItem
-
-                                        width: textFlick.width
-                                        text: root.previewText
-                                        color: Theme.fg
-                                        font.family: Theme.font
-                                        font.pixelSize: 12
-                                        lineHeight: 1.25
-                                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                                        textFormat: Text.PlainText
-                                    }
-                                }
-
-                                // loading / error / empty message
-                                Column {
-                                    anchors.centerIn: parent
-                                    spacing: 8
-                                    visible: root.previewKind === "loading"
-                                        || root.previewKind === "error"
-                                        || root.previewKind === "none"
-
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: root.previewKind === "error"
-                                            ? "󰀨"
-                                            : (root.previewKind === "loading" ? "󰇙" : "󰋩")
-                                        color: Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 28
-                                    }
-                                    Text {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: root.previewKind === "loading"
-                                            ? "decoding preview…"
-                                            : (root.previewKind === "error"
-                                                ? root.previewError
-                                                : "select a clipboard entry")
-                                        color: Theme.muted
-                                        font.family: Theme.font
-                                        font.pixelSize: 11
-                                    }
-                                }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: root.previewKind === "error"
+                                    ? "󰀨"
+                                    : (root.previewKind === "loading" ? "󰇙" : "󰋩")
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 28
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: root.previewKind === "loading" || root.previewKind === "error"
+                                text: root.previewKind === "loading"
+                                    ? "loading…"
+                                    : root.previewError
+                                color: Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 11
                             }
                         }
                     }
                 }
 
-                // ── footer ────────────────────────────────────────────
                 RowLayout {
                     Layout.fillWidth: true
                     height: 18
                     spacing: 12
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.mode === "keys"
-                            ? "↑↓ / PgUp PgDn select · esc close"
-                            : (root.trashView
-                                ? "↑↓ select · ↵ restore · Del purge · esc close"
-                                : "↑↓ / PgUp PgDn select · ↵ copy · Del trash · esc close")
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                        elide: Text.ElideRight
-                    }
+                    Item { Layout.fillWidth: true }
                     Text {
                         text: root.loading
                             ? ""

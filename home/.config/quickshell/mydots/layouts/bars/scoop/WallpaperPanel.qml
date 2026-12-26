@@ -258,6 +258,12 @@ PanelWindow {
     }
 
     Rectangle {
+        anchors.fill: parent
+        color: Theme.overlay
+        opacity: OverlayPrefs.enabled ? life.progress : 0
+    }
+
+    Rectangle {
         id: sheet
 
         x: 0
@@ -316,12 +322,6 @@ PanelWindow {
                     font.family: Theme.font
                     font.pixelSize: 13
                     font.bold: true
-                }
-                Text {
-                    text: "· " + panel.files.length + " in folder"
-                    color: Theme.muted
-                    font.family: Theme.font
-                    font.pixelSize: 11
                 }
             }
         }
@@ -667,13 +667,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    Text {
-                        Layout.fillWidth: true
-                        text: panel.browseDirs.length + " folders"
-                        color: Theme.dim
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                    }
+                    Item { Layout.fillWidth: true }
 
                     Rectangle {
                         width: 120

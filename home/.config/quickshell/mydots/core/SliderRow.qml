@@ -22,6 +22,7 @@ Item {
     property string buttonIcon: ""
     property bool buttonActive: false
     property bool dragging: false
+    property bool focused: false
 
     readonly property real displayValue: root.dragging ? root.dragValue : root.value
     readonly property real ratio: Math.max(0, Math.min(1,
@@ -55,6 +56,21 @@ Item {
         if (v !== root.value) root.edited(v)
     }
 
+    Rectangle {
+        anchors.fill: parent
+        anchors.leftMargin: -6
+        anchors.rightMargin: -6
+        anchors.topMargin: -4
+        anchors.bottomMargin: -4
+        radius: 10
+        z: -1
+        color: root.focused ? Theme.alpha(Theme.accent, 0.10) : "transparent"
+        border.width: root.focused ? 1 : 0
+        border.color: Theme.alpha(Theme.accent, 0.55)
+
+        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+    }
+
     Column {
         width: parent.width
         spacing: 6
@@ -73,9 +89,10 @@ Item {
             }
             Text {
                 text: root.label
-                color: Theme.fg
+                color: root.focused ? Theme.accent : Theme.fg
                 font.family: Theme.font
                 font.pixelSize: 11
+                font.bold: root.focused
             }
             Item { Layout.fillWidth: true }
 
