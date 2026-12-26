@@ -504,7 +504,8 @@ hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set 5%+"), { descr
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { description = "[Brightness] down", locked = true, repeating = true })
 
 hl.bind(MOD .. " + K", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { description = "[Utilities] switch keyboard layout", locked = true })
-hl.bind(MOD .. " + SPACE", hl.dsp.exec_cmd("fcitx5-remote -t"), { description = "[Input] toggle fcitx5 input method", locked = true })
+hl.bind(MOD .. " + SPACE", hl.dsp.exec_cmd("bash " .. BIN .. "/ime-toggle.sh"), { description = "[Input] toggle fcitx5 input method", locked = true })
+hl.bind(MOD .. " + SPACE", hl.dsp.exec_cmd("qs -c mydots ipc call ime hide"), { description = "[Input] hide input method dialog", locked = true, release = true })
 
 -- Screenshots / colour picker: grim + slurp + satty
 hl.bind(MOD .. " + SHIFT + P", hl.dsp.exec_cmd("hyprpicker -an"), { description = "[Utilities] colour picker", locked = true })

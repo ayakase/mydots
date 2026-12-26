@@ -63,6 +63,7 @@ ShellRoot {
 
     LockScreen {}
     Notifications {}
+    ImeOsd {}
     ShellMenu { id: shellMenu }
 
     // Central IPC routing: one handler per target no matter which layout
