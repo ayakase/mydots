@@ -1,4 +1,4 @@
-// layouts/launchers/grid/Launcher.qml — animated app grid launcher.
+// layouts/launchers/grid/Launcher.qml — animated grid launcher.
 //
 // A centered 4×4 grid of dark-glass app tiles over the wallpaper. Tiles fly in
 // with a stagger on open, smoothly reflow when search changes, lift on hover

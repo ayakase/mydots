@@ -1,5 +1,5 @@
 // layouts/power/list/PowerMenu.qml — session menu: a soft vertical list of
-// session actions with a petal marker.
+// session actions with a small marker.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

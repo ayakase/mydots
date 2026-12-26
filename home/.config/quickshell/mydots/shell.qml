@@ -267,7 +267,6 @@ ShellRoot {
         function launcher(id: string) { ShellLayout.setPart("launcher", id) }
         function power(id: string) { ShellLayout.setPart("power", id) }
         function menus(id: string) { ShellLayout.setPart("menu", id) }
-        function preset(name: string) { ShellLayout.setPreset(name) }
         function list(): string {
             return JSON.stringify({
                 bar: ShellLayout.barOptions.map(o => o.id),

@@ -1,6 +1,6 @@
-// layouts/menus/folio/Menu.qml — "Folio" clipboard + keybind drawer.
+// layouts/menus/dock/Menu.qml — clipboard + keybind drawer.
 //
-// One fixed design (no more solid/glass/petal variants): a glass folio that
+// Right-side glass drawer that
 // slides in from the right edge with no dark backdrop. Clipboard mode shows
 // the history on the left and a live preview on the right — decoded text for
 // text clips, and the actual decoded image for image clips (png/jpeg/webp…),

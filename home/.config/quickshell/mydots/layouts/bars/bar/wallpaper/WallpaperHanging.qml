@@ -1,5 +1,5 @@
-// WallpaperMobile.qml — "Mobile" wallpaper style: landscape prints hang from
-// thin cords on a horizontal rail like a hanging mobile; the selected print
+// WallpaperHanging.qml — Hanging wallpaper style: landscape prints hang from
+// thin cords on a horizontal rail; the selected print
 // hangs lowest at centre, the rest rise, shrink and overlap outwards, tipping
 // slightly like a balance on selection changes. Cords drop out of the rail on
 // open with a small stagger. Circular endless selection; no sheet background

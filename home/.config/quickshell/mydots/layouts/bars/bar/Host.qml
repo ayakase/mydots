@@ -1,4 +1,4 @@
-// Host.qml — instantiates the scoop bar on every screen.
+// Host.qml — instantiates the top bar on every screen.
 import QtQuick
 import Quickshell
 import "."

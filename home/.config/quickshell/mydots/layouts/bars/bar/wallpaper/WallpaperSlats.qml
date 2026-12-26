@@ -1,4 +1,4 @@
-// WallpaperLouver.qml — "Louver" wallpaper style: one row of tall rounded
+// WallpaperSlats.qml — Slats wallpaper style: one row of tall rounded
 // slats; the selected slat opens like a venetian shutter to reveal the full
 // portrait card while the rest stay closed and a small ripple runs down the
 // row. Circular endless selection; no sheet background (overlay style).
@@ -30,7 +30,7 @@ Item {
     readonly property real baseY: Math.round(root.height * 0.52 - root.cardH / 2)
 
     readonly property real entrance: Math.max(0, Math.min(1, root.openProgress))
-    // slats fan out from a centre stack first, then the selected one opens
+    // slats spread from a centre stack first, then the selected one opens
     readonly property real spread: 1 - Math.pow(1 - root.entrance, 3)
     readonly property real expand: {
         const t = Math.max(0, Math.min(1, (root.entrance - 0.28) / 0.72))

@@ -1,6 +1,6 @@
-// WallpaperPanel.qml — full-width bottom wallpaper carousel.
+// WallpaperPanel.qml — wallpaper picker panel.
 //
-// Owned by the scoop bar family. Opens from the bottom edge, keeps the
+// Owned by the top bar. Opens from the bottom edge, keeps the
 // selected wallpaper scaled and centred, lays every wallpaper out as an
 // adjacent slanted parallelogram, and remembers the chosen folder/file.
 import QtQuick
@@ -37,10 +37,10 @@ PanelWindow {
     readonly property var styleOptions: WallpaperStyle.styles
     readonly property string styleSource: {
         switch (panel.styleId) {
-        case "louver": return "wallpaper/WallpaperLouver.qml"
-        case "mobile": return "wallpaper/WallpaperMobile.qml"
-        case "carousel": return "wallpaper/WallpaperCarousel.qml"
-        default: return "wallpaper/WallpaperFan.qml"
+        case "slats": return "wallpaper/WallpaperSlats.qml"
+        case "hanging": return "wallpaper/WallpaperHanging.qml"
+        case "strip": return "wallpaper/WallpaperStrip.qml"
+        default: return "wallpaper/WallpaperArc.qml"
         }
     }
     readonly property bool overlayStyle: panel.styleMetaFor(panel.styleId).overlay === true
@@ -97,7 +97,7 @@ PanelWindow {
 
     function saveState(folder, path) {
         saveProc.command = ["python3", panel.scriptPath, "save",
-            folder || "", path || "", WallpaperStyle.styleId || "fan"]
+            folder || "", path || "", WallpaperStyle.styleId || "arc"]
         saveProc.running = true
     }
 
@@ -279,7 +279,7 @@ PanelWindow {
         clip: true
         opacity: panel.overlayStyle ? 1 : Math.min(1, life.progress * 1.8)
 
-        // swallow clicks/wheel on the sheet itself; the carousel cards and
+        // swallow clicks/wheel on the sheet itself; the strip cards and
         // controls sit above this and handle their own events
         MouseArea {
             anchors.fill: parent

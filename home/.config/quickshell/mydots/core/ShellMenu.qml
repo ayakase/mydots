@@ -71,13 +71,13 @@ Scope {
         for (let i = 0; i < Colorway.presets.length; ++i) {
             const p = Colorway.presets[i]
             out.push({
-                id: p.id, kind: "preset", label: p.label, family: p.family,
+                id: p.id, kind: "preset", label: p.label,
                 bg: p.bg, accent: p.accent, fg: p.fg, teal: p.teal
             })
         }
         const c = Colorway.customTokens()
         out.push({
-            id: "custom", kind: "custom", label: "Custom", family: "custom",
+            id: "custom", kind: "custom", label: "Custom",
             bg: c.bg, accent: c.accent, fg: c.fg, teal: c.teal
         })
         return out

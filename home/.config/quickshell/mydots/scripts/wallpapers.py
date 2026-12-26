@@ -24,15 +24,15 @@ HOME = Path.home()
 DEFAULT_DIR = HOME / "Documents" / "Wallpapers"
 CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or str(HOME / ".cache")) / "mydots" / "wallpapers"
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
-STYLES = {"fan", "louver", "mobile", "carousel"}
-DEFAULT_STYLE = "fan"
+STYLES = {"arc", "slats", "hanging", "strip"}
+DEFAULT_STYLE = "arc"
 
 # Cached picker thumbnails: tiny pre-decoded images so the panel opens
 # instantly instead of decoding multi-megapixel originals on every open.
-# The fan variant is pre-rounded (alpha corners) so QML needs no mask effect.
-FAN_THUMB = (504, 700, 29)   # 2.2x the 228x316 card, baked corner radius
+# Portrait thumbnails are pre-rounded (alpha corners) so QML needs no mask.
+ARC_THUMB = (504, 700, 29)   # 2.2x the 228x316 card, baked corner radius
 STRIP_THUMB = (440, 280)     # 2x the 220x140 strip card
-LAND_THUMB = (560, 360, 24)  # landscape card for Mobile, baked corner radius
+HANG_THUMB = (560, 360, 24)  # landscape card for Hanging, baked corner radius
 THUMB_VERSION = 1
 MAGICK = shutil.which("magick") or shutil.which("convert")
 
@@ -90,8 +90,8 @@ def thumb_paths(p):
     st = p.stat()
     raw = f"{p}|{st.st_mtime_ns}|{st.st_size}|{THUMB_VERSION}"
     key = hashlib.sha1(raw.encode()).hexdigest()[:20]
-    return (CACHE_DIR / f"{key}_fan.png", CACHE_DIR / f"{key}_strip.jpg",
-            CACHE_DIR / f"{key}_land.png")
+    return (CACHE_DIR / f"{key}_arc.png", CACHE_DIR / f"{key}_strip.jpg",
+            CACHE_DIR / f"{key}_hang.png")
 
 
 def _run(cmd):
@@ -113,12 +113,12 @@ def _rounded_cmd(src, out, w, h, r):
             "-strip", f"PNG32:{out}"]
 
 
-def _fan_cmd(src, out):
-    return _rounded_cmd(src, out, *FAN_THUMB)
+def _arc_cmd(src, out):
+    return _rounded_cmd(src, out, *ARC_THUMB)
 
 
-def _land_cmd(src, out):
-    return _rounded_cmd(src, out, *LAND_THUMB)
+def _hang_cmd(src, out):
+    return _rounded_cmd(src, out, *HANG_THUMB)
 
 
 def _strip_cmd(src, out):
@@ -152,15 +152,15 @@ def build_thumbs(paths):
     jobs = []
     for p in paths:
         try:
-            fan, strip, land = thumb_paths(p)
+            arc, strip, land = thumb_paths(p)
         except OSError:
             continue
-        if not fan.exists():
-            jobs.append((_fan_cmd, p, fan))
+        if not arc.exists():
+            jobs.append((_arc_cmd, p, arc))
         if not strip.exists():
             jobs.append((_strip_cmd, p, strip))
         if not land.exists():
-            jobs.append((_land_cmd, p, land))
+            jobs.append((_hang_cmd, p, land))
     if not jobs:
         return
     workers = min(8, max(2, os.cpu_count() or 2))
@@ -179,14 +179,14 @@ def list_images(folder):
     files = []
     for p in paths:
         try:
-            fan, strip, land = thumb_paths(p)
+            arc, strip, land = thumb_paths(p)
         except OSError:
-            fan = strip = land = None
+            arc = strip = land = None
         files.append({
             "name": p.name,
             "path": str(p),
             "url": image_url(p),
-            "thumb": image_url(fan) if fan and fan.exists() else "",
+            "thumb": image_url(arc) if arc and arc.exists() else "",
             "strip": image_url(strip) if strip and strip.exists() else "",
             "land": image_url(land) if land and land.exists() else "",
         })

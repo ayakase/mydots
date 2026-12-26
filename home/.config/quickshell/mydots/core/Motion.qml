@@ -38,7 +38,7 @@ QtObject {
     readonly property int linear: Easing.Linear
     readonly property int spatialSpline: Easing.BezierSpline
 
-    // Caelestia / Material expressive spatial: 500ms cubic-bezier
+    // Material expressive spatial: 500ms cubic-bezier
     // (0.38, 1.21, 0.22, 1) — fast launch with a soft settle.
     readonly property int spatial: 500
     readonly property var spatialCurve: [0.38, 1.21, 0.22, 1, 1, 1]

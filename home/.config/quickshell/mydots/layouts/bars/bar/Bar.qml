@@ -1,9 +1,9 @@
-// layouts/bars/scoop/Bar.qml — the top bar (single kept variant).
+// layouts/bars/bar/Bar.qml — the top bar (single kept variant).
 //
 // Self-contained bar family: the full-window blob surface, bar slots, dropdown
 // hosts, physics, widgets and detail panels all live in this folder so another
 // bar variant can be copy-pasted from here without sharing panel code.
-// One full-screen layer window holds a Caelestia-style merged SDF background
+// One full-screen layer window holds one merged SDF background
 // (BlobBackdrop) for the continuous band plus its open dropdown blobs, with the
 // bar widgets and panel content layered above it.
 import QtQuick
@@ -210,7 +210,7 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.14)
         }
 
-        // click-only: opens the full-width bottom wallpaper carousel
+        // click-only: opens the wallpaper panel
         BandSlot {
             id: wallpaperSlot
             onClicked: root.togglePanel("wallpaper")

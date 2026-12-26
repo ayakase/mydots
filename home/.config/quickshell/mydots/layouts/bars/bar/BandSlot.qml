@@ -1,4 +1,4 @@
-// BandSlot.qml — a hoverable cluster inside the scoop bar.
+// BandSlot.qml — a hoverable cluster inside the top bar.
 import QtQuick
 import QtQuick.Layouts
 import "../../../core"

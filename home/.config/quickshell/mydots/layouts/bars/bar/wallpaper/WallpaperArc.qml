@@ -1,4 +1,4 @@
-// WallpaperFan.qml — "Fan" wallpaper style: a hand-fan of large, slightly
+// WallpaperArc.qml — Arc wallpaper style: an arc of large, slightly
 // rounded cards dealt up from the bottom edge. Cards pivot around a point near
 // the bottom centre and overlap tightly along an upper arc (~135°), like a
 // spread deck of playing cards (without the hand). The selected card rises to
@@ -25,11 +25,11 @@ Item {
     readonly property real ringCX: root.width / 2
     readonly property real ringCY: root.height - 16
     readonly property real ringR: Math.max(160, Math.min(540, root.height * 0.435))
-    // dense hand-fan: up to 12 gaps across ~132°, capped so smaller folders
+    // dense arc: up to 12 gaps across ~132°, capped so smaller folders
     // still keep tight overlap instead of going sparse.
     readonly property real angleStep: Math.min(12,
-        root.fanSpread / Math.max(1, Math.min(12, root.files.length - 1)))
-    readonly property real fanSpread: 132
+        root.arcSpread / Math.max(1, Math.min(12, root.files.length - 1)))
+    readonly property real arcSpread: 132
     // keep only the front arc visible; the rest wait outside the faded seam.
     readonly property real hidePhase: Math.min(6.25,
         Math.max(0.75, root.files.length / 2 - 0.35))

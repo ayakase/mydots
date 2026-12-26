@@ -1,4 +1,4 @@
-// WallpaperCarousel.qml — "Strip" wallpaper style: one endless horizontal row
+// WallpaperStrip.qml — Strip wallpaper style: one endless horizontal row
 // of touching slanted parallelogram cards. Contract shared by all wallpaper
 // styles (see wallpaper/README.md):
 //   properties: files, openProgress, inputEnabled
@@ -29,7 +29,7 @@ Item {
         return out
     }
 
-    // endless carousel: slots form a fixed window around baseSelected; the
+    // endless strip: slots form a fixed window around baseSelected; the
     // animated scrollPos moves them, and on settle the base shifts.
     property int baseSelected: 0
     property int targetScroll: 0

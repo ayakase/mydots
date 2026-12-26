@@ -1,4 +1,4 @@
-// BlobPhysics.qml — per-panel velocity spring copied from Caelestia's BlobRect.
+// BlobPhysics.qml — per-panel velocity spring for the bar surface.
 //
 // The blob background and its content stretch briefly along the direction of
 // motion, then settle back to identity. Kept small and self-contained so the
@@ -11,7 +11,7 @@ QtObject {
     // driven by the panel: shown during opening/open/closing
     property bool active: false
     property point center: Qt.point(0, 0)
-    // Caelestia deformAmount 0.15 * global deformScale 1 / 10000
+    // deform amount 0.15 * scale 1 / 10000
     property real deformScale: 0.15 / 10000
 
     // symmetric 2x2 deformation matrix components

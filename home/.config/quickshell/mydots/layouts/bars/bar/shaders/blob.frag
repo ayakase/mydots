@@ -46,7 +46,7 @@ float sdRoundedBox4(vec2 p, vec2 center, vec2 halfSize, vec4 r) {
 }
 
 float smin(float a, float b, float k) {
-    // Caelestia circular smooth-min: adds the concave fillet where both
+    // circular smooth-min: adds the concave fillet where both
     // distance fields are within k of the surface.
     return max(k, min(a, b)) - length(max(vec2(k) - vec2(a, b), vec2(0.0)));
 }
@@ -59,7 +59,7 @@ float panelSd(vec2 pixel, float on, float cx, float cy, float hw, float hh,
     mat2 invDeform = mat2(im00, im01, im10, im11);
     vec2 tp = center + invDeform * (pixel - center);
 
-    // Caelestia cornerFill: corners touching the bar are squared off so the
+    // corner fill: corners touching the bar are squared off so the
     // circular smooth-min forms a true concave fillet against the bar; the
     // bottom corners stay rounded once the blob has grown away from the bar.
     float bottomDist = max((cy + hh) - barH, 0.0);

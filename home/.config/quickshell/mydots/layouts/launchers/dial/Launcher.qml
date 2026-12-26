@@ -1,4 +1,4 @@
-// Launcher.qml — compact radial dial launcher.
+// Launcher.qml — compact dial launcher.
 // Apps orbit a central readout on a floating ring. Arrow keys rotate the ring
 // to change the keyboard selection; hovering an app only highlights / lifts it
 // and clicking launches it directly, so the ring never spins under the cursor.

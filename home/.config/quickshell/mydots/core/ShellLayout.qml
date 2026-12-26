@@ -14,30 +14,28 @@ QtObject {
         .toString().replace("file://", "")
 
     readonly property var barOptions: [
-        { id: "scoop", label: "Unified band", desc: "waybar sections · attached panels" }
+        { id: "bar", label: "Top bar" }
     ]
 
     readonly property var launcherOptions: [
-        { id: "dial", label: "Radial dial", desc: "orbiting icon ring" },
-        { id: "grid", label: "App grid", desc: "animated tile grid" }
+        { id: "dial", label: "Dial" },
+        { id: "grid", label: "Grid" }
     ]
 
     readonly property var powerOptions: [
-        { id: "tiles", label: "Tiles", desc: "horizontal row of tiles" },
-        { id: "orb", label: "Orbs", desc: "round bubbles" },
-        { id: "list", label: "List", desc: "vertical list" }
+        { id: "tiles", label: "Tiles" },
+        { id: "circles", label: "Circles" },
+        { id: "list", label: "List" }
     ]
 
-    // Clipboard/keybind sheet is one fixed design now (no more variants),
-    // kept as a single "folio" id so state and IPC stay compatible.
     readonly property var menuOptions: [
-        { id: "folio", label: "Folio dock", desc: "right-side clipboard + keybinds" }
+        { id: "dock", label: "Dock" }
     ]
 
-    property string bar: "scoop"
+    property string bar: "bar"
     property string launcher: "dial"
     property string power: "tiles"
-    property string menu: "folio"
+    property string menu: "dock"
 
     readonly property string activeBar: bar
     readonly property string activeLauncher: launcher
@@ -102,23 +100,6 @@ QtObject {
         return true
     }
 
-    // map an old theme name onto a matching set of layouts
-    function setPreset(name) {
-        root.bar = "scoop"
-        root.menu = "folio"
-        if (name === "aero") {
-            root.launcher = "grid"
-            root.power = "orb"
-        } else if (name === "sakura") {
-            root.launcher = "grid"
-            root.power = "list"
-        } else if (name === "scifi") {
-            root.launcher = "dial"
-            root.power = "tiles"
-        }
-        root.save()
-    }
-
     function describe() {
         return root.barLabel() + " · " + root.launcherLabel() + " · "
             + root.powerLabel() + " · " + root.menuLabel()
@@ -149,19 +130,15 @@ QtObject {
                 let migrate = false
                 if (s) {
                     const ok = (list, v) => !!list.find(o => o.id === v)
-                    const legacyLauncher = { spiral: "grid", vortex: "grid", list: "grid" }
                     if (ok(root.barOptions, s.bar)) root.bar = s.bar
                     if (ok(root.launcherOptions, s.launcher)) root.launcher = s.launcher
-                    else if (legacyLauncher[s.launcher]) {
-                        root.launcher = legacyLauncher[s.launcher]
-                        migrate = true
-                    }
+                    else migrate = true
                     if (ok(root.powerOptions, s.power)) root.power = s.power
+                    else migrate = true
                     if (ok(root.menuOptions, s.menu)) root.menu = s.menu
                     else migrate = true
                 }
                 root.ready = true
-                // migrate old solid/glass/petal menu values to the single folio design
                 if (migrate) root.save()
             }
         }

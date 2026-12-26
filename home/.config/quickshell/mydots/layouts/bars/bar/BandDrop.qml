@@ -1,6 +1,6 @@
-// BandDrop.qml — dropdown panel owned by the scoop bar.
+// BandDrop.qml — dropdown panel owned by the top bar.
 //
-// Caelestia-style reveal + handoff: opening slides the full panel blob down
+// Reveal + handoff: opening slides the full panel blob down
 // from behind the bar (opaque background driven by BlobBackdrop, content
 // fades/moves with it, BlobPhysics stretches the blob while it travels). When
 // switching straight from one open panel to another, the SAME blob rect
@@ -44,13 +44,13 @@ Item {
         return Math.round(Math.max(8, Math.min(maxX, cx - pop.targetW / 2)))
     }
 
-    // Caelestia dashboard wrapper: hidden panel sits behind the bar at
+    // Hidden panel sits behind the bar at
     // -(height + 5); as progress goes 1 -> 0 (closing) it lifts back under the
     // bar. Both rect and content move together; only the blob is opaque.
     readonly property real hiddenOffset: pop.targetH + 5
     readonly property real panelY: pop.barBottom - pop.hiddenOffset * (1 - life.progress)
 
-    // Caelestia popout-style handoff: when another panel takes over while
+    // Panel handoff: when another panel takes over while
     // this one is open, the single blob rect interpolates from the outgoing
     // panel's current geometry to the incoming panel's target geometry
     // (travel + shape-shift) instead of one closing and the other opening.
@@ -104,7 +104,7 @@ Item {
 
     readonly property bool blobVisible: life.shown && life.progress > 0.0001
         && !pop.handoffOut
-    // wrapper opacity in Caelestia is 1 - offsetScale = progress
+    // wrapper opacity is 1 - offsetScale = progress
     readonly property real baseOpacity: Math.max(0, Math.min(1, life.progress))
     // old content fades in place (outOpacity); new content fades in while the
     // blob travels (morphT)
@@ -142,7 +142,7 @@ Item {
         onFinished: pop.handoffFrom = null
     }
 
-    // outgoing content: Caelestia DefaultEffects fade in place
+    // outgoing content fades in place
     NumberAnimation {
         id: outFade
         target: pop
@@ -238,7 +238,7 @@ Item {
         }
 
         // Clip starts at the bar underside so the part of the content still
-        // behind the bar is hidden (as if the bar covered it, like Caelestia's
+        // behind the bar is hidden (as if the bar covered it,
         // draw order). The content block itself translates from above the bar
         // down to its final position, so the bottom of the panel emerges first.
         Item {

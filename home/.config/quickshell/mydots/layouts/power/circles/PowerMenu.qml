@@ -1,5 +1,5 @@
-// layouts/power/orb/PowerMenu.qml — session menu: glass card
-// with a row of circular aqua orbs.
+// layouts/power/circles/PowerMenu.qml — session menu: glass card
+// with a row of circular buttons.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -202,7 +202,7 @@ Scope {
                         model: root.items
 
                         delegate: Item {
-                            id: orbItem
+                            id: circlesItem
 
                             required property var modelData
                             required property int index
@@ -214,14 +214,14 @@ Scope {
                             implicitHeight: 156
 
                             HoverHandler {
-                                id: orbHover
+                                id: circlesHover
                                 onHoveredChanged: {
                                     if (hovered) root.selected = orbItem.index
                                 }
                             }
 
                             Rectangle {
-                                id: orb
+                                id: circles
 
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 6

@@ -1,5 +1,5 @@
 // BlobBackdrop.qml — one merged SDF silhouette for the bar and its open
-// dropdown panels, ported from Caelestia's Blobs shader approach.
+// dropdown panels in one merged SDF shader.
 //
 // Instead of stacking separate card shapes, the bar strip and up to two
 // animated panel rects are unioned with a circular smooth-min in a fragment

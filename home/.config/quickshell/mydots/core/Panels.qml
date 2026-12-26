@@ -18,7 +18,7 @@ QtObject {
     // Drop-down panels register themselves here so a direct switch from one
     // open panel to another can hand the blob over: the incoming panel starts
     // from the outgoing panel's current rect and morphs (move + resize) into
-    // its own target geometry (Caelestia popout-style).
+    // its own target geometry.
     property var drops: ({})
 
     readonly property int closingCount: Object.keys(closing).length

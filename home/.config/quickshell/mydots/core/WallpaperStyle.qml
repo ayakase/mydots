@@ -13,13 +13,13 @@ QtObject {
     // `overlay: true` styles draw directly over the desktop; the others use
     // the bottom sheet. Keep ids in sync with STYLES in scripts/wallpapers.py.
     readonly property var styles: [
-        { id: "fan", label: "Fan", desc: "hand-fan cloud", overlay: true },
-        { id: "louver", label: "Louver", desc: "opening slats", overlay: true },
-        { id: "mobile", label: "Mobile", desc: "hanging prints", overlay: true },
-        { id: "carousel", label: "Strip", desc: "bottom film strip", overlay: false }
+        { id: "arc", label: "Arc", overlay: true },
+        { id: "slats", label: "Slats", overlay: true },
+        { id: "hanging", label: "Hanging", overlay: true },
+        { id: "strip", label: "Strip", overlay: false }
     ]
 
-    property string styleId: "fan"
+    property string styleId: "arc"
     property bool ready: false
 
     readonly property string scriptPath: Qt.resolvedUrl("../scripts/wallpapers.py")
@@ -28,7 +28,7 @@ QtObject {
     function normalize(id) {
         for (let i = 0; i < root.styles.length; ++i)
             if (root.styles[i].id === id) return id
-        return "fan"
+        return "arc"
     }
 
     function metaFor(id) {
@@ -58,7 +58,7 @@ QtObject {
                     const payload = JSON.parse(this.text)
                     root.styleId = root.normalize(payload.style)
                 } catch (e) {
-                    root.styleId = "fan"
+                    root.styleId = "arc"
                 }
                 root.ready = true
             }

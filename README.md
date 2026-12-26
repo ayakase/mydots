@@ -4,17 +4,17 @@ Hyprland + **Quickshell** rice. One Quickshell config provides the bar,
 launcher, window switcher, power menu, lock screen, clipboard picker, keybind
 sheet and notification daemon. Look and feel has two independent axes:
 
-- **colour palette** — presets grouped as sci-fi / Frutiger Aero / Sakura, plus
-  a custom base+accent palette. Colours drive the shell, the Hyprland window
-  borders and kitty.
+- **colour palette** — presets named by their colour, plus a custom
+  base+accent palette. Colours drive the shell, the Hyprland window borders
+  and kitty.
 - **layout** — which launcher and power menu you use. Clipboard/keybinds use
-  one fixed right-side folio drawer. Any palette works with any layout.
+  one fixed right-side dock drawer. Any palette works with any layout.
 
 Both live in one drawer, `Super + U` (U for UI): hovering does nothing and
 there are **no live previews** — arrows move inside a section, `Tab` /
 `Shift+Tab` jump between sections, `Enter` activates, and `Shift+Super+U`
 cycles the Color, Appearance and System tabs. Standalone panels (`Super + U`,
-the `Super + A` launchers, power menu, clipboard folio and wallpaper picker)
+the `Super + A` launchers, power menu, clipboard dock and wallpaper picker)
 share one **Panel overlay** dim-backdrop setting; top-bar dropdowns stay
 attached to the bar and are not affected. Panels are flat (no drop shadows)
 and use app-window corners (radius 10, matching Hyprland's `rounding`). The
@@ -170,14 +170,14 @@ home/.config/quickshell/mydots/
         LockScreen.qml ShellMenu.qml Notifications.qml NotificationCard.qml
         SystemSettings.qml ShellSystemTab.qml SliderRow.qml ToggleChip.qml
         Aura.qml AuraSection.qml OptionChip.qml
-    palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
-    layouts/bars/scoop/            self-contained top bar family: Bar, BarSpace, Host,
+    palettes/palettes.json         colour presets named by colour
+    layouts/bars/bar/              top bar: Bar, BarSpace, Host,
                                    BandSlot, BandDrop, BlobBackdrop, BlobPhysics,
                                    WallpaperPanel, wallpaper/ (plug-in styles + README),
                                    shaders/, widgets/, panels/
     layouts/launchers/             dial · grid
-    layouts/power/                 tiles · orb · list
-    layouts/menus/folio/           fixed right-side glass clipboard + keybind drawer
+    layouts/power/                 tiles · circles · list
+    layouts/menus/dock/            right-side glass clipboard + keybind drawer
     scripts/                       data helpers (python); state.py = SQLite state store, aura.py = Aura lighting
     data/keybinds.txt              keybind sheet source
 home/.config/zsh/                  zsh bootstrap, aliases, functions
@@ -267,7 +267,7 @@ is section-based:
 
 `OVERLAY` is the common **Panel overlay** switch (`overlay` boolean in
 `mydots.db`) — it turns the dim backdrop on/off for every standalone
-overlay/panel (`Super + U`, `Super + A` launchers, power menu, clipboard folio
+overlay/panel (`Super + U`, `Super + A` launchers, power menu, clipboard dock
 and wallpaper picker). Bar dropdowns and the top bar itself are excluded.
 
 The top bar is a full-screen overlay so its SDF blob can host dropdowns, which
@@ -284,7 +284,7 @@ IPC can open straight to a page: `theme menu` opens the remembered tab,
 `theme system` opens System, `theme tab color` slides to Color and
 `theme tab appearance` to Appearance (legacy `custom` maps to Color);
 `layout menu` opens Appearance scrolled to the layout section. Wallpaper style
-can be driven with `qs -c mydots ipc call wallpaper style louver` / `current`.
+can be driven with `qs -c mydots ipc call wallpaper style slats` / `current`.
 
 ### Colours (select, click/Enter applies)
 
@@ -295,10 +295,11 @@ Dark/Light chip / accent swatch) applies it immediately. `Tab` moves on to the
 `AURA` rows are adjusted with `←`/`→` and `Enter`. Presets live in
 `palettes/palettes.json`:
 
-- **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
-- **Frutiger Aero** — Sky Glass, Lagoon, Lime Fresh (light, blue/green/teal)
-- **Sakura** — Rose Milk, Plum Blossom, Peach Petal (light, pink/cream/coral)
-- **custom** — pick `Dark`/`Light` and one of 12 accent hues; cards, chips,
+Palettes are named by their accent colour:
+
+- **dark** — Violet, Cyan, Green
+- **light** — Blue, Teal, Lime, Pink, Magenta, Peach
+- **custom** — pick `Dark`/`Light` and one of 12 accent swatches; cards, chips,
   borders, lock screen, gloss and window borders are derived from it.
 
 Applying a palette updates the whole shell, pushes
@@ -310,25 +311,25 @@ through `SIGUSR1`). State: `palette` key in `~/.local/state/mydots/mydots.db`.
 
 Hovering a layout option does nothing; clicking it switches immediately. The
 top bar is a single self-contained
-variant: **Unified band** (`layouts/bars/scoop`) — one continuous Waybar-style
-band with left / centre / right sections. The bar and its dropdowns share one
-full-screen layer window and one SDF blob background (`BlobBackdrop`): the
-open panel is smooth-min unioned into the bar underside, with a single border
-and no drop shadow, while `BandDrop` hides/slides the panel behind the bar and
+variant: **Top bar** (`layouts/bars/bar`) — one continuous bar with left /
+centre / right sections. The bar and its dropdowns share one full-screen
+layer window and one SDF blob background (`BlobBackdrop`): the open panel is
+smooth-min unioned into the bar underside, with a single border and no drop
+shadow, while `BandDrop` hides/slides the panel behind the bar and
 `BlobPhysics` adds the velocity spring deformation. Switching directly from
-one open dropdown to another hands the same blob over Caelestia-popout-style:
-its rect travels along the bar and morphs from the outgoing panel's geometry
-to the incoming panel's, with old content fading out while new content fades
-in inside the travelling shape. The bar, its slots, its widgets, its shader
-and all detail panels live inside that folder so another bar variant can be
-copied from it and own its own panels.
+one open dropdown to another hands the same blob over: its rect travels along
+the bar and morphs from the outgoing panel's geometry to the incoming panel's,
+with old content fading out while new content fades in inside the travelling
+shape. The bar, its slots, its widgets, its shader and all detail panels live
+inside that folder so another bar variant can be copied from it and own its own
+panels.
 
 | Part | Options |
 |---|---|
-| top bar | **Unified band** (`scoop`) |
-| launcher | **Radial dial** (`dial`), **App grid** (`grid`) |
-| power menu | **Tiles**, **Orbs**, **List** |
-| clipboard / keys | fixed **Folio dock** (`folio`, right-edge glass drawer) |
+| top bar | **Top bar** (`bar`) |
+| launcher | **Dial** (`dial`), **Grid** (`grid`) |
+| power menu | **Tiles**, **Circles**, **List** |
+| clipboard / keys | fixed **Dock** (`dock`, right-edge glass drawer) |
 
 The two launchers share search, `Tab` apps/windows mode, usage sorting,
 keyboard navigation (`Super + A` / `Super + Tab`) and **no dialog card or glass
@@ -336,13 +337,13 @@ sheet** — icons and chips float over the optionally dimmed wallpaper (the
 common `Panel overlay` setting controls the dim backdrop). Both are flat, with
 no drop shadows.
 
-- **Radial dial** (`layouts/launchers/dial`) — a floating ring of glass icon
+- **Dial** (`layouts/launchers/dial`) — a floating ring of glass icon
   tiles around a central readout with the current app's icon and name chip.
   46 px icons (1.5× the old 30 px), the centre icon is the same 46 px, and the
   selected tile scales gently (1.10×). Arrow keys / `PageUp` / `PageDown`
   rotate the ring; hovering an icon only highlights and lifts it (the ring
   never spins under the cursor), and clicking any icon launches it directly.
-- **App grid** (`layouts/launchers/grid`) — a centered 4×4 grid of dark-glass
+- **Grid** (`layouts/launchers/grid`) — a centered 4×4 grid of dark-glass
   app tiles with icons and names. Tiles fly in with a stagger on open,
   smoothly reflow when filtering, lift on hover and scale up when selected;
   an accent focus plate slides between tiles. Arrows move by 1 (left/right) or
@@ -350,18 +351,16 @@ no drop shadows.
   `Tab` switches apps ↔ windows, `Enter` / click launches. Search is a single
   bottom bar; there is no footer or helper text.
 
-State: `layouts` key in `~/.local/state/mydots/mydots.db`. Old launcher ids
-migrate automatically (`spiral` / `vortex` / `list` → `grid`), and old `menu`
-values (`solid`/`glass`/`petal`) migrate to `folio`.
+State: `layouts` key in `~/.local/state/mydots/mydots.db`.
 
-### Clipboard + keybinds (Folio dock)
+### Clipboard + keybinds (Dock)
 
 `Super + V` (`qs -c mydots ipc call clipboard open`) opens the single fixed
-**Folio** drawer from the **right edge** — it slides in from the right below the
+**Dock** drawer from the **right edge** — it slides in from the right below the
 bar, full height minus margins, as a glass card over the dimmed backdrop
 (controlled by the common `Panel overlay` setting) with app-window corners
 (radius 10), no drop shadow and no ambient background circles (clicking outside
-or `Esc` closes). There are no more solid/glass/petal variants. The UI is
+or `Esc` closes). The UI is
 minimal: no type labels (`TXT`/`IMG`), no image metadata text and no shortcut
 hints.
 
@@ -405,28 +404,28 @@ hints.
 
 The wall icon in the bar, `Super + Shift + W`, or
 `qs -c mydots ipc call panels toggle wallpaper` opens the wallpaper picker:
-overlay styles (**Fan**, **Louver**, **Mobile**) float as a transparent
+overlay styles (**Arc**, **Slats**, **Hanging**) float as a transparent
 full-screen overlay, while **Strip** is a full-width square-cornered bottom
 sheet floating a small gap above the bottom edge.
 
-The selector is pluggable (`layouts/bars/scoop/wallpaper/` — see its
+The selector is pluggable (`layouts/bars/bar/wallpaper/` — see its
 `README.md` for the style contract). Four styles ship now, switchable with the
 top-right style buttons, the WALLPAPER tiles in the `Super + U` shell menu, or
 `S` (persisted in the `wallpaper` key of `mydots.db`):
 
-- **Fan** (default) — a dense hand-fan of large, slightly rounded cards
-  floating directly over the desktop with no sheet background and no hand.
+- **Arc** (default) — a dense arc of large, slightly rounded cards
+  floating directly over the desktop with no sheet background.
   Cards pivot near the bottom centre and overlap tightly along an upper arc
   (~132°, the lower half stays hidden), dealt up from the bottom edge. The
   selected card sits at the top, upright, raised and scaled up while the rest
-  form a tight fan around it. Clicking a card brings it to the top; circular
+  form a tight arc around it. Clicking a card brings it to the top; circular
   endless selection through a faded seam at the edges.
-- **Louver** — a row of tall rounded slats showing wide readable slices with
+- **Slats** — a row of tall rounded slats showing wide readable slices with
   a breathing gap; the selected slat opens like a venetian shutter to the full
   portrait card while the rest stay closed on a fixed baseline (no lift, no
   vertical bounce on switch); slat width is capped so the row fits the screen.
-- **Mobile** — landscape prints hang from thin cords on a horizontal rail like
-  a hanging mobile; the selected print hangs lowest at centre, the rest rise,
+- **Hanging** — landscape prints hang from thin cords on a horizontal rail;
+  the selected print hangs lowest at centre, the rest rise,
   shrink and overlap outwards with a slight outward tilt and swing on
   selection. Horizontal gaps between prints are slightly irregular (0.9–1.1×
   the base gap, fixed per session). Cords drop out of the rail on open with a
@@ -442,7 +441,7 @@ changing the wallpaper.
 Card images come from a thumbnail cache (`~/.cache/mydots/wallpapers/`, built
 once per file in parallel by `wallpapers.py list`, refreshed at shell startup
 and invalidated by mtime/size). Portrait thumbnails are 504×700 with rounded
-corners baked in (Fan, Louver), landscape Mobile thumbnails are 560×360 with
+corners baked in (Arc, Slats), landscape Hanging thumbnails are 560×360 with
 rounded corners baked in, and Strip thumbnails are 440×280, so opening the
 picker never decodes the multi-megapixel originals and needs no per-card mask
 effect.
@@ -474,8 +473,8 @@ IPC:
 set <id> | custom <dark|light> <#rrggbb> | current | list` and
 `qs -c mydots ipc call layout menu | toggle | dismiss | state |
 set <bar|launcher|power|menu> <id> | bar <id> | launcher <id> |
-power <id> | menus <id> | preset <scifi|aero|sakura> | list` (`menu` is fixed
-to `folio`; old values fall back to it). Clipboard/keys are driven with
+power <id> | menus <id> | list` (`menu` is fixed to `dock`; old values fall
+back to it). Clipboard/keys are driven with
 `qs -c mydots ipc call clipboard open|close` and `keys open|close`.
 
 Old theme/state files are migrated once by `scripts/state.py`: the legacy
@@ -491,26 +490,25 @@ Every overlay surface runs an explicit, interruptible lifecycle
 (`hidden → opening → open → closing → hidden`) driven by `core/SurfaceState.qml`;
 re-opening mid-close reverses from the current progress, and stale completions
 are ignored. `core/SurfaceHost.qml` swaps launcher / power variants (and hosts
-the single clipboard folio) only after the outgoing surface finishes closing,
+the single clipboard dock) only after the outgoing surface finishes closing,
 and the bar waits for a closing dropdown before swapping too. Notification
 cards animate out from their own
 lifecycle and collapse their row so the stack reflows smoothly.
 
 Timing and curves live in `core/Motion.qml` (`fast`, `normal`, `slow`, `card`,
 `slide`, `overlay`, `morph`, `spatial`, plus hover dwell timings and enter /
-exit / soft / overshoot easings). The scoop bar follows Caelestia's
-blob implementation: `BlobBackdrop` runs a compiled fragment shader
+exit / soft / overshoot easings). The top bar follows one merged SDF blob
+implementation: `BlobBackdrop` runs a compiled fragment shader
 (`shaders/blob.frag` → `shaders/blob.frag.qsb`) with circular smooth-min
-between the bar and up to two panel rects, Caelestia corner-fill and one
-border (flat, no drop shadow); `BandDrop` uses Caelestia's dashboard wrapper reveal
-(opaque blob slides down from behind the bar while content fades, 500 ms
-expressive spatial cubic-bezier `0.38, 1.21, 0.22, 1`). For a direct
-panel → panel switch, `Panels` hands the blob from the outgoing drop to the
-incoming one: the incoming rect starts at the outgoing panel's current
-geometry and morphs x/y/width/height to its own target with the same spatial
-curve (Caelestia's single `popoutBg` travelling between status popouts), while
-the old content fades in place and the new content fades in clipped to the
-travelling blob. `BlobPhysics` copies BlobRect's 200/16 velocity spring
+between the bar and up to two panel rects, corner-fill and one border (flat,
+no drop shadow); `BandDrop` reveals the panel (an opaque blob slides down from
+behind the bar while content fades, 500 ms expressive spatial cubic-bezier
+`0.38, 1.21, 0.22, 1`). For a direct panel → panel switch, `Panels` hands the
+blob from the outgoing drop to the incoming one: the incoming rect starts at
+the outgoing panel's current geometry and morphs x/y/width/height to its own
+target with the same spatial curve (a single background rect travelling
+between panels), while the old content fades in place and the new content
+fades in clipped to the travelling blob. `BlobPhysics` uses a 200/16 velocity spring
 (symmetric stretch around the motion axis, applied to both shader rect and
 content). Rebuild the shader with `qsb --glsl
 "300es,330" -o blob.frag.qsb blob.frag` if `blob.frag` changes. Durations bound
@@ -528,7 +526,7 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   `qs -c mydots ipc call launcher apps`. Pressing the same shortcut again
   (`Super + A`, `Super + Tab`, `Super + V`, `Super + /`, `Super + U`,
   `Ctrl + Alt + Delete`) while that surface is open closes it.
-- `Super + V` opens the right-edge Folio clipboard drawer with decoded text
+- `Super + V` opens the right-edge Dock clipboard drawer with decoded text
   previews and real image previews (PNG/JPEG/WebP/GIF); `Super + /` shares the
   same drawer for the keybind sheet. History (plus trashed clips) lives in the
   `clipboard` table of `~/.local/state/mydots/mydots.db`; rendered

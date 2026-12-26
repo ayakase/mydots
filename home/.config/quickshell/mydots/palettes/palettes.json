@@ -1,10 +1,8 @@
 {
   "palettes": [
     {
-      "id": "scifi",
-      "family": "scifi",
-      "label": "Violet Pulse",
-      "desc": "violet + teal on deep navy",
+      "id": "violet",
+      "label": "Violet",
       "bg": "#16161e",
       "surface": "#1e1e29",
       "fg": "#cdd6f4",
@@ -20,10 +18,8 @@
       "winBorderInactive": "#6e738d"
     },
     {
-      "id": "scifi-ion",
-      "family": "scifi",
-      "label": "Ion Cyan",
-      "desc": "cyan + violet, colder and brighter",
+      "id": "cyan",
+      "label": "Cyan",
       "bg": "#0d1418",
       "surface": "#14212a",
       "fg": "#d6f4ff",
@@ -39,10 +35,8 @@
       "winBorderInactive": "#4f6b78"
     },
     {
-      "id": "scifi-jade",
-      "family": "scifi",
-      "label": "Jade Signal",
-      "desc": "mint + cyan on near-black",
+      "id": "green",
+      "label": "Green",
       "bg": "#0f1613",
       "surface": "#16221d",
       "fg": "#d8f5e4",
@@ -58,10 +52,8 @@
       "winBorderInactive": "#5a7a6b"
     },
     {
-      "id": "aero",
-      "family": "aero",
-      "label": "Sky Glass",
-      "desc": "sky blue + green, classic aero",
+      "id": "blue",
+      "label": "Blue",
       "bg": "#eaf7fd",
       "surface": "#f7fdff",
       "fg": "#0b3550",
@@ -77,10 +69,8 @@
       "winBorderInactive": "#86a7ba"
     },
     {
-      "id": "aero-lagoon",
-      "family": "aero",
-      "label": "Lagoon",
-      "desc": "teal glass with a cool mist",
+      "id": "teal",
+      "label": "Teal",
       "bg": "#e6f7f5",
       "surface": "#f5fffd",
       "fg": "#07403c",
@@ -96,10 +86,8 @@
       "winBorderInactive": "#8ab5b0"
     },
     {
-      "id": "aero-lime",
-      "family": "aero",
-      "label": "Lime Fresh",
-      "desc": "green glass with blue edges",
+      "id": "lime",
+      "label": "Lime",
       "bg": "#f0fbe8",
       "surface": "#fbfff6",
       "fg": "#26400f",
@@ -115,10 +103,8 @@
       "winBorderInactive": "#9db894"
     },
     {
-      "id": "sakura",
-      "family": "sakura",
-      "label": "Rose Milk",
-      "desc": "soft pink + cream",
+      "id": "pink",
+      "label": "Pink",
       "bg": "#fff6f8",
       "surface": "#fffafc",
       "fg": "#4a2a38",
@@ -134,10 +120,8 @@
       "winBorderInactive": "#c2a3ae"
     },
     {
-      "id": "sakura-plum",
-      "family": "sakura",
-      "label": "Plum Blossom",
-      "desc": "deeper magenta on porcelain",
+      "id": "magenta",
+      "label": "Magenta",
       "bg": "#fdf4fb",
       "surface": "#fffaff",
       "fg": "#45213a",
@@ -153,10 +137,8 @@
       "winBorderInactive": "#b79bb1"
     },
     {
-      "id": "sakura-peach",
-      "family": "sakura",
-      "label": "Peach Petal",
-      "desc": "apricot + coral, warmer pink",
+      "id": "peach",
+      "label": "Peach",
       "bg": "#fff7f2",
       "surface": "#fffbf8",
       "fg": "#4a2c22",

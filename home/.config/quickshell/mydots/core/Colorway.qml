@@ -229,7 +229,7 @@ QtObject {
                 if (s && s.id === "custom") {
                     root.applyCustom(root.custom.base, root.custom.accent)
                 } else if (!s || !root.applyId(s.id)) {
-                    root.applyId("scifi")
+                    root.applyId("violet")
                 }
                 root.ready = true
                 root.applySystem()
@@ -245,8 +245,7 @@ QtObject {
             onStreamFinished: {
                 const t = this.text.trim()
                 const ok = root.applyId(t)
-                if (!ok) root.applyId("scifi")
-                ShellLayout.setPreset(t)
+                if (!ok) root.applyId("violet")
                 root.ready = true
             }
         }
