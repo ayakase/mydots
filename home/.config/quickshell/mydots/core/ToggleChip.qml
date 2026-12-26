@@ -13,13 +13,15 @@ Rectangle {
     implicitWidth: labelText.implicitWidth + 34
     implicitHeight: 28
     radius: 9
-    color: root.on
-        ? Theme.alpha(Theme.accent, 0.16)
-        : (root.focused
-            ? Theme.alpha(Theme.accent, 0.10)
-            : (chipMouse.containsMouse ? Theme.alpha(Theme.fg, 0.07) : Theme.alpha(Theme.fg, 0.035)))
-    border.width: root.focused ? 1.5 : 1
-    border.color: (root.on || root.focused) ? Theme.accent : Theme.line
+    readonly property bool hot: root.focused || chipMouse.containsMouse
+
+    color: root.focused
+        ? Theme.alpha(Theme.accent, 0.30)
+        : (root.hot
+            ? Theme.alpha(Theme.accent, 0.18)
+            : (root.on ? Theme.alpha(Theme.accent, 0.10) : Theme.alpha(Theme.fg, 0.035)))
+    border.width: root.hot ? 1.5 : 1
+    border.color: (root.on || root.hot) ? Theme.accent : Theme.line
 
     Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
@@ -42,7 +44,7 @@ Rectangle {
         anchors.leftMargin: 7
         anchors.verticalCenter: parent.verticalCenter
         text: root.label
-        color: root.on ? Theme.accent : Theme.fg
+        color: (root.on || root.hot) ? Theme.accent : Theme.fg
         font.family: Theme.font
         font.pixelSize: 10
         font.bold: root.on

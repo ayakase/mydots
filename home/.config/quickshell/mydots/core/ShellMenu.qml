@@ -718,17 +718,19 @@ Scope {
                                             readonly property bool active: root.isPaletteActive(palTile.item)
                                             readonly property bool focused: root.focusArea === "colours"
                                                 && root.cursor === palTile.index
+                                            readonly property bool hot: palTile.focused
+                                                || palMouse.containsMouse
 
                                             width: (paletteGrid.width - 6) / 2
                                             height: 40
                                             radius: 11
-                                            color: palTile.focused
-                                                ? Theme.alpha(Theme.accent, 0.16)
+                                            color: palTile.hot
+                                                ? Theme.alpha(Theme.mix(Theme.bg, Theme.accent, 0.34), 0.94)
                                                 : (palTile.active
-                                                    ? Theme.alpha(Theme.accent, 0.10)
-                                                    : Theme.alpha(Theme.fg, 0.035))
-                                            border.width: 1
-                                            border.color: palTile.focused
+                                                    ? Theme.alpha(Theme.accent, 0.06)
+                                                    : Theme.alpha(Theme.fg, 0.03))
+                                            border.width: palTile.hot ? 1.5 : 1
+                                            border.color: palTile.hot
                                                 ? Theme.accent
                                                 : (palTile.active ? Theme.accentSoft : Theme.line)
 
@@ -780,12 +782,14 @@ Scope {
                                                 color: Theme.fg
                                                 font.family: Theme.font
                                                 font.pixelSize: 11
-                                                font.bold: palTile.focused || palTile.active
+                                                font.bold: palTile.hot || palTile.active
                                                 elide: Text.ElideRight
                                             }
 
                                             MouseArea {
+                                                id: palMouse
                                                 anchors.fill: parent
+                                                hoverEnabled: true
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
                                                     root.focusArea = "colours"
@@ -835,30 +839,34 @@ Scope {
                                                     && Colorway.custom.base === baseChip.modelData.id
                                                 readonly property bool focused: root.focusArea === "custom"
                                                     && root.customRow === 0 && root.customCol === baseChip.index
+                                                readonly property bool hot: baseChip.focused
+                                                    || baseMouse.containsMouse
 
                                                 width: 64
                                                 height: 28
                                                 radius: 9
-                                                color: baseChip.on
-                                                    ? Theme.alpha(Theme.accent, 0.20)
-                                                    : (baseChip.focused ? Theme.alpha(Theme.accent, 0.10)
-                                                        : Theme.alpha(Theme.fg, 0.035))
-                                                border.width: 1
-                                                border.color: (baseChip.on || baseChip.focused)
-                                                    ? Theme.accent : Theme.line
+                                                color: baseChip.hot
+                                                    ? Theme.alpha(Theme.mix(Theme.bg, Theme.accent, 0.34), 0.94)
+                                                    : (baseChip.on ? Theme.alpha(Theme.accent, 0.10)
+                                                        : Theme.alpha(Theme.fg, 0.03))
+                                                border.width: baseChip.hot ? 1.5 : 1
+                                                border.color: baseChip.hot ? Theme.accent
+                                                    : (baseChip.on ? Theme.accentSoft : Theme.line)
 
                                                 Text {
                                                     anchors.centerIn: parent
                                                     text: baseChip.modelData.label
-                                                    color: (baseChip.on || baseChip.focused)
-                                                        ? Theme.accent : Theme.fg
+                                                    color: baseChip.hot ? Theme.fg
+                                                        : (baseChip.on ? Theme.accent : Theme.fg)
                                                     font.family: Theme.font
                                                     font.pixelSize: 10
-                                                    font.bold: baseChip.on || baseChip.focused
+                                                    font.bold: baseChip.hot || baseChip.on
                                                 }
 
                                                 MouseArea {
+                                                    id: baseMouse
                                                     anchors.fill: parent
+                                                    hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         root.focusArea = "custom"
@@ -890,22 +898,35 @@ Scope {
                                                     === String(dot.modelData).toLowerCase()
                                                 readonly property bool focused: root.focusArea === "custom"
                                                     && root.customRow === 1 && root.customCol === dot.index
+                                                readonly property bool hot: dot.focused
+                                                    || dotMouse.containsMouse
 
                                                 width: 22
                                                 height: 22
                                                 radius: 7
                                                 color: dot.modelData
-                                                border.width: (dot.on || dot.focused) ? 2 : 1
-                                                border.color: dot.focused ? Theme.fg
-                                                    : (dot.on ? Theme.fg : Theme.line)
-                                                scale: dot.focused ? 1.16 : 1.0
+                                                border.width: dot.on ? 2 : 1
+                                                border.color: dot.on ? Theme.fg : Theme.line
+                                                scale: dot.hot ? 1.12 : 1.0
 
                                                 Behavior on scale {
                                                     NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
                                                 }
 
-                                                MouseArea {
+                                                Rectangle {
                                                     anchors.fill: parent
+                                                    anchors.margins: -4
+                                                    radius: 10
+                                                    visible: dot.hot
+                                                    color: "transparent"
+                                                    border.width: 1.5
+                                                    border.color: Theme.fg
+                                                }
+
+                                                MouseArea {
+                                                    id: dotMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         root.focusArea = "custom"
@@ -969,19 +990,21 @@ Scope {
                                                     readonly property bool focused:
                                                         root.focusArea === section.modelData.key
                                                         && root.focusIndex === optTile.index
+                                                    readonly property bool hot:
+                                                        optTile.focused || optMouse.containsMouse
 
                                                     width: (contentColumn.width - 8 * (optTile.optCount - 1))
                                                         / Math.max(1, optTile.optCount)
                                                     height: 34
                                                     radius: 10
-                                                    color: optTile.on
-                                                        ? Theme.alpha(Theme.accent, 0.14)
-                                                        : (optTile.focused
+                                                    color: optTile.hot
+                                                        ? Theme.alpha(Theme.mix(Theme.bg, Theme.accent, 0.34), 0.94)
+                                                        : (optTile.on
                                                             ? Theme.alpha(Theme.accent, 0.08)
                                                             : Theme.alpha(Theme.fg, 0.03))
-                                                    border.width: 1
-                                                    border.color: (optTile.on || optTile.focused)
-                                                        ? Theme.accent : Theme.line
+                                                    border.width: optTile.hot ? 1.5 : 1
+                                                    border.color: optTile.hot ? Theme.accent
+                                                        : (optTile.on ? Theme.accentSoft : Theme.line)
 
                                                     Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
@@ -990,10 +1013,11 @@ Scope {
                                                         width: parent.width - 28
                                                         anchors.verticalCenter: parent.verticalCenter
                                                         text: optTile.modelData.label
-                                                        color: optTile.on ? Theme.accent : Theme.fg
+                                                        color: optTile.hot ? Theme.fg
+                                                            : (optTile.on ? Theme.accent : Theme.fg)
                                                         font.family: Theme.font
                                                         font.pixelSize: 10
-                                                        font.bold: optTile.on || optTile.focused
+                                                        font.bold: optTile.hot || optTile.on
                                                         elide: Text.ElideRight
                                                     }
 
@@ -1010,7 +1034,9 @@ Scope {
                                                     }
 
                                                     MouseArea {
+                                                        id: optMouse
                                                         anchors.fill: parent
+                                                        hoverEnabled: true
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: root.commitLayout(
                                                             section.modelData.key,
@@ -1072,18 +1098,20 @@ Scope {
                                                 readonly property bool focused:
                                                     root.focusArea === "wallpaper"
                                                     && root.focusIndex === wpTile.index
+                                                readonly property bool hot:
+                                                    wpTile.focused || wpMouse.containsMouse
 
                                                 width: (contentColumn.width - 6) / 2
                                                 height: 34
                                                 radius: 10
-                                                color: wpTile.on
-                                                    ? Theme.alpha(Theme.accent, 0.14)
-                                                    : (wpTile.focused
+                                                color: wpTile.hot
+                                                    ? Theme.alpha(Theme.mix(Theme.bg, Theme.accent, 0.34), 0.94)
+                                                    : (wpTile.on
                                                         ? Theme.alpha(Theme.accent, 0.08)
                                                         : Theme.alpha(Theme.fg, 0.03))
-                                                border.width: 1
-                                                border.color: (wpTile.on || wpTile.focused)
-                                                    ? Theme.accent : Theme.line
+                                                border.width: wpTile.hot ? 1.5 : 1
+                                                border.color: wpTile.hot ? Theme.accent
+                                                    : (wpTile.on ? Theme.accentSoft : Theme.line)
 
                                                 Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
@@ -1092,10 +1120,11 @@ Scope {
                                                     width: parent.width - 28
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     text: wpTile.modelData.label
-                                                    color: wpTile.on ? Theme.accent : Theme.fg
+                                                    color: wpTile.hot ? Theme.fg
+                                                        : (wpTile.on ? Theme.accent : Theme.fg)
                                                     font.family: Theme.font
                                                     font.pixelSize: 10
-                                                    font.bold: wpTile.on || wpTile.focused
+                                                    font.bold: wpTile.hot || wpTile.on
                                                     elide: Text.ElideRight
                                                 }
 
@@ -1112,7 +1141,9 @@ Scope {
                                                 }
 
                                                 MouseArea {
+                                                    id: wpMouse
                                                     anchors.fill: parent
+                                                    hoverEnabled: true
                                                     cursorShape: Qt.PointingHandCursor
                                                     onClicked: {
                                                         root.focusArea = "wallpaper"
