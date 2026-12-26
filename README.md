@@ -47,7 +47,6 @@ Optional packages:
 - `pacman-contrib` — update counter (`checkupdates`)
 - `dolphin` — file manager bound to `Super + E`
 - `ttf-nerd-fonts-symbols` — extra icons
-- GTK/Qt themes installed separately if needed
 
 ## Install
 
@@ -110,8 +109,6 @@ Keyboard controls:
   `Ctrl + Left/Down` sets minimum; `Ctrl + Right/Up` sets maximum.
 - `Esc`: close. Clicking a tab works too.
 
-Hovering a control never applies it.
-
 ## Launchers, dock, and wallpaper
 
 - `Super + A` opens the app launcher. `Super + Tab` opens the window switcher.
@@ -123,7 +120,7 @@ Hovering a control never applies it.
   the trash. `Super + /` opens the keybind sheet in the same drawer.
 - `Super + Shift + W` opens the wallpaper picker. Use the style buttons or
   `S` to switch styles, arrows or wheel to choose an image, `Enter` to apply,
-  and `Esc` to close without applying. `F` opens the folder picker.
+  and `Esc` to close. `F` opens the folder picker.
 - `Panel overlay` in Appearance toggles the dim backdrop used by standalone
   panels. Top-bar dropdown panels are separate and remain attached to the bar.
 
@@ -131,7 +128,7 @@ Hovering a control never applies it.
 
 Available when `asusd` exposes a `xyz.ljones.Aura` D-Bus device. On a ROG
 Zephyrus G14 GA402RJ this provides Static, Breathe, RainbowCycle,
-RainbowWave, and Pulse modes (single zone, no per-key effects).
+RainbowWave, and Pulse modes for the single-zone RGB keyboard.
 
 Aura controls live in the **Color** tab and use `scripts/aura.py` through
 `asusctl`. Changing Aura mode or colour preserves the keyboard backlight level
@@ -161,10 +158,6 @@ Runtime files:
 - PIDs: `$XDG_RUNTIME_DIR/mydots/pids`
 - Install backups: `~/.local/state/mydots-backups`
 
-Legacy JSON state files are imported into `mydots.db` automatically on first
-run. `cliphist` history can be imported once with
-`state.py clipboard import-cliphist`.
-
 ## Configuration
 
 - Palettes: `.config/quickshell/mydots/palettes/palettes.json`
@@ -176,7 +169,7 @@ run. `cliphist` history can be imported once with
 - Keybind sheet source: `.config/quickshell/mydots/data/keybinds.txt`.
 - OpenCode panel: set `OPENCODE_CONSOLE_API_KEY` in the environment that starts
   Quickshell; local service limits are read from
-  `~/.local/state/opencode/service.json` if present.
+  `~/.local/state/opencode/service.json`.
 
 IPC examples:
 
@@ -192,11 +185,8 @@ qs -c mydots ipc call wallpaper style slats
 
 Reduced motion: `MYDOTS_REDUCED_MOTION=1 qs -c mydots`.
 
-When restarting Quickshell manually, launch it from the Hyprland session so Qt
-inherits the same environment (`QT_QPA_PLATFORMTHEME`, `XDG_DATA_HOME`,
-`XDG_DATA_DIRS`); otherwise icon lookup may fall back to placeholder icons.
-
-Emergency lock unlock: `qs -c mydots ipc call lock deactivate`.
+Restart Quickshell from the Hyprland session so it inherits the session
+environment.
 
 ## Repository layout
 
