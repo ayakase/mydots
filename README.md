@@ -12,7 +12,7 @@ sheet and notification daemon. Look and feel has two independent axes:
 
 Both live in one drawer, `Super + U` (U for UI): hovering does nothing and
 there are **no live previews** — arrows move inside a section, `Tab` /
-`Shift+Tab` jump between sections, `Enter` activates, and `Ctrl+Shift+U`
+`Shift+Tab` jump between sections, `Enter` activates, and `Shift+Super+U`
 switches between the Custom and System tabs. Standalone panels (`Super + U`,
 the `Super + A` launchers, power menu, clipboard folio and wallpaper picker)
 share one **Panel overlay** dim-backdrop setting; top-bar dropdowns stay
@@ -190,7 +190,7 @@ radius 10 like app windows, no drop shadow) from the left edge, top-aligned
 with the tiled windows below the bar (`ShellLayout.windowTop`, 52 logical px).
 The card has two tabs: **Custom**
 (first, and the default) and **System**. Clicking the tab pill or pressing
-`Ctrl+Shift+U` slides between them: the active pill and both page columns
+`Shift+Super+U` slides between them: the active pill and both page columns
 share one 280 ms eased slide (instant under reduced motion) while the card
 height eases to the active page. `Tab` / `Shift+Tab` jump between sections
 inside the active tab. The last chosen tab is remembered in
@@ -246,7 +246,7 @@ section-based:
   row), `Enter` applies / toggles, `PageUp` / `PageDown` still step by ±6/±8
   where applicable.
 - `Tab` moves to the next section, `Shift+Tab` to the previous one.
-- `Ctrl+Shift+U` switches between the **Custom** and **System** tabs (`Tab` no
+- `Shift+Super+U` switches between the **Custom** and **System** tabs (`Tab` no
   longer switches tabs). The tab pills remain clickable.
 - `Esc` closes, and `1`–`9` still quick-pick a palette.
 
@@ -525,7 +525,7 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   dial or grid, and the dial ring never spins under the cursor.
 - `Super + U` is keyboard-driven: arrows move inside the focused section,
   `Tab` / `Shift+Tab` move between sections, `Enter` activates,
-  `Ctrl+Shift+U` flips Custom ↔ System. The common **Panel overlay** toggle in
+  `Shift+Super+U` flips Custom ↔ System. The common **Panel overlay** toggle in
   Custom (`overlay` key) dims or clears the backdrop for all standalone panels
   and menus; top-bar dropdowns are excluded.
 - Hovering a bar slot opens its detail panel; moving away closes it. The same

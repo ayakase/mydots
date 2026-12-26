@@ -429,7 +429,7 @@ Scope {
         Shortcut { sequence: "Escape"; onActivated: root.dismiss() }
         Shortcut { sequence: "Tab"; onActivated: root.nextSection(1) }
         Shortcut { sequence: "Backtab"; onActivated: root.nextSection(-1) }
-        Shortcut { sequence: "Ctrl+Shift+U"; onActivated: root.toggleTab() }
+        Shortcut { sequence: "Meta+Shift+U"; onActivated: root.toggleTab() }
         Shortcut { sequence: "Left"; onActivated: root.navLeft() }
         Shortcut { sequence: "Right"; onActivated: root.navRight() }
         Shortcut { sequence: "Up"; onActivated: root.navUp() }
