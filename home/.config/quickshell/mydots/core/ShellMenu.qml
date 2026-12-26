@@ -3,7 +3,7 @@
 // System (live hardware + pointer controls).
 //
 // Keyboard: arrows move inside the focused section, Tab / Shift+Tab jump to
-// the next / previous section, Enter activates, Ctrl+Shift+U flips between
+// the next / previous section, Enter activates, Shift+Super+U flips between
 // Custom and System. Hover never previews or applies anything.
 import QtQuick
 import QtQuick.Layouts

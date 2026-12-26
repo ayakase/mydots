@@ -1,7 +1,8 @@
 // ShellSystemTab.qml — the System page of the Super+U drawer.
 //
-// Quick hardware controls (screen + keyboard backlight, output/mic volume)
-// plus the persisted pointer settings owned by SystemSettings. The view keeps
+// Quick hardware controls (screen + keyboard backlight, Aura keyboard
+// lighting, output/mic volume) plus the persisted pointer settings owned by
+// SystemSettings. The view keeps
 // local values so a slider never snaps back while the 1s SystemStats poll is
 // still catching up; external changes are re-synced after a short hold.
 import QtQuick
@@ -29,9 +30,27 @@ Column {
     readonly property var pointerControls: SystemSettings.touchpadAvailable
         ? ["mouse", "touchpad", "scroll", "natural", "tap"]
         : ["mouse"]
-    readonly property var currentControls: root.sectionIndex === 0
-        ? root.displayControls
-        : (root.sectionIndex === 1 ? root.soundControls : root.pointerControls)
+    readonly property var auraControls: {
+        if (!Aura.available) return []
+        const out = ["auraMode"]
+        if (Aura.usesColour) out.push("auraColour")
+        if (Aura.usesColour2) out.push("auraColour2")
+        if (Aura.usesSpeed) out.push("auraSpeed")
+        if (Aura.usesDirection) out.push("auraDirection")
+        return out
+    }
+    readonly property var sectionIds: Aura.available
+        ? ["display", "aura", "sound", "pointer"]
+        : ["display", "sound", "pointer"]
+    readonly property string sectionId: root.sectionIds[root.sectionIndex] || "display"
+    readonly property int auraSection: root.sectionIds.indexOf("aura")
+    readonly property var currentControls: {
+        if (root.sectionId === "display") return root.displayControls
+        if (root.sectionId === "aura") return root.auraControls
+        if (root.sectionId === "sound") return root.soundControls
+        if (root.sectionId === "pointer") return root.pointerControls
+        return []
+    }
     readonly property string focusedId: root.active
         && root.controlIndex >= 0 && root.controlIndex < root.currentControls.length
         ? root.currentControls[root.controlIndex] : ""
@@ -49,15 +68,25 @@ Column {
     }
 
     function resetFocus(section) {
-        root.sectionIndex = Math.max(0, Math.min(2, section === undefined ? 0 : section))
+        const n = root.sectionIds.length
+        root.sectionIndex = Math.max(0, Math.min(Math.max(0, n - 1),
+            section === undefined ? 0 : section))
         root.controlIndex = 0
         root.clampControl()
     }
 
     function nextSection(delta) {
-        root.sectionIndex = ((root.sectionIndex + delta) % 3 + 3) % 3
+        const n = root.sectionIds.length
+        root.sectionIndex = ((root.sectionIndex + delta) % n + n) % n
         root.controlIndex = 0
         root.clampControl()
+    }
+
+    function focusAuraControl(id) {
+        if (root.auraSection < 0) return
+        root.sectionIndex = root.auraSection
+        const i = root.auraControls.indexOf(id)
+        root.controlIndex = i >= 0 ? i : 0
     }
 
     function moveControl(delta) {
@@ -77,6 +106,11 @@ Column {
         else if (id === "scroll") touchpadScrollSlider.adjust(delta)
         else if (id === "natural") SystemSettings.setTouchpadNatural(!SystemSettings.touchpadNatural)
         else if (id === "tap") SystemSettings.setTouchpadTap(!SystemSettings.touchpadTap)
+        else if (id === "auraMode") Aura.cycleMode(delta > 0 ? 1 : -1)
+        else if (id === "auraColour") Aura.cycleColour(delta > 0 ? 1 : -1, false)
+        else if (id === "auraColour2") Aura.cycleColour(delta > 0 ? 1 : -1, true)
+        else if (id === "auraSpeed") Aura.cycleSpeed(delta > 0 ? 1 : -1)
+        else if (id === "auraDirection") Aura.cycleDirection(delta > 0 ? 1 : -1)
     }
 
     function activate() {
@@ -85,11 +119,17 @@ Column {
         else if (id === "mic") SystemSettings.toggleMicMute()
         else if (id === "natural") SystemSettings.setTouchpadNatural(!SystemSettings.touchpadNatural)
         else if (id === "tap") SystemSettings.setTouchpadTap(!SystemSettings.touchpadTap)
+        else if (id === "auraMode") Aura.cycleMode(1)
+        else if (id === "auraColour") Aura.cycleColour(1, false)
+        else if (id === "auraColour2") Aura.cycleColour(1, true)
+        else if (id === "auraSpeed") Aura.cycleSpeed(1)
+        else if (id === "auraDirection") Aura.cycleDirection(1)
     }
 
     function sectionAnchor() {
-        if (root.sectionIndex === 0) return displayHead
-        if (root.sectionIndex === 1) return soundHead
+        if (root.sectionId === "display") return displayHead
+        if (root.sectionId === "aura") return auraHead
+        if (root.sectionId === "sound") return soundHead
         return pointerHead
     }
 
@@ -118,6 +158,24 @@ Column {
     function scrollLabel(v) { return Number(v).toFixed(1) + "×" }
 
     Component.onCompleted: root.syncFromStats()
+
+    onActiveChanged: {
+        if (root.active) Aura.refresh()
+    }
+
+    Connections {
+        target: Aura
+        function onAvailableChanged() {
+            Qt.callLater(function() {
+                const n = root.sectionIds.length
+                if (root.sectionIndex >= n) root.sectionIndex = Math.max(0, n - 1)
+                root.clampControl()
+            })
+        }
+        function onModeKeyChanged() {
+            if (root.sectionId === "aura") Qt.callLater(root.clampControl)
+        }
+    }
 
     Connections {
         target: SystemStats
@@ -211,6 +269,331 @@ Column {
                 }
                 onDragStarted: root.dragging = true
                 onDragEnded: root.dragging = false
+            }
+        }
+    }
+
+
+    // ── AURA ────────────────────────────────────────────────────────
+    RowLayout {
+        id: auraHead
+        visible: Aura.available
+        width: parent.width
+        height: 14
+        spacing: 8
+
+        Text {
+            text: "AURA"
+            color: Theme.muted
+            font.family: Theme.font
+            font.pixelSize: 9
+            font.bold: true
+            font.letterSpacing: 1.4
+        }
+        Item { Layout.fillWidth: true }
+        Text {
+            text: Aura.modeLabel
+            color: Theme.accent
+            font.family: Theme.font
+            font.pixelSize: 9
+            font.bold: true
+        }
+    }
+
+    Rectangle {
+        visible: Aura.available
+        width: parent.width
+        height: visible ? auraCol.implicitHeight + 24 : 0
+        radius: 14
+        color: Theme.alpha(Theme.fg, 0.03)
+        border.width: 1
+        border.color: Theme.line
+
+        Column {
+            id: auraCol
+
+            x: 12
+            y: 12
+            width: parent.width - 24
+            spacing: 10
+
+            Row {
+                id: auraModeRow
+
+                width: parent.width
+                spacing: 6
+
+                Repeater {
+                    model: Aura.modes
+
+                    delegate: OptionChip {
+                        required property var modelData
+
+                        width: (auraModeRow.width - 6 * Math.max(0, Aura.modes.length - 1))
+                            / Math.max(1, Aura.modes.length)
+                        label: modelData.label
+                        on: Aura.mode === modelData.id
+                        focused: root.focusedId === "auraMode" && on
+                        onClicked: {
+                            root.focusAuraControl("auraMode")
+                            Aura.setMode(modelData.id)
+                        }
+                    }
+                }
+            }
+
+            Column {
+                visible: Aura.usesColour
+                width: parent.width
+                spacing: 6
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 6
+
+                    Text {
+                        text: "Colour"
+                        color: root.focusedId === "auraColour" ? Theme.accent : Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: String(Aura.colour1).toUpperCase()
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                    }
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 5
+
+                    Repeater {
+                        model: Aura.swatches
+
+                        delegate: Rectangle {
+                            id: auraDot
+
+                            required property var modelData
+
+                            readonly property bool on: String(Aura.colour1).toLowerCase()
+                                === String(auraDot.modelData).toLowerCase()
+                            readonly property bool focused: root.focusedId === "auraColour"
+                                && auraDot.on
+                            readonly property bool hot: auraDot.focused
+                                || auraDotMouse.containsMouse
+
+                            width: 20
+                            height: 20
+                            radius: 6
+                            color: auraDot.modelData
+                            border.width: 1
+                            border.color: auraDot.on ? Theme.fg : Theme.line
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: -3
+                                radius: 9
+                                visible: auraDot.on || auraDot.hot
+                                color: "transparent"
+                                border.width: auraDot.hot ? 1.5 : 1
+                                border.color: auraDot.hot ? Theme.accent : Theme.accentSoft
+                            }
+
+                            MouseArea {
+                                id: auraDotMouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.focusAuraControl("auraColour")
+                                    Aura.setColour(auraDot.modelData)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column {
+                visible: Aura.usesColour2
+                width: parent.width
+                spacing: 6
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 6
+
+                    Text {
+                        text: "Colour 2"
+                        color: root.focusedId === "auraColour2" ? Theme.accent : Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: String(Aura.colour2).toUpperCase()
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                    }
+                }
+
+                Flow {
+                    width: parent.width
+                    spacing: 5
+
+                    Repeater {
+                        model: Aura.swatches2
+
+                        delegate: Rectangle {
+                            id: auraDot2
+
+                            required property var modelData
+
+                            readonly property bool on: String(Aura.colour2).toLowerCase()
+                                === String(auraDot2.modelData).toLowerCase()
+                            readonly property bool focused: root.focusedId === "auraColour2"
+                                && auraDot2.on
+                            readonly property bool hot: auraDot2.focused
+                                || auraDot2Mouse.containsMouse
+
+                            width: 20
+                            height: 20
+                            radius: 6
+                            color: auraDot2.modelData
+                            border.width: 1
+                            border.color: auraDot2.on ? Theme.fg : Theme.line
+
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.margins: -3
+                                radius: 9
+                                visible: auraDot2.on || auraDot2.hot
+                                color: "transparent"
+                                border.width: auraDot2.hot ? 1.5 : 1
+                                border.color: auraDot2.hot ? Theme.accent : Theme.accentSoft
+                            }
+
+                            MouseArea {
+                                id: auraDot2Mouse
+
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.focusAuraControl("auraColour2")
+                                    Aura.setColour2(auraDot2.modelData)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column {
+                visible: Aura.usesSpeed
+                width: parent.width
+                spacing: 6
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 6
+
+                    Text {
+                        text: "Speed"
+                        color: root.focusedId === "auraSpeed" ? Theme.accent : Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: Aura.speedLabel
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                    }
+                }
+
+                Row {
+                    id: auraSpeedRow
+
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: Aura.speedOptions
+
+                        delegate: OptionChip {
+                            required property var modelData
+
+                            width: (auraSpeedRow.width
+                                - 6 * Math.max(0, Aura.speedOptions.length - 1))
+                                / Math.max(1, Aura.speedOptions.length)
+                            label: modelData.label
+                            on: Aura.speed === modelData.key
+                            focused: root.focusedId === "auraSpeed" && on
+                            onClicked: {
+                                root.focusAuraControl("auraSpeed")
+                                Aura.setSpeed(modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column {
+                visible: Aura.usesDirection
+                width: parent.width
+                spacing: 6
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 6
+
+                    Text {
+                        text: "Direction"
+                        color: root.focusedId === "auraDirection" ? Theme.accent : Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: 10
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: Aura.directionLabel
+                        color: Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                    }
+                }
+
+                Row {
+                    id: auraDirRow
+
+                    width: parent.width
+                    spacing: 6
+
+                    Repeater {
+                        model: Aura.directionOptions
+
+                        delegate: OptionChip {
+                            required property var modelData
+
+                            width: (auraDirRow.width
+                                - 6 * Math.max(0, Aura.directionOptions.length - 1))
+                                / Math.max(1, Aura.directionOptions.length)
+                            label: modelData.label
+                            on: Aura.direction === modelData.key
+                            focused: root.focusedId === "auraDirection" && on
+                            onClicked: {
+                                root.focusAuraControl("auraDirection")
+                                Aura.setDirection(modelData.key)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

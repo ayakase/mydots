@@ -6,6 +6,7 @@ singleton OverlayPrefs 1.0 OverlayPrefs.qml
 singleton WallpaperStyle 1.0 WallpaperStyle.qml
 singleton Panels 1.0 Panels.qml
 singleton SystemStats 1.0 SystemStats.qml
+singleton Aura 1.0 Aura.qml
 Keycap 1.0 Keycap.qml
 LockScreen 1.0 LockScreen.qml
 NotificationCard 1.0 NotificationCard.qml
@@ -16,4 +17,5 @@ SurfaceHost 1.0 SurfaceHost.qml
 singleton SystemSettings 1.0 SystemSettings.qml
 SliderRow 1.0 SliderRow.qml
 ToggleChip 1.0 ToggleChip.qml
+OptionChip 1.0 OptionChip.qml
 ShellSystemTab 1.0 ShellSystemTab.qml

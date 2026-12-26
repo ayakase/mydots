@@ -63,6 +63,7 @@ sudo pacman -S --needed ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
 
 Optional:
 
+- `asusctl` — ASUS ROG Aura keyboard lighting controls in the System tab
 - `cava` — visualiser next to the media widget
 - `pacman-contrib` — `checkupdates` for the update counter
 - `dolphin` — file manager bound to `Super+E`
@@ -205,6 +206,12 @@ Live controls — every slider applies immediately, no commit step:
 - **Display** — screen brightness (`brightnessctl`, 1–100%) and keyboard
   backlight (`asus::kbd_backlight`: Off / Low / Med / High on this laptop; the
   row hides when no `*kbd_backlight` LED is present).
+- **Aura** — ASUS ROG keyboard lighting (shown when asusd exposes an Aura
+  D-Bus device): mode chips for the device's supported effects (Static,
+  Breathe, Cycle, Wave, Pulse), colour / second colour swatches, speed and
+  wave direction. State is read from `xyz.ljones.Aura` and changes are applied
+  through `asusctl` by `scripts/aura.py`, so the shell stays in sync with
+  asusd's persisted `aura_*.ron` configuration.
 - **Sound** — output volume + mute and microphone volume + mute (`wpctl`;
   muted rows light the mute chip in red).
 - **Pointer** — mouse speed (`input:sensitivity`, shown as `(1 + value)×`,
@@ -217,7 +224,8 @@ Live controls — every slider applies immediately, no commit step:
 Sliders support click, drag and wheel; keyboard navigation moves the focus
 up/down between controls, `←`/`→` adjust the focused slider or toggle the
 focused chip, `Enter` toggles mute/switches, and `Tab` / `Shift+Tab` move
-between DISPLAY / SOUND / POINTER. Hardware writes are throttled so dragging
+between DISPLAY / AURA / SOUND / POINTER (AURA is skipped when unavailable).
+Aura rows are adjusted with `←`/`→` and `Enter`. Hardware writes are throttled so dragging
 does not spawn a process per pixel. Pointer settings are persisted to
 the `system` key in `~/.local/state/mydots/mydots.db` and pushed to the
 running compositor with
