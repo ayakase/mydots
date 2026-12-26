@@ -61,6 +61,8 @@ PanelWindow {
 
     property string pendingApplyPath: ""
     property string queuedApplyPath: ""
+    property string lastTransitionType: ""
+    property string lastTransitionFamily: ""
 
     readonly property string scriptPath: Qt.resolvedUrl("../../../scripts/wallpapers.py").toString().replace("file://", "")
     readonly property int sheetH: 320
@@ -140,6 +142,55 @@ PanelWindow {
         applyTimer.restart()
     }
 
+    function transitionFamily(type) {
+        if (type === "wipe") return "wipe"
+        if (type === "wave") return "wave"
+        if (type === "top" || type === "bottom") return "linear"
+        return "circle"
+    }
+
+    function pickTransition() {
+        const pool = [
+            { type: "wipe", family: "wipe" },
+            { type: "wave", family: "wave" },
+            { type: "grow", family: "circle" },
+            { type: "outer", family: "circle" },
+            { type: "center", family: "circle" },
+            { type: "any", family: "circle" },
+            { type: "top", family: "linear" },
+            { type: "bottom", family: "linear" }
+        ]
+        let choices = pool.filter(function(t) {
+            return t.type !== panel.lastTransitionType
+                && t.family !== panel.lastTransitionFamily
+        })
+        if (choices.length === 0) choices = pool
+        const pick = choices[Math.floor(Math.random() * choices.length)]
+        panel.lastTransitionType = pick.type
+        panel.lastTransitionFamily = panel.transitionFamily(pick.type)
+
+        const args = ["--transition-type", pick.type]
+        if (pick.type === "wipe") {
+            const angles = [25, 35, 45, 60, 120, 135, 150, 215, 225, 315]
+            args.push("--transition-angle", String(angles[Math.floor(Math.random() * angles.length)]))
+        } else if (pick.type === "wave") {
+            const angles = [0, 30, 45, 60, 90, 120, 135, 180, 225, 270]
+            const waves = ["10,10", "12,12", "14,14", "16,16", "20,10", "10,20"]
+            args.push("--transition-angle", String(angles[Math.floor(Math.random() * angles.length)]))
+            args.push("--transition-wave", waves[Math.floor(Math.random() * waves.length)])
+        } else if (pick.type === "grow" || pick.type === "outer") {
+            const positions = [
+                "top-left", "top-right", "bottom-left", "bottom-right",
+                "left", "right", "top", "bottom", "0.25,0.3", "0.75,0.7"
+            ]
+            args.push("--transition-pos", positions[Math.floor(Math.random() * positions.length)])
+        }
+        const durations = [1.15, 1.3, 1.45]
+        args.push("--transition-duration", String(durations[Math.floor(Math.random() * durations.length)]))
+        args.push("--transition-fps", "60")
+        return args
+    }
+
     function applyNow(path) {
         if (!path) return
         panel.saveState(panel.wallFolder, path)
@@ -147,12 +198,8 @@ PanelWindow {
             panel.queuedApplyPath = path
             return
         }
-        applyProc.command = [
-            "awww", "img", path,
-            "--resize", "crop",
-            "--transition-type", "grow",
-            "--transition-duration", "0.8"
-        ]
+        applyProc.command = ["awww", "img", path, "--resize", "crop"]
+            .concat(panel.pickTransition())
         applyProc.running = true
     }
 
