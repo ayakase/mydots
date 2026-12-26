@@ -243,8 +243,10 @@ qs -c mydots ipc call system mute             # micmute, natural true|false, tap
 
 The **Color** tab holds **COLOURS**, **CUSTOM** (base + accent swatches) and
 **AURA** — ASUS ROG keyboard lighting when asusd exposes an Aura D-Bus device:
-mode chips for the device's supported effects (Static, Breathe, Cycle, Wave,
-Pulse), colour / second colour swatches, speed and wave direction. Aura state
+mode chips for the device's supported effects (`SupportedBasicModes`; on the
+GA402RJ this is Static, Breathe, RainbowCycle, RainbowWave and Pulse —
+single-zone, no per-key effects), colour / second colour swatches, speed and
+wave direction. Aura state
 is read from `xyz.ljones.Aura` and changes are applied through `asusctl` by
 `scripts/aura.py`, keeping the System tab keyboard backlight level intact.
 The **Appearance** tab holds **OVERLAY**, **TOP BAR**, **LAUNCHER**,

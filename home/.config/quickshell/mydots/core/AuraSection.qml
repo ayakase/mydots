@@ -107,297 +107,286 @@ Column {
         }
     }
 
-    Rectangle {
+    Column {
+        id: auraCol
+
         visible: Aura.available
         width: parent.width
-        height: visible ? auraCol.implicitHeight + 24 : 0
-        radius: 14
-        color: Theme.alpha(Theme.fg, 0.03)
-        border.width: 1
-        border.color: Theme.line
+        spacing: 8
+
+        Row {
+            id: auraModeRow
+
+            width: parent.width
+            spacing: 6
+
+            Repeater {
+                model: Aura.modes
+
+                delegate: OptionChip {
+                    required property var modelData
+
+                    width: (auraModeRow.width - 6 * Math.max(0, Aura.modes.length - 1))
+                        / Math.max(1, Aura.modes.length)
+                    label: modelData.label
+                    on: Aura.mode === modelData.id
+                    focused: root.focusedId === "auraMode" && on
+                    onClicked: {
+                        root.focusAuraControl("auraMode")
+                        Aura.setMode(modelData.id)
+                    }
+                }
+            }
+        }
 
         Column {
-            id: auraCol
+            visible: Aura.usesColour
+            width: parent.width
+            spacing: 6
 
-            x: 12
-            y: 12
-            width: parent.width - 24
-            spacing: 10
+            RowLayout {
+                width: parent.width
+                spacing: 6
+
+                Text {
+                    text: "Colour"
+                    color: root.focusedId === "auraColour" ? Theme.accent : Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 10
+                }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: String(Aura.colour1).toUpperCase()
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 9
+                }
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 5
+
+                Repeater {
+                    model: Aura.swatches
+
+                    delegate: Rectangle {
+                        id: auraDot
+
+                        required property var modelData
+
+                        readonly property bool on: String(Aura.colour1).toLowerCase()
+                            === String(auraDot.modelData).toLowerCase()
+                        readonly property bool focused: root.focusedId === "auraColour"
+                            && auraDot.on
+                        readonly property bool hot: auraDot.focused
+                            || auraDotMouse.containsMouse
+
+                        width: 20
+                        height: 20
+                        radius: 6
+                        color: auraDot.modelData
+                        border.width: 1
+                        border.color: auraDot.on ? Theme.fg : Theme.line
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -3
+                            radius: 9
+                            visible: auraDot.on || auraDot.hot
+                            color: "transparent"
+                            border.width: auraDot.hot ? 1.5 : 1
+                            border.color: auraDot.hot ? Theme.accent : Theme.accentSoft
+                        }
+
+                        MouseArea {
+                            id: auraDotMouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.focusAuraControl("auraColour")
+                                Aura.setColour(auraDot.modelData)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Column {
+            visible: Aura.usesColour2
+            width: parent.width
+            spacing: 6
+
+            RowLayout {
+                width: parent.width
+                spacing: 6
+
+                Text {
+                    text: "Colour 2"
+                    color: root.focusedId === "auraColour2" ? Theme.accent : Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 10
+                }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: String(Aura.colour2).toUpperCase()
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 9
+                }
+            }
+
+            Flow {
+                width: parent.width
+                spacing: 5
+
+                Repeater {
+                    model: Aura.swatches2
+
+                    delegate: Rectangle {
+                        id: auraDot2
+
+                        required property var modelData
+
+                        readonly property bool on: String(Aura.colour2).toLowerCase()
+                            === String(auraDot2.modelData).toLowerCase()
+                        readonly property bool focused: root.focusedId === "auraColour2"
+                            && auraDot2.on
+                        readonly property bool hot: auraDot2.focused
+                            || auraDot2Mouse.containsMouse
+
+                        width: 20
+                        height: 20
+                        radius: 6
+                        color: auraDot2.modelData
+                        border.width: 1
+                        border.color: auraDot2.on ? Theme.fg : Theme.line
+
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -3
+                            radius: 9
+                            visible: auraDot2.on || auraDot2.hot
+                            color: "transparent"
+                            border.width: auraDot2.hot ? 1.5 : 1
+                            border.color: auraDot2.hot ? Theme.accent : Theme.accentSoft
+                        }
+
+                        MouseArea {
+                            id: auraDot2Mouse
+
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                root.focusAuraControl("auraColour2")
+                                Aura.setColour2(auraDot2.modelData)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Column {
+            visible: Aura.usesSpeed
+            width: parent.width
+            spacing: 6
+
+            RowLayout {
+                width: parent.width
+                spacing: 6
+
+                Text {
+                    text: "Speed"
+                    color: root.focusedId === "auraSpeed" ? Theme.accent : Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 10
+                }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: Aura.speedLabel
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 9
+                }
+            }
 
             Row {
-                id: auraModeRow
+                id: auraSpeedRow
 
                 width: parent.width
                 spacing: 6
 
                 Repeater {
-                    model: Aura.modes
+                    model: Aura.speedOptions
 
                     delegate: OptionChip {
                         required property var modelData
 
-                        width: (auraModeRow.width - 6 * Math.max(0, Aura.modes.length - 1))
-                            / Math.max(1, Aura.modes.length)
+                        width: (auraSpeedRow.width
+                            - 6 * Math.max(0, Aura.speedOptions.length - 1))
+                            / Math.max(1, Aura.speedOptions.length)
                         label: modelData.label
-                        on: Aura.mode === modelData.id
-                        focused: root.focusedId === "auraMode" && on
+                        on: Aura.speed === modelData.key
+                        focused: root.focusedId === "auraSpeed" && on
                         onClicked: {
-                            root.focusAuraControl("auraMode")
-                            Aura.setMode(modelData.id)
+                            root.focusAuraControl("auraSpeed")
+                            Aura.setSpeed(modelData.key)
                         }
                     }
                 }
             }
+        }
 
-            Column {
-                visible: Aura.usesColour
+        Column {
+            visible: Aura.usesDirection
+            width: parent.width
+            spacing: 6
+
+            RowLayout {
                 width: parent.width
                 spacing: 6
 
-                RowLayout {
-                    width: parent.width
-                    spacing: 6
-
-                    Text {
-                        text: "Colour"
-                        color: root.focusedId === "auraColour" ? Theme.accent : Theme.fg
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: String(Aura.colour1).toUpperCase()
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                    }
+                Text {
+                    text: "Direction"
+                    color: root.focusedId === "auraDirection" ? Theme.accent : Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 10
                 }
-
-                Flow {
-                    width: parent.width
-                    spacing: 5
-
-                    Repeater {
-                        model: Aura.swatches
-
-                        delegate: Rectangle {
-                            id: auraDot
-
-                            required property var modelData
-
-                            readonly property bool on: String(Aura.colour1).toLowerCase()
-                                === String(auraDot.modelData).toLowerCase()
-                            readonly property bool focused: root.focusedId === "auraColour"
-                                && auraDot.on
-                            readonly property bool hot: auraDot.focused
-                                || auraDotMouse.containsMouse
-
-                            width: 20
-                            height: 20
-                            radius: 6
-                            color: auraDot.modelData
-                            border.width: 1
-                            border.color: auraDot.on ? Theme.fg : Theme.line
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                radius: 9
-                                visible: auraDot.on || auraDot.hot
-                                color: "transparent"
-                                border.width: auraDot.hot ? 1.5 : 1
-                                border.color: auraDot.hot ? Theme.accent : Theme.accentSoft
-                            }
-
-                            MouseArea {
-                                id: auraDotMouse
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.focusAuraControl("auraColour")
-                                    Aura.setColour(auraDot.modelData)
-                                }
-                            }
-                        }
-                    }
+                Item { Layout.fillWidth: true }
+                Text {
+                    text: Aura.directionLabel
+                    color: Theme.muted
+                    font.family: Theme.font
+                    font.pixelSize: 9
                 }
             }
 
-            Column {
-                visible: Aura.usesColour2
+            Row {
+                id: auraDirRow
+
                 width: parent.width
                 spacing: 6
 
-                RowLayout {
-                    width: parent.width
-                    spacing: 6
+                Repeater {
+                    model: Aura.directionOptions
 
-                    Text {
-                        text: "Colour 2"
-                        color: root.focusedId === "auraColour2" ? Theme.accent : Theme.fg
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: String(Aura.colour2).toUpperCase()
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                    }
-                }
+                    delegate: OptionChip {
+                        required property var modelData
 
-                Flow {
-                    width: parent.width
-                    spacing: 5
-
-                    Repeater {
-                        model: Aura.swatches2
-
-                        delegate: Rectangle {
-                            id: auraDot2
-
-                            required property var modelData
-
-                            readonly property bool on: String(Aura.colour2).toLowerCase()
-                                === String(auraDot2.modelData).toLowerCase()
-                            readonly property bool focused: root.focusedId === "auraColour2"
-                                && auraDot2.on
-                            readonly property bool hot: auraDot2.focused
-                                || auraDot2Mouse.containsMouse
-
-                            width: 20
-                            height: 20
-                            radius: 6
-                            color: auraDot2.modelData
-                            border.width: 1
-                            border.color: auraDot2.on ? Theme.fg : Theme.line
-
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.margins: -3
-                                radius: 9
-                                visible: auraDot2.on || auraDot2.hot
-                                color: "transparent"
-                                border.width: auraDot2.hot ? 1.5 : 1
-                                border.color: auraDot2.hot ? Theme.accent : Theme.accentSoft
-                            }
-
-                            MouseArea {
-                                id: auraDot2Mouse
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.focusAuraControl("auraColour2")
-                                    Aura.setColour2(auraDot2.modelData)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Column {
-                visible: Aura.usesSpeed
-                width: parent.width
-                spacing: 6
-
-                RowLayout {
-                    width: parent.width
-                    spacing: 6
-
-                    Text {
-                        text: "Speed"
-                        color: root.focusedId === "auraSpeed" ? Theme.accent : Theme.fg
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: Aura.speedLabel
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                    }
-                }
-
-                Row {
-                    id: auraSpeedRow
-
-                    width: parent.width
-                    spacing: 6
-
-                    Repeater {
-                        model: Aura.speedOptions
-
-                        delegate: OptionChip {
-                            required property var modelData
-
-                            width: (auraSpeedRow.width
-                                - 6 * Math.max(0, Aura.speedOptions.length - 1))
-                                / Math.max(1, Aura.speedOptions.length)
-                            label: modelData.label
-                            on: Aura.speed === modelData.key
-                            focused: root.focusedId === "auraSpeed" && on
-                            onClicked: {
-                                root.focusAuraControl("auraSpeed")
-                                Aura.setSpeed(modelData.key)
-                            }
-                        }
-                    }
-                }
-            }
-
-            Column {
-                visible: Aura.usesDirection
-                width: parent.width
-                spacing: 6
-
-                RowLayout {
-                    width: parent.width
-                    spacing: 6
-
-                    Text {
-                        text: "Direction"
-                        color: root.focusedId === "auraDirection" ? Theme.accent : Theme.fg
-                        font.family: Theme.font
-                        font.pixelSize: 10
-                    }
-                    Item { Layout.fillWidth: true }
-                    Text {
-                        text: Aura.directionLabel
-                        color: Theme.muted
-                        font.family: Theme.font
-                        font.pixelSize: 9
-                    }
-                }
-
-                Row {
-                    id: auraDirRow
-
-                    width: parent.width
-                    spacing: 6
-
-                    Repeater {
-                        model: Aura.directionOptions
-
-                        delegate: OptionChip {
-                            required property var modelData
-
-                            width: (auraDirRow.width
-                                - 6 * Math.max(0, Aura.directionOptions.length - 1))
-                                / Math.max(1, Aura.directionOptions.length)
-                            label: modelData.label
-                            on: Aura.direction === modelData.key
-                            focused: root.focusedId === "auraDirection" && on
-                            onClicked: {
-                                root.focusAuraControl("auraDirection")
-                                Aura.setDirection(modelData.key)
-                            }
+                        width: (auraDirRow.width
+                            - 6 * Math.max(0, Aura.directionOptions.length - 1))
+                            / Math.max(1, Aura.directionOptions.length)
+                        label: modelData.label
+                        on: Aura.direction === modelData.key
+                        focused: root.focusedId === "auraDirection" && on
+                        onClicked: {
+                            root.focusAuraControl("auraDirection")
+                            Aura.setDirection(modelData.key)
                         }
                     }
                 }
