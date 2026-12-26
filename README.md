@@ -10,13 +10,14 @@ sheet and notification daemon. Look and feel has two independent axes:
 - **layout** — which launcher and power menu you use. Clipboard/keybinds use
   one fixed right-side folio drawer. Any palette works with any layout.
 
-Both live in one drawer, `Super + U` (U for UI): rest on a colour for a short
-dwell and it previews live; resting on a layout option previews the real
-launcher / power menu. Sweeping across tiles does not flicker. The `Super + A`
-launchers are the only surfaces with **no dialog background** — apps, stickers
-and readout chips float directly over the wallpaper. Other overlays (the
-`Super + U` drawer, power menu and clipboard folio) keep the dark card /
-dimmed backdrop design.
+Both live in one drawer, `Super + U` (U for UI): hovering does nothing and
+there are **no live previews** — clicking a tile (or selecting a palette with
+the arrow keys and pressing `Enter`) applies it. The `Super + A` launchers are
+the only surfaces with **no dialog background** — apps and readout chips float
+directly over the wallpaper. Other overlays (the `Super + U` drawer, power menu
+and clipboard folio) keep the dark card / dimmed backdrop design, with flat
+surfaces (no drop shadows) and panel corners rounded like app windows
+(radius 10, matching Hyprland's `rounding`).
 
 Pressing a launcher/clipboard/keys/shell-menu shortcut again while its surface
 is open closes it.
@@ -106,15 +107,19 @@ Table `kv` stores one JSON value per shell setting:
 
 Table `clipboard` stores clipboard history (text + images) in the same DB:
 `id`, `ts`, `kind` (`text`/`image`), `mime`, `size`, `sha256` (unique),
-`text` or `blob`, `width`, `height`. Entries are deduplicated by SHA-256 — copying
-the same content again only bumps `ts` — and pruned to **300 entries / 30 days /
-100 MiB** by default (override with `MYDOTS_CLIP_MAX_ENTRIES`,
-`MYDOTS_CLIP_MAX_AGE_DAYS`, `MYDOTS_CLIP_MAX_BYTES`).
+`text` or `blob`, `width`, `height`, `trashed_at`. Entries are deduplicated by
+SHA-256 — copying the same content again only bumps `ts` (and revives a trashed
+entry) — and active entries are pruned to **300 entries / 30 days / 100 MiB** by
+default (override with `MYDOTS_CLIP_MAX_ENTRIES`, `MYDOTS_CLIP_MAX_AGE_DAYS`,
+`MYDOTS_CLIP_MAX_BYTES`). Deleted entries move to trash and are auto-purged
+after 30 days (`MYDOTS_CLIP_TRASH_AGE_DAYS`), or immediately via
+`clipboard empty-trash`.
 
 `scripts/state.py get <key>` / `set <key> <json>` / `delete <key>` /
 `keys` / `migrate` is the CLI used by QML and the Python helpers for settings,
-and `state.py clipboard list | store [text|image] | get <id> | copy <id> |
-delete <id> | clear | prune | import-cliphist` manages clipboard history. Legacy
+and `state.py clipboard list [--trash] | store [text|image] | get <id> |
+copy <id> | delete <id> | restore <id> | purge <id> | empty-trash | clear |
+prune | import-cliphist` manages clipboard history. Legacy
 per-file state is imported automatically on first access and the old files are
 removed; an existing `cliphist` history can be imported once with
 `clipboard import-cliphist` (then `~/.cache/cliphist` is no longer used).
@@ -156,7 +161,7 @@ home/.config/quickshell/mydots/
     shell.qml                      entry point: loads the bar + launcher + power + menu
     core/                          shared tokens, palette/layout/wallpaper-style state, stats, shell surfaces
         Theme.qml Motion.qml Colorway.qml ShellLayout.qml WallpaperStyle.qml
-        SystemStats.qml Panels.qml SurfaceState.qml SurfaceHost.qml Preview.qml
+        SystemStats.qml Panels.qml SurfaceState.qml SurfaceHost.qml
         LockScreen.qml ShellMenu.qml Notifications.qml NotificationCard.qml
         SystemSettings.qml ShellSystemTab.qml SliderRow.qml ToggleChip.qml
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
@@ -164,7 +169,7 @@ home/.config/quickshell/mydots/
                                    BandSlot, BandDrop, BlobBackdrop, BlobPhysics,
                                    WallpaperPanel, wallpaper/ (plug-in styles + README),
                                    shaders/, widgets/, panels/
-    layouts/launchers/             dial · grid · list
+    layouts/launchers/             dial · spiral · vortex
     layouts/power/                 tiles · orb · list
     layouts/menus/folio/           fixed right-side glass clipboard + keybind drawer
     scripts/                       data helpers (python); state.py = single SQLite state store
@@ -177,9 +182,10 @@ home/.local/share/mydots/          session scripts + wallpaper
 
 ## Shell menu
 
-`Super + U` opens the classic dark-card drawer (dimmed backdrop + opaque card)
-from the left edge, top-aligned with the tiled windows below the bar
-(`ShellLayout.windowTop`, 52 logical px). The card has two tabs: **Custom**
+`Super + U` opens the classic dark-card drawer (dimmed backdrop + opaque card,
+radius 10 like app windows, no drop shadow) from the left edge, top-aligned
+with the tiled windows below the bar (`ShellLayout.windowTop`, 52 logical px).
+The card has two tabs: **Custom**
 (first, and the default) and **System**. Clicking the tab pill or pressing
 `Tab` / `Shift+Tab` slides between them: the active pill and both page columns
 share one 280 ms eased slide (instant under reduced motion) while the card
@@ -225,10 +231,10 @@ qs -c mydots ipc call system mute             # micmute, natural true|false, tap
 
 The **Custom** tab holds the rest of the drawer: **COLOURS**, **TOP BAR**,
 **LAUNCHER**, **POWER MENU** and **WALLPAPER**
-(scroll with the wheel if the screen is short). `Esc` closes, `1`–`9`
-quick-pick a palette, clicking a layout applies it, and clicking a wallpaper
-tile switches the picker style live (same state as the picker's style buttons
-and `S`).
+(scroll with the wheel if the screen is short). **Hovering does nothing** — no
+tile previews on hover. `Esc` closes, `1`–`9` quick-pick a palette, clicking a
+layout applies it, and clicking a wallpaper tile switches the picker style
+live (same state as the picker's style buttons and `S`).
 
 The top bar is a full-screen overlay so its SDF blob can host dropdowns, which
 means it cannot reserve space itself; an invisible 1×1 `BarSpace` layer surface
@@ -246,12 +252,11 @@ first, System second), `layout menu` opens the remembered Custom tab scrolled
 to the layout section. Wallpaper style can be driven with
 `qs -c mydots ipc call wallpaper style louver` / `current`.
 
-### Colours (rest-to-preview, click commits)
+### Colours (select, click/Enter applies)
 
-Resting the pointer on a palette tile for ~380 ms previews it live across the
-shell; moving away (after a short grace period) or pressing `Esc` restores the
-committed palette. Sweeping across tiles only previews the one you settle on.
-Arrow keys preview immediately. Click or `Enter` commits it. Presets live in
+Nothing changes on hover. Arrow keys move the highlight over the palette grid;
+`Enter` applies the highlighted palette, and clicking a tile (or a
+Dark/Light chip / accent swatch) applies it immediately. Presets live in
 `palettes/palettes.json`:
 
 - **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
@@ -265,16 +270,15 @@ Applying a palette updates the whole shell, pushes
 Hyprland, and regenerates `~/.config/kitty/palette.conf` (kitty reloads it
 through `SIGUSR1`). State: `palette` key in `~/.local/state/mydots/mydots.db`.
 
-### Layouts (rest-to-preview the real thing)
+### Layouts (click applies)
 
-Resting on a launcher or power menu option for ~380 ms opens the real
-overlay in a non-interactive preview behind the drawer. Moving away restores
-the committed layout, clicking commits. The top bar is a single self-contained
+Hovering a layout option does nothing; clicking it switches immediately. The
+top bar is a single self-contained
 variant: **Unified band** (`layouts/bars/scoop`) — one continuous Waybar-style
 band with left / centre / right sections. The bar and its dropdowns share one
 full-screen layer window and one SDF blob background (`BlobBackdrop`): the
 open panel is smooth-min unioned into the bar underside, with a single border
-and shadow, while `BandDrop` hides/slides the panel behind the bar and
+and no drop shadow, while `BandDrop` hides/slides the panel behind the bar and
 `BlobPhysics` adds the velocity spring deformation. Switching directly from
 one open dropdown to another hands the same blob over Caelestia-popout-style:
 its rect travels along the bar and morphs from the outgoing panel's geometry
@@ -286,17 +290,17 @@ copied from it and own its own panels.
 | Part | Options |
 |---|---|
 | top bar | **Unified band** (`scoop`) |
-| launcher | **Radial dial** (`dial`), **Sticker grid** (`grid`), **Petal rolodex** (`list`) |
+| launcher | **Radial dial** (`dial`), **Spiral** (`spiral`), **Vortex** (`vortex`) |
 | power menu | **Tiles**, **Orbs**, **List** |
 | clipboard / keys | fixed **Folio dock** (`folio`, right-edge glass drawer) |
 
-The three launchers are deliberately different shapes while sharing search,
-`Tab` apps/windows mode, usage sorting and keyboard navigation
+The three launchers are deliberately different structures while sharing
+search, `Tab` apps/windows mode, usage sorting and keyboard navigation
 (`Super + A` / `Super + Tab`):
 
-**No dialog background**: the launchers use no scrim and no enclosing card /
-glass sheet — icons, stickers, cards and readout chips float directly over the
-wallpaper, with a dark glass shadow only on the interactive pieces themselves.
+**No dialog background**: the launchers use no scrim, no enclosing card / glass
+sheet and **no drop shadows** — icons and chips float directly over the
+wallpaper.
 
 - **Radial dial** (`layouts/launchers/dial`) — a floating ring of glass icon
   tiles around a central readout made of small dark-glass chips (icon tile,
@@ -305,31 +309,31 @@ wallpaper, with a dark glass shadow only on the interactive pieces themselves.
   gently (1.10×). Arrow keys / `PageUp` / `PageDown` rotate the ring; hovering
   an icon only highlights and lifts it (the ring never spins under the cursor),
   and clicking any icon launches it directly.
-- **Sticker grid** (`layouts/launchers/grid`) — a 4×4 **sticker sheet** floating
-  on the wallpaper: each app is a tilted washi sticker with tape, gloss cap and
-  shadow; every name has its own dark-glass pill (accent when selected), and
-  the search field + selected-app/footer strip are separate floating pills.
-  Hovering straightens/lifts the sticker; the selected one gets an accent halo
-  and tinted border; the info pill shows description and usage count. Arrows
-  move by 1 / 4, `Tab` switches to windows.
-- **Petal rolodex** (`layouts/launchers/list`) — a vertical focus wheel of
-  floating cards: the selected app expands into a full petal card at the centre
-  (62 px icon, description, usage and `↵ launch` pill) with an accent spine,
-  while neighbours above/below shrink and fade along the arc as dark-glass
-  cards with shadows. Search and footer hints are floating pills. It wraps
-  around like a rolodex; arrows / `PageUp` / `PageDown` or the mouse wheel turn
-  it, hovering a neighbour only highlights it and clicking launches that row
-  directly.
+- **Spiral** (`layouts/launchers/spiral`) — a two-arm galaxy: the selected app
+  sits at the centre eye, while the rest of the list winds outward along two
+  faint dotted spiral arms (one clockwise, one counter-clockwise), shrinking
+  and fading with distance along the arms. Arrow keys / wheel move the eye
+  through the list so both arms turn around it; a dark-glass header plate at
+  the top shows the selected name, description, `↵ launch` and usage count.
+  Hover highlights a node, click launches it; no scrim/card/shadows.
+- **Vortex** (`layouts/launchers/vortex`) — a depth coil: the selected app is
+  the front eye, and the following apps coil clockwise around it into depth,
+  each step shrinking and fading like a 3D whirlpool (with a faint dotted coil
+  guide). Arrow keys / wheel pull the next app to the front while the whole
+  coil rotates and tightens around the eye. Same floating header plate, search
+  bar, hover-highlight only and click-to-launch behaviour.
 
-State: `layouts` key in `~/.local/state/mydots/mydots.db`. Old `menu` values
-(`solid`/`glass`/`petal`) migrate automatically to `folio`.
+State: `layouts` key in `~/.local/state/mydots/mydots.db`. Old launcher ids
+migrate automatically (`grid` → `vortex`, `list` → `spiral`), and old `menu`
+values (`solid`/`glass`/`petal`) migrate to `folio`.
 
 ### Clipboard + keybinds (Folio dock)
 
 `Super + V` (`qs -c mydots ipc call clipboard open`) opens the single fixed
 **Folio** drawer from the **right edge** — it slides in from the right below the
-bar, full height minus margins, as a glass card over the dimmed backdrop
-(clicking outside or `Esc` closes). There are no more solid/glass/petal
+bar, full height minus margins, as a glass card over the dimmed backdrop with
+app-window corners (radius 10), no drop shadow and no ambient background
+circles (clicking outside or `Esc` closes). There are no more solid/glass/petal
 variants.
 
 - **Capture**: `session-start.sh` runs two watchers —
@@ -337,6 +341,7 @@ variants.
   and `--type image … store image` — plus `wl-clip-persist` to keep the
   clipboard alive. Each payload is stored in `mydots.db` (`clipboard` table),
   deduplicated by SHA-256, and capped at 300 entries / 30 days / 100 MiB.
+  Copying a trashed clip again revives it.
 - **Search + history**: entries come from `state.py clipboard list`; typing
   filters, ↑/↓/PgUp/PgDn select, clicking or `↵` runs
   `state.py clipboard copy <id>` (which pipes to `wl-copy` with the right MIME
@@ -344,6 +349,14 @@ variants.
   drawer. **Mouse hover does nothing** — it never selects, highlights or
   changes the preview; selection only moves with the keyboard (or a click,
   which copies immediately).
+- **Delete + Trash**: each clipboard row has a trash button, and `Delete` moves
+  the selected clip to trash immediately (`state.py clipboard delete <id>`).
+  While in history, the header shows a red trash-count pill once something is
+  trashed; the **Trash** button (or `Ctrl+T`) opens the trash view. There,
+  click / `↵` restores a clip, each row also has a restore (`↺`) and purge
+  (`✕`) button, `Delete` purges the selected clip, and **Empty** clears the
+  whole trash. Trash entries live in the same table with a `trashed_at`
+  timestamp and are auto-purged after 30 days (`MYDOTS_CLIP_TRASH_AGE_DAYS`).
 - **Inline image thumbnails**: image rows in the list show a real 96px
   thumbnail decoded lazily (`state.py clipboard get <id> | magick - -thumbnail
   '96x96>' -strip png:…`) into `~/.cache/mydots/clipboard/thumbs/`, so image
@@ -391,8 +404,9 @@ top-right style buttons, the WALLPAPER tiles in the `Super + U` shell menu, or
   slanted parallelogram cards with the selected card scaled and centred.
 
 In every style `←`/`→` or the mouse wheel moves the selection only; pressing
-`Return`/`Enter` applies the selected wallpaper with `awww` (and saves it).
-`Esc` or clicking above the sheet closes it.
+`Return`/`Enter` applies the selected wallpaper with `awww`, saves it and
+closes the picker. `Esc` or clicking above the sheet closes it without
+changing the wallpaper.
 
 Card images come from a thumbnail cache (`~/.cache/mydots/wallpapers/`, built
 once per file in parallel by `wallpapers.py list`, refreshed at shell startup
@@ -429,9 +443,8 @@ IPC:
 set <id> | custom <dark|light> <#rrggbb> | current | list` and
 `qs -c mydots ipc call layout menu | toggle | dismiss | state |
 set <bar|launcher|power|menu> <id> | bar <id> | launcher <id> |
-power <id> | menus <id> | preset <scifi|aero|sakura> |
-preview <part> <id> | unpreview | list` (`menu` is fixed to `folio`; old
-values fall back to it). Clipboard/keys are driven with
+power <id> | menus <id> | preset <scifi|aero|sakura> | list` (`menu` is fixed
+to `folio`; old values fall back to it). Clipboard/keys are driven with
 `qs -c mydots ipc call clipboard open|close` and `keys open|close`.
 
 Old theme/state files are migrated once by `scripts/state.py`: the legacy
@@ -453,12 +466,12 @@ cards animate out from their own
 lifecycle and collapse their row so the stack reflows smoothly.
 
 Timing and curves live in `core/Motion.qml` (`fast`, `normal`, `slow`, `card`,
-`slide`, `overlay`, `morph`, `spatial`, plus hover / preview dwell timings and
-enter / exit / soft / overshoot easings). The scoop bar follows Caelestia's
+`slide`, `overlay`, `morph`, `spatial`, plus hover dwell timings and enter /
+exit / soft / overshoot easings). The scoop bar follows Caelestia's
 blob implementation: `BlobBackdrop` runs a compiled fragment shader
 (`shaders/blob.frag` → `shaders/blob.frag.qsb`) with circular smooth-min
-between the bar and up to two panel rects, Caelestia corner-fill, one border
-and one soft shadow; `BandDrop` uses Caelestia's dashboard wrapper reveal
+between the bar and up to two panel rects, Caelestia corner-fill and one
+border (flat, no drop shadow); `BandDrop` uses Caelestia's dashboard wrapper reveal
 (opaque blob slides down from behind the bar while content fades, 500 ms
 expressive spatial cubic-bezier `0.38, 1.21, 0.22, 1`). For a direct
 panel → panel switch, `Panels` hands the blob from the outgoing drop to the
@@ -486,14 +499,15 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   `Ctrl + Alt + Delete`) while that surface is open closes it.
 - `Super + V` opens the right-edge Folio clipboard drawer with decoded text
   previews and real image previews (PNG/JPEG/WebP/GIF); `Super + /` shares the
-  same drawer for the keybind sheet. History lives in the `clipboard` table of
-  `~/.local/state/mydots/mydots.db`; rendered preview/thumbnail files live in
-  `~/.cache/mydots/clipboard/` (pruned after 30 min).
-- Launcher layouts are keyed by `dial`, `grid`, `list`;
+  same drawer for the keybind sheet. History (plus trashed clips) lives in the
+  `clipboard` table of `~/.local/state/mydots/mydots.db`; rendered
+  preview/thumbnail files live in `~/.cache/mydots/clipboard/` (pruned after
+  30 min).
+- Launcher layouts are keyed by `dial`, `spiral`, `vortex`;
   `qs -c mydots ipc call layout set launcher <id>` switches them live and
   `launcher apps` / `launcher windows` / `launcher state` drive the launcher.
-  `Super + Tab` toggles apps ↔ windows; in the rolodex, the wheel scrolls the
-  selection and wraps; in the dial, hover never rotates the ring.
+  `Super + Tab` toggles apps ↔ windows; in the dial and spiral, hover never
+  moves the selection; in the dial the ring never spins under the cursor.
 - Hovering a bar slot opens its detail panel; moving away closes it. The same
   panels are available from IPC as `system`, `clock`, `media`, `network`,
   `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`, `tray` (OpenRouter

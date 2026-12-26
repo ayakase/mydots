@@ -13,7 +13,6 @@ Scope {
     id: root
 
     property bool hosted: true
-    property bool previewOn: false
     property int selected: 0
 
     readonly property alias open: life.open
@@ -37,16 +36,14 @@ Scope {
         return Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0]
     }
 
-    function show(preview) {
-        root.previewOn = !!preview
+    function show() {
         root.selected = 0
         life.show()
-        if (!root.previewOn) keyRoot.forceActiveFocus()
+        keyRoot.forceActiveFocus()
     }
 
     function dismiss() {
         if (!life.open && !life.shown) return
-        root.previewOn = false
         life.hide()
     }
 
@@ -56,7 +53,7 @@ Scope {
     }
 
     function fire(i) {
-        if (root.previewOn || !life.open) return
+        if (!life.open) return
         const item = root.items[i]
         if (!item) return
         root.dismiss()
@@ -89,8 +86,7 @@ Scope {
 
     onHostedChanged: {
         if (!root.hosted) root.dismiss()
-        else if (Preview.active && Preview.kind === "power") root.show(true)
-        else if (life.shown) root.show(false)
+        else if (life.shown) root.show()
     }
 
     PanelWindow {
@@ -106,9 +102,9 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: (root.previewOn || life.closing) ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-power"
-        WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Rectangle {
             anchors.fill: parent
@@ -303,21 +299,6 @@ Scope {
                 }
             }
         }
-    }
-    Connections {
-        target: Preview
-        function onChanged() {
-            if (!root.hosted) return
-            if (Preview.active && Preview.kind === "power")
-                root.show(true)
-            else if (root.previewOn)
-                root.dismiss()
-        }
-    }
-
-    Component.onCompleted: {
-        if (root.hosted && Preview.active && Preview.kind === "power")
-            root.show(true)
     }
 
 }

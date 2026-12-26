@@ -12,7 +12,6 @@ Notifications 1.0 Notifications.qml
 ShellMenu 1.0 ShellMenu.qml
 SurfaceState 1.0 SurfaceState.qml
 SurfaceHost 1.0 SurfaceHost.qml
-singleton Preview 1.0 Preview.qml
 singleton SystemSettings 1.0 SystemSettings.qml
 SliderRow 1.0 SliderRow.qml
 ToggleChip 1.0 ToggleChip.qml

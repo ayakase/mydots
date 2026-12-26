@@ -7,7 +7,7 @@ the top-right style buttons, the WALLPAPER tiles in the Super+U shell menu, or
 `S` to cycle (overlay styles and Strip are listed in that order). Both pickers
 share the `WallpaperStyle` singleton, so a change in one updates the other
 live. The chosen style id
-is stored as `style` in `~/.local/state/mydots/wallpaper.json`;
+is stored as `style` in the `wallpaper` key of `~/.local/state/mydots/mydots.db`;
 
 ## Contract
 

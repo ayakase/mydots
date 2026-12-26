@@ -268,17 +268,6 @@ ShellRoot {
         function power(id: string) { ShellLayout.setPart("power", id) }
         function menus(id: string) { ShellLayout.setPart("menu", id) }
         function preset(name: string) { ShellLayout.setPreset(name) }
-        function preview(part: string, id: string) {
-            ShellLayout.previewPart(part, id)
-            const kind = part === "launcher" ? "launcher"
-                : part === "power" ? "power"
-                : part === "menu" ? "menu" : ""
-            if (kind !== "") Preview.request(kind, "apps")
-        }
-        function unpreview() {
-            Preview.clear()
-            ShellLayout.clearAllPreviews()
-        }
         function list(): string {
             return JSON.stringify({
                 bar: ShellLayout.barOptions.map(o => o.id),
@@ -294,12 +283,6 @@ ShellRoot {
                 launcher: ShellLayout.launcher,
                 power: ShellLayout.power,
                 menu: ShellLayout.menu,
-                preview: {
-                    bar: ShellLayout.previewBar,
-                    launcher: ShellLayout.previewLauncher,
-                    power: ShellLayout.previewPower,
-                    menu: ShellLayout.previewMenu
-                },
                 active: {
                     bar: ShellLayout.activeBar,
                     launcher: ShellLayout.activeLauncher,

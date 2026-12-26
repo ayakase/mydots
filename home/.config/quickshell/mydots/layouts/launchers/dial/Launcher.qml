@@ -26,7 +26,6 @@ Scope {
 
     property string mode: "apps"      // apps | windows
     property bool hosted: true
-    property bool previewOn: false
 
     readonly property alias open: life.open
     readonly property alias shown: life.shown
@@ -129,22 +128,18 @@ Scope {
         root.refresh(false, true)
     }
 
-    function openWith(m, preview) {
-        root.previewOn = !!preview
+    function openWith(m) {
         root.mode = m
         root.query = ""
         input.text = ""
         root.refresh(false, true)
         life.show()
-        if (!root.previewOn) {
-            input.forceActiveFocus()
-            focusTimer.restart()
-        }
+        input.forceActiveFocus()
+        focusTimer.restart()
     }
 
     function dismiss() {
         if (!life.open && !life.shown) return
-        root.previewOn = false
         life.hide()
     }
 
@@ -164,7 +159,6 @@ Scope {
     }
 
     function activate(i) {
-        if (root.previewOn) return
         const e = root.filtered[i]
         if (!e) return
         root.dismiss()
@@ -201,8 +195,6 @@ Scope {
     Component.onCompleted: {
         root.refresh(false, true)
         usageLoad.running = true
-        if (root.hosted && Preview.active && Preview.kind === "launcher")
-            root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
     }
 
     // apps list may still be loading right after startup
@@ -227,7 +219,7 @@ Scope {
         id: focusTimer
         interval: Motion.focusDelay
         onTriggered: {
-            if (!life.open || root.previewOn) return
+            if (!life.open) return
             input.forceActiveFocus()
             // drop any stale IME preedit carried over from the previous window
             Qt.inputMethod.reset()
@@ -245,14 +237,11 @@ Scope {
 
     onHostedChanged: {
         if (!root.hosted) root.dismiss()
-        else if (Preview.active && Preview.kind === "launcher")
-            root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
         else if (life.shown)
-            root.openWith(root.mode, false)
+            root.openWith(root.mode)
     }
 
     function surfaceClosed() {
-        root.previewOn = false
         root.query = ""
         input.text = ""
         root.surfaceIdle()
@@ -271,9 +260,9 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: (root.previewOn || life.closing) ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-launcher"
-        WlrLayershell.keyboardFocus: root.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         Shortcut {
             sequence: "Left"
@@ -360,15 +349,6 @@ Scope {
                 opacity: root.cur !== null ? 1 : 0
 
                 Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
-
-                Rectangle {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: 4
-                    width: 84
-                    height: 84
-                    radius: 25
-                    color: "#44000000"
-                }
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -606,16 +586,6 @@ Scope {
                         enabled: node.shown
                     }
 
-                    // soft shadow so glass tiles read on any wallpaper
-                    Rectangle {
-                        anchors.centerIn: parent
-                        anchors.verticalCenterOffset: 4
-                        width: 72
-                        height: 72
-                        radius: 20
-                        color: "#44000000"
-                    }
-
                     Rectangle {
                         id: tile
 
@@ -687,15 +657,6 @@ Scope {
             }
 
             // ── search bar ───────────────────────────────────────────────
-            Rectangle {
-                x: searchBar.x - 2
-                y: searchBar.y + 4
-                width: searchBar.width + 4
-                height: searchBar.height + 8
-                radius: searchBar.radius + 3
-                color: "#33000000"
-            }
-
             Rectangle {
                 id: searchBar
 
@@ -807,15 +768,4 @@ Scope {
             }
         }
     }
-    Connections {
-        target: Preview
-        function onChanged() {
-            if (!root.hosted) return
-            if (Preview.active && Preview.kind === "launcher")
-                root.openWith(Preview.mode === "windows" ? "windows" : "apps", true)
-            else if (root.previewOn)
-                root.dismiss()
-        }
-    }
-
 }

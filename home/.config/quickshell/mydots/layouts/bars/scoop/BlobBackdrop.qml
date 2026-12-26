@@ -6,9 +6,8 @@
 // shader. That produces the fluid concave fillet where a panel meets the bar
 // underside, the same silhouette gets one border, and the panel rect can be
 // deformed by its velocity spring (BlobPhysics) while the content follows.
-// No panel means just the bar; transparent pixels still cast the shared shadow.
+// No panel means just the bar.
 import QtQuick
-import QtQuick.Effects
 import "../../../core"
 
 Item {
@@ -121,57 +120,45 @@ Item {
         onTriggered: root.sync()
     }
 
-    // Shared shadow on the full merged silhouette. The layer item is the
-    // shader surface; MultiEffect adds Caelestia's soft 0.7 black shadow.
-    Item {
-        id: shadowLayer
+    // Flat merged silhouette: bar + open dropdown panels, one shared border.
+    // No drop shadow (panels/dialogs stay flat).
+    ShaderEffect {
+        id: shader
 
         anchors.fill: parent
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            blurMax: 15
-            shadowColor: Qt.alpha("black", 0.7)
-        }
 
-        ShaderEffect {
-            id: shader
+        property real resW: width
+        property real resH: height
+        property real barH: root.barHeight
+        property real barRadius: root.barRadius
+        property real smoothing: root.smoothing
+        property real panelRadius: root.panelRadius
+        property real borderW: root.borderWidth
+        property color fillColor: root.fillColor
+        property color borderColor: root.borderColor
 
-            anchors.fill: parent
+        property real p0On: root.p0On
+        property real p0cx: root.p0cx
+        property real p0cy: root.p0cy
+        property real p0hw: root.p0hw
+        property real p0hh: root.p0hh
+        property real p0im00: root.p0im00
+        property real p0im01: root.p0im01
+        property real p0im10: root.p0im10
+        property real p0im11: root.p0im11
+        property real p0minEig: root.p0minEig
 
-            property real resW: width
-            property real resH: height
-            property real barH: root.barHeight
-            property real barRadius: root.barRadius
-            property real smoothing: root.smoothing
-            property real panelRadius: root.panelRadius
-            property real borderW: root.borderWidth
-            property color fillColor: root.fillColor
-            property color borderColor: root.borderColor
+        property real p1On: root.p1On
+        property real p1cx: root.p1cx
+        property real p1cy: root.p1cy
+        property real p1hw: root.p1hw
+        property real p1hh: root.p1hh
+        property real p1im00: root.p1im00
+        property real p1im01: root.p1im01
+        property real p1im10: root.p1im10
+        property real p1im11: root.p1im11
+        property real p1minEig: root.p1minEig
 
-            property real p0On: root.p0On
-            property real p0cx: root.p0cx
-            property real p0cy: root.p0cy
-            property real p0hw: root.p0hw
-            property real p0hh: root.p0hh
-            property real p0im00: root.p0im00
-            property real p0im01: root.p0im01
-            property real p0im10: root.p0im10
-            property real p0im11: root.p0im11
-            property real p0minEig: root.p0minEig
-
-            property real p1On: root.p1On
-            property real p1cx: root.p1cx
-            property real p1cy: root.p1cy
-            property real p1hw: root.p1hw
-            property real p1hh: root.p1hh
-            property real p1im00: root.p1im00
-            property real p1im01: root.p1im01
-            property real p1im10: root.p1im10
-            property real p1im11: root.p1im11
-            property real p1minEig: root.p1minEig
-
-            fragmentShader: "shaders/blob.frag.qsb"
-        }
+        fragmentShader: "shaders/blob.frag.qsb"
     }
 }

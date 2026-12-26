@@ -188,9 +188,11 @@ PanelWindow {
     }
 
     function applySelected() {
-        if (panel.files.length === 0) return
-        if (panel.selectedIndex >= 0 && panel.selectedIndex < panel.files.length)
+        if (panel.files.length === 0 || panel.pickerOpen) return
+        if (panel.selectedIndex >= 0 && panel.selectedIndex < panel.files.length) {
             panel.requestApply(panel.files[panel.selectedIndex].path)
+            panel.dismiss()
+        }
     }
 
     SurfaceState {

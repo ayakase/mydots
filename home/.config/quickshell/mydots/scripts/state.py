@@ -17,12 +17,14 @@ Two tables:
                 cava            optional visualiser overrides
   clipboard   clipboard history collected by wl-paste watchers:
                 id, ts, kind (text|image), mime, size, sha256 UNIQUE,
-                text, blob, width, height
+                text, blob, width, height, trashed_at
 
 Clipboard entries are deduplicated by sha256 (copying the same content again
-bumps its timestamp) and pruned to 300 entries / 30 days / 100 MiB by default
-(tune with MYDOTS_CLIP_MAX_ENTRIES, MYDOTS_CLIP_MAX_AGE_DAYS,
-MYDOTS_CLIP_MAX_BYTES, MYDOTS_CLIP_MAX_ITEM_BYTES).
+bumps its timestamp and revives a trashed entry) and pruned to 300 entries /
+30 days / 100 MiB by default (tune with MYDOTS_CLIP_MAX_ENTRIES,
+MYDOTS_CLIP_MAX_AGE_DAYS, MYDOTS_CLIP_MAX_BYTES, MYDOTS_CLIP_MAX_ITEM_BYTES).
+Deleting an entry moves it to trash (trashed_at set); trash is emptied after
+30 days (MYDOTS_CLIP_TRASH_AGE_DAYS) or with `clipboard empty-trash`.
 
 Cache (wallpaper thumbs, clipboard previews) is disposable and stays in
 ~/.cache; config and assets stay in ~/.config / ~/.local/share.
@@ -39,12 +41,15 @@ CLI:
     state.py keys               one key per line
     state.py migrate            explicit legacy import
 
-    state.py clipboard list
+    state.py clipboard list [--trash]
     state.py clipboard store [text|image]   read raw bytes from stdin
     state.py clipboard get <id>             write raw bytes to stdout
     state.py clipboard copy <id>            put entry back on Wayland clipboard
-    state.py clipboard delete <id>
-    state.py clipboard clear
+    state.py clipboard delete <id>          move entry to trash
+    state.py clipboard restore <id>         restore entry from trash
+    state.py clipboard purge <id>           permanently delete one entry
+    state.py clipboard empty-trash          permanently delete all trashed
+    state.py clipboard clear                permanently delete everything
     state.py clipboard prune
     state.py clipboard import-cliphist      one-time import from cliphist CLI
 """
@@ -80,6 +85,8 @@ CLIP_MAX_TOTAL_BYTES = max(0, int(os.environ.get(
     "MYDOTS_CLIP_MAX_BYTES", str(100 * 1024 * 1024))))
 CLIP_MAX_ITEM_BYTES = max(1, int(os.environ.get(
     "MYDOTS_CLIP_MAX_ITEM_BYTES", str(64 * 1024 * 1024))))
+CLIP_TRASH_AGE_DAYS = max(0, int(os.environ.get(
+    "MYDOTS_CLIP_TRASH_AGE_DAYS", "30")))
 
 MIME_EXT = {
     "image/png": "png",
@@ -121,8 +128,14 @@ def _connect():
         "text TEXT, "
         "blob BLOB, "
         "width INTEGER NOT NULL DEFAULT 0, "
-        "height INTEGER NOT NULL DEFAULT 0)"
+        "height INTEGER NOT NULL DEFAULT 0, "
+        "trashed_at INTEGER NOT NULL DEFAULT 0)"
     )
+    columns = {row[1] for row in con.execute("PRAGMA table_info(clipboard)")}
+    if "trashed_at" not in columns:
+        con.execute(
+            "ALTER TABLE clipboard ADD COLUMN trashed_at INTEGER NOT NULL DEFAULT 0"
+        )
     con.execute(
         "CREATE INDEX IF NOT EXISTS clipboard_ts ON clipboard(ts DESC, id DESC)"
     )
@@ -376,11 +389,21 @@ def _clean_preview(text, limit=180):
 
 
 def _clipboard_prune(con, now):
+    now = int(now)
+    if CLIP_TRASH_AGE_DAYS > 0:
+        trash_cutoff = now - CLIP_TRASH_AGE_DAYS * 86400
+        con.execute(
+            "DELETE FROM clipboard WHERE trashed_at > 0 AND trashed_at < ?",
+            (trash_cutoff,),
+        )
     if CLIP_MAX_AGE_DAYS > 0:
-        cutoff = int(now) - CLIP_MAX_AGE_DAYS * 86400
-        con.execute("DELETE FROM clipboard WHERE ts < ?", (cutoff,))
+        cutoff = now - CLIP_MAX_AGE_DAYS * 86400
+        con.execute(
+            "DELETE FROM clipboard WHERE trashed_at = 0 AND ts < ?", (cutoff,)
+        )
     extra = con.execute(
-        "SELECT id FROM clipboard ORDER BY ts DESC, id DESC LIMIT -1 OFFSET ?",
+        "SELECT id FROM clipboard WHERE trashed_at = 0 "
+        "ORDER BY ts DESC, id DESC LIMIT -1 OFFSET ?",
         (CLIP_MAX_ENTRIES,),
     ).fetchall()
     if extra:
@@ -393,8 +416,11 @@ def _clipboard_prune(con, now):
             "SELECT COALESCE(SUM(size), 0) FROM clipboard"
         ).fetchone()[0]
         if total > CLIP_MAX_TOTAL_BYTES:
+            # keep active (newest first) before trash when enforcing the byte cap
             rows = con.execute(
-                "SELECT id, size FROM clipboard ORDER BY ts DESC, id DESC"
+                "SELECT id, size FROM clipboard "
+                "ORDER BY CASE WHEN trashed_at = 0 THEN 0 ELSE 1 END, "
+                "ts DESC, id DESC"
             ).fetchall()
             acc = 0
             drop = []
@@ -442,7 +468,8 @@ def clip_store(data, kind_hint=None, ts=None, prune=True):
             new_ts = max(stamp, int(old_ts or 0))
             con.execute(
                 "UPDATE clipboard SET ts = ?, kind = ?, mime = ?, size = ?, "
-                "text = ?, blob = ?, width = ?, height = ? WHERE id = ?",
+                "text = ?, blob = ?, width = ?, height = ?, trashed_at = 0 "
+                "WHERE id = ?",
                 (new_ts, kind, mime, len(data), text, blob, width, height, row_id),
             )
             is_new = False
@@ -475,18 +502,22 @@ def clipboard_prune():
         con.close()
 
 
-def clipboard_list():
+def clipboard_list(trash=False):
     con = _connect()
     try:
+        _clipboard_prune(con, int(time.time()))
+        con.commit()
+        where = "trashed_at > 0" if trash else "trashed_at = 0"
+        order = "trashed_at DESC, id DESC" if trash else "ts DESC, id DESC"
         rows = con.execute(
-            "SELECT id, ts, kind, mime, size, text, width, height "
-            "FROM clipboard ORDER BY ts DESC, id DESC"
+            "SELECT id, ts, kind, mime, size, text, width, height, trashed_at "
+            f"FROM clipboard WHERE {where} ORDER BY {order}"
         ).fetchall()
     finally:
         con.close()
     entries = []
     for row in rows:
-        row_id, ts, kind, mime, size, text, width, height = row
+        row_id, ts, kind, mime, size, text, width, height, trashed_at = row
         size = int(size or 0)
         width = int(width or 0)
         height = int(height or 0)
@@ -519,8 +550,26 @@ def clipboard_list():
             "label": label,
             "preview": preview,
             "search": search,
+            "trashed": trashed_at > 0,
+            "trashedAt": int(trashed_at or 0),
         })
     return entries
+
+
+def clipboard_counts():
+    con = _connect()
+    try:
+        _clipboard_prune(con, int(time.time()))
+        con.commit()
+        active = con.execute(
+            "SELECT COUNT(*) FROM clipboard WHERE trashed_at = 0"
+        ).fetchone()[0]
+        trash = con.execute(
+            "SELECT COUNT(*) FROM clipboard WHERE trashed_at > 0"
+        ).fetchone()[0]
+    finally:
+        con.close()
+    return int(active), int(trash)
 
 
 def clip_get(row_id):
@@ -552,10 +601,46 @@ def clip_copy(row_id):
 
 
 def clip_delete(row_id):
+    """Move an entry to trash (soft delete)."""
+    con = _connect()
+    try:
+        con.execute(
+            "UPDATE clipboard SET trashed_at = ? WHERE id = ? AND trashed_at = 0",
+            (int(time.time()), int(row_id)),
+        )
+        con.commit()
+    finally:
+        con.close()
+
+
+def clip_restore(row_id):
+    """Restore a trashed entry and bring it back to the top of history."""
+    con = _connect()
+    try:
+        con.execute(
+            "UPDATE clipboard SET trashed_at = 0, ts = ? WHERE id = ?",
+            (int(time.time()), int(row_id)),
+        )
+        con.commit()
+    finally:
+        con.close()
+
+
+def clip_purge(row_id):
     con = _connect()
     try:
         con.execute("DELETE FROM clipboard WHERE id = ?", (int(row_id),))
         con.commit()
+    finally:
+        con.close()
+
+
+def clip_empty_trash():
+    con = _connect()
+    try:
+        cur = con.execute("DELETE FROM clipboard WHERE trashed_at > 0")
+        con.commit()
+        return int(cur.rowcount or 0)
     finally:
         con.close()
 
@@ -640,8 +725,17 @@ def clipboard_main(argv):
         return 0
 
     if sub == "list":
-        entries = clipboard_list()
-        sys.stdout.write(_encode({"ok": True, "entries": entries, "total": len(entries)}) + "\n")
+        trash = "--trash" in argv[1:] or "trash" in argv[1:]
+        entries = clipboard_list(trash=trash)
+        active_count, trash_count = clipboard_counts()
+        sys.stdout.write(_encode({
+            "ok": True,
+            "entries": entries,
+            "total": len(entries),
+            "trash": trash,
+            "activeCount": active_count,
+            "trashCount": trash_count,
+        }) + "\n")
         sys.stdout.flush()
         return 0
 
@@ -675,6 +769,32 @@ def clipboard_main(argv):
         except Exception as exc:
             sys.stderr.write(f"state.py: {exc}\n")
             return 1
+        return 0
+
+    if sub == "restore":
+        if len(argv) < 2:
+            return 2
+        try:
+            clip_restore(argv[1])
+        except Exception as exc:
+            sys.stderr.write(f"state.py: {exc}\n")
+            return 1
+        return 0
+
+    if sub == "purge":
+        if len(argv) < 2:
+            return 2
+        try:
+            clip_purge(argv[1])
+        except Exception as exc:
+            sys.stderr.write(f"state.py: {exc}\n")
+            return 1
+        return 0
+
+    if sub == "empty-trash":
+        count = clip_empty_trash()
+        sys.stdout.write(json.dumps({"ok": True, "removed": count}) + "\n")
+        sys.stdout.flush()
         return 0
 
     if sub == "clear":

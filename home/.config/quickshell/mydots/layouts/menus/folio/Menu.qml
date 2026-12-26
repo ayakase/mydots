@@ -6,7 +6,8 @@
 // text clips, and the actual decoded image for image clips (png/jpeg/webp…),
 // with dimensions + size. History is read from the shared SQLite state store
 // (scripts/state.py clipboard list/get/copy) and copied back via wl-copy with
-// the right MIME type; keybind mode fills the drawer with the searchable
+// the right MIME type. Deleted entries go to Trash (auto-purged after 30 days
+// and manually emptyable); keybind mode fills the drawer with the searchable
 // keybind sheet.
 import QtQuick
 import QtQuick.Layouts
@@ -27,7 +28,6 @@ Scope {
 
     property string mode: "clipboard"   // clipboard | keys
     property bool hosted: true
-    property bool previewOn: false
 
     readonly property alias open: life.open
     readonly property alias shown: life.shown
@@ -41,6 +41,9 @@ Scope {
     property var all: []
     property var items: []
     property bool loading: false
+    property bool trashView: false
+    property int trashCount: 0
+    property int activeCount: 0
 
     // preview state
     property string previewKind: "none"   // none | loading | image | text | error
@@ -116,19 +119,84 @@ Scope {
                 height: height > 0 ? String(height) : "",
                 mime: String(e.mime || (isImage ? "application/octet-stream" : "text/plain")),
                 label: label,
-                meta: isImage ? label : "Text"
+                meta: isImage ? label : "Text",
+                trashed: e.trashed === true
             })
         }
         return out
     }
 
-    function refresh() {
+    function refresh(keepSelection) {
         const q = root.query.trim().toLowerCase()
+        const prev = root.selected
         root.items = q
             ? root.all.filter(it => (it.label + " " + (it.key || "")).toLowerCase().includes(q))
             : root.all
-        root.selected = 0
+        if (keepSelection && root.items.length > 0)
+            root.selected = Math.min(Math.max(0, prev), root.items.length - 1)
+        else
+            root.selected = 0
         if (root.isClipboard && life.open) root.schedulePreview()
+    }
+
+    function resetClipView() {
+        root.all = []
+        root.items = []
+        root.selected = 0
+        root.loading = true
+        root.clearPreview()
+        root.resetThumbs()
+    }
+
+    function fetchClips(keepSelection) {
+        reader.keepSelection = !!keepSelection
+        reader.command = ["python3", root.stateScript, "clipboard", "list"]
+        if (root.trashView) reader.command = reader.command.concat(["--trash"])
+        reader.running = true
+    }
+
+    function toggleTrash() {
+        if (!root.isClipboard) return
+        root.trashView = !root.trashView
+        root.query = ""
+        inp.text = ""
+        root.resetClipView()
+        root.fetchClips(false)
+    }
+
+    function runClipAction(args) {
+        if (actionProc.running) return
+        actionProc.command = ["python3", root.stateScript, "clipboard"].concat(args)
+        actionProc.running = true
+    }
+
+    function trashEntry(i) {
+        const it = root.items[i]
+        if (!it || !it.id) return
+        root.runClipAction(["delete", it.id])
+    }
+
+    function restoreEntry(i) {
+        const it = root.items[i]
+        if (!it || !it.id) return
+        root.runClipAction(["restore", it.id])
+    }
+
+    function purgeEntry(i) {
+        const it = root.items[i]
+        if (!it || !it.id) return
+        root.runClipAction(["purge", it.id])
+    }
+
+    function emptyTrash() {
+        if (root.trashCount <= 0) return
+        root.runClipAction(["empty-trash"])
+    }
+
+    function deleteSelected() {
+        if (!root.isClipboard) return
+        if (root.trashView) root.purgeEntry(root.selected)
+        else root.trashEntry(root.selected)
     }
 
     function clearPreview() {
@@ -275,41 +343,42 @@ Scope {
         textProc.running = true
     }
 
-    function openWith(m, preview) {
-        root.previewOn = !!preview
+    function openWith(m) {
         root.mode = m
         root.title = m === "keys" ? "Keybinds" : "Clipboard"
         root.query = ""
-        root.selected = 0
-        root.all = []
-        root.items = []
-        root.loading = true
-        root.clearPreview()
-        root.resetThumbs()
+        root.trashView = false
+        root.trashCount = 0
+        root.activeCount = 0
+        root.resetClipView()
         inp.text = ""
-        reader.command = m === "keys"
-            ? ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
-            : ["python3", root.stateScript, "clipboard", "list"]
-        reader.running = true
+        if (m === "keys") {
+            reader.keepSelection = false
+            reader.command = ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
+            reader.running = true
+        } else {
+            root.fetchClips(false)
+        }
         if (m === "clipboard" && !cleanupProc.running) cleanupProc.running = true
         life.show()
-        if (!root.previewOn) {
-            inp.forceActiveFocus()
-            Qt.inputMethod.reset()
-        }
+        inp.forceActiveFocus()
+        Qt.inputMethod.reset()
     }
 
     function dismiss() {
         if (!life.open && !life.shown) return
-        root.previewOn = false
         life.hide()
     }
 
     function activate(i) {
-        if (root.previewOn || !life.open) return
+        if (!life.open) return
         const it = root.items[i]
         if (!it) {
             root.dismiss()
+            return
+        }
+        if (root.isClipboard && root.trashView) {
+            root.restoreEntry(i)
             return
         }
         if (root.mode === "clipboard" && it.id !== "") {
@@ -325,17 +394,41 @@ Scope {
 
     Process {
         id: reader
+        property bool keepSelection: false
         command: []
         stdout: StdioCollector {
             onStreamFinished: {
-                root.all = root.mode === "keys" ? root.parseKeybinds(this.text) : root.parseClips(this.text)
+                if (root.mode === "keys") {
+                    root.all = root.parseKeybinds(this.text)
+                    root.loading = false
+                    root.refresh(false)
+                    return
+                }
+                let meta = null
+                try {
+                    meta = JSON.parse(this.text || "{}")
+                } catch (e) {
+                    meta = null
+                }
+                if (meta && typeof meta === "object") {
+                    if (typeof meta.trash === "boolean") root.trashView = meta.trash
+                    root.trashCount = Number(meta.trashCount || 0)
+                    root.activeCount = Number(meta.activeCount || 0)
+                }
+                root.all = root.parseClips(this.text)
                 root.loading = false
-                root.refresh()
+                root.refresh(reader.keepSelection)
             }
         }
     }
 
     Process { id: copyProc; command: [] }
+
+    Process {
+        id: actionProc
+        command: []
+        onExited: root.fetchClips(true)
+    }
 
     Process {
         id: imageProc
@@ -407,20 +500,20 @@ Scope {
 
     onHostedChanged: {
         if (!root.hosted) root.dismiss()
-        else if (Preview.active && Preview.kind === "menu")
-            root.openWith("clipboard", true)
         else if (life.shown)
-            root.openWith(root.mode, false)
+            root.openWith(root.mode)
     }
 
     function surfaceClosed() {
-        root.previewOn = false
         root.query = ""
         inp.text = ""
         root.selected = 0
         root.all = []
         root.items = []
         root.loading = false
+        root.trashView = false
+        root.trashCount = 0
+        root.activeCount = 0
         root.clearPreview()
         root.resetThumbs()
         root.surfaceIdle()
@@ -439,9 +532,9 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: (root.previewOn || life.closing) ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-menu"
-        WlrLayershell.keyboardFocus: life.open && !root.previewOn ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         // dim backdrop (only the Super+A launchers dropped their dialog background)
         Rectangle {
@@ -455,26 +548,6 @@ Scope {
             }
         }
 
-        // soft floating shadows (right-edge folio slides over the dimmed wallpaper)
-        Rectangle {
-            x: panel.x - 12
-            y: panel.y + 10
-            width: panel.width + 24
-            height: panel.height + 20
-            radius: panel.radius + 12
-            color: "#22000000"
-            opacity: Math.min(1, life.progress * 1.4)
-        }
-        Rectangle {
-            x: panel.x - 4
-            y: panel.y + 5
-            width: panel.width + 8
-            height: panel.height + 10
-            radius: panel.radius + 5
-            color: "#3a000000"
-            opacity: Math.min(1, life.progress * 1.4)
-        }
-
         Rectangle {
             id: panel
 
@@ -482,7 +555,7 @@ Scope {
             height: parent.height - ShellLayout.windowTop - root.edge
             y: ShellLayout.windowTop
             x: parent.width - root.panelW - root.edge + (root.panelW + root.edge + 8) * (1 - life.progress)
-            radius: 26
+            radius: 10
             clip: true
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.95) }
@@ -494,24 +567,6 @@ Scope {
             opacity: Math.min(1, life.progress * 1.6)
 
             MouseArea { anchors.fill: parent }
-
-            // soft ambient glow in the lower-right of the folio
-            Rectangle {
-                x: parent.width - 300
-                y: parent.height - 300
-                width: 420
-                height: 420
-                radius: 210
-                color: Theme.alpha(Theme.accent, 0.05)
-            }
-            Rectangle {
-                x: 36
-                y: 270
-                width: 260
-                height: 260
-                radius: 130
-                color: Theme.alpha(Theme.teal, 0.035)
-            }
 
             ColumnLayout {
                 id: body
@@ -542,7 +597,9 @@ Scope {
                         Layout.fillWidth: true
                         text: root.mode === "keys"
                             ? "Super + /  ·  searchable keybind sheet"
-                            : "Super + V  ·  click copies · preview on the right"
+                            : (root.trashView
+                                ? "Trash · click restores · Delete purges · auto-clears after 30 days"
+                                : "Super + V  ·  click copies · Delete moves to trash")
                         color: Theme.muted
                         font.family: Theme.font
                         font.pixelSize: 10
@@ -560,8 +617,79 @@ Scope {
                         Text {
                             id: countLabel
                             anchors.centerIn: parent
-                            text: root.items.length + (root.mode === "keys" ? " binds" : " clips")
+                            text: root.items.length + (root.mode === "keys" ? " binds" : (root.trashView ? " in trash" : " clips"))
                             color: Theme.accent
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                    }
+                    Rectangle {
+                        visible: root.mode === "clipboard" && root.trashCount > 0 && !root.trashView
+                        width: trashPill.implicitWidth + 14
+                        height: 20
+                        radius: 8
+                        color: Theme.alpha(Theme.red, 0.10)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.red, 0.30)
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.toggleTrash()
+                        }
+                        Text {
+                            id: trashPill
+                            anchors.centerIn: parent
+                            text: "󰩹 " + root.trashCount
+                            color: Theme.red
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                    }
+                    Rectangle {
+                        visible: root.mode === "clipboard"
+                        width: controlPill.implicitWidth + 14
+                        height: 20
+                        radius: 8
+                        color: root.trashView
+                            ? Theme.alpha(Theme.accent, 0.20)
+                            : Theme.alpha(Theme.fg, 0.05)
+                        border.width: 1
+                        border.color: root.trashView ? Theme.accent : Theme.alpha(Theme.fg, 0.18)
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.toggleTrash()
+                        }
+                        Text {
+                            id: controlPill
+                            anchors.centerIn: parent
+                            text: root.trashView ? "History" : "Trash"
+                            color: root.trashView ? Theme.accent : Theme.muted
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                    }
+                    Rectangle {
+                        visible: root.mode === "clipboard" && root.trashView && root.trashCount > 0
+                        width: emptyLabel.implicitWidth + 14
+                        height: 20
+                        radius: 8
+                        color: Theme.alpha(Theme.red, 0.12)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.red, 0.34)
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.emptyTrash()
+                        }
+                        Text {
+                            id: emptyLabel
+                            anchors.centerIn: parent
+                            text: "Empty"
+                            color: Theme.red
                             font.family: Theme.font
                             font.pixelSize: 9
                             font.bold: true
@@ -645,6 +773,13 @@ Scope {
                                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                     root.activate(root.selected)
                                     event.accepted = true
+                                } else if (event.key === Qt.Key_Delete) {
+                                    root.deleteSelected()
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_T
+                                        && (event.modifiers & Qt.ControlModifier)) {
+                                    root.toggleTrash()
+                                    event.accepted = true
                                 }
                             }
                         }
@@ -724,6 +859,14 @@ Scope {
                                     if (root.mode === "clipboard" && row.modelData
                                             && row.modelData.isImage)
                                         root.requestThumb(row.modelData)
+                                }
+
+                                // row background / launch target (buttons below
+                                // are declared later so they sit on top)
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.activate(row.index)
                                 }
 
                                 // keybind rows
@@ -816,13 +959,97 @@ Scope {
                                         font.pixelSize: 8
                                         font.letterSpacing: 1.1
                                     }
+
+                                    // active: move to trash · trash: restore / purge
+                                    Rectangle {
+                                        visible: !root.trashView
+                                        Layout.preferredWidth: 24
+                                        Layout.preferredHeight: 24
+                                        radius: 7
+                                        color: delMouse.containsMouse
+                                            ? Theme.alpha(Theme.red, 0.22)
+                                            : Theme.alpha(Theme.fg, 0.05)
+                                        border.width: 1
+                                        border.color: Theme.alpha(Theme.red, 0.32)
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰩹"
+                                            color: Theme.red
+                                            font.family: Theme.font
+                                            font.pixelSize: 12
+                                        }
+                                        MouseArea {
+                                            id: delMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: (mouse) => {
+                                                mouse.accepted = true
+                                                root.trashEntry(row.index)
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        visible: root.trashView
+                                        Layout.preferredWidth: 24
+                                        Layout.preferredHeight: 24
+                                        radius: 7
+                                        color: restoreMouse.containsMouse
+                                            ? Theme.alpha(Theme.green, 0.20)
+                                            : Theme.alpha(Theme.fg, 0.05)
+                                        border.width: 1
+                                        border.color: Theme.alpha(Theme.green, 0.34)
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "↺"
+                                            color: Theme.green
+                                            font.family: Theme.font
+                                            font.pixelSize: 13
+                                        }
+                                        MouseArea {
+                                            id: restoreMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: (mouse) => {
+                                                mouse.accepted = true
+                                                root.restoreEntry(row.index)
+                                            }
+                                        }
+                                    }
+                                    Rectangle {
+                                        visible: root.trashView
+                                        Layout.preferredWidth: 24
+                                        Layout.preferredHeight: 24
+                                        radius: 7
+                                        color: purgeMouse.containsMouse
+                                            ? Theme.alpha(Theme.red, 0.22)
+                                            : Theme.alpha(Theme.fg, 0.05)
+                                        border.width: 1
+                                        border.color: Theme.alpha(Theme.red, 0.32)
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "󰅖"
+                                            color: Theme.red
+                                            font.family: Theme.font
+                                            font.pixelSize: 11
+                                        }
+                                        MouseArea {
+                                            id: purgeMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: (mouse) => {
+                                                mouse.accepted = true
+                                                root.purgeEntry(row.index)
+                                            }
+                                        }
+                                    }
                                 }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.activate(row.index)
-                                }
                             }
                         }
 
@@ -845,7 +1072,8 @@ Scope {
                                     ? "loading…"
                                     : (root.query !== ""
                                         ? "no matches"
-                                        : (root.mode === "keys" ? "no keybinds" : "clipboard is empty"))
+                                        : (root.mode === "keys" ? "no keybinds"
+                                            : (root.trashView ? "trash is empty" : "clipboard is empty")))
                                 color: Theme.muted
                                 font.family: Theme.font
                                 font.pixelSize: 11
@@ -1004,7 +1232,9 @@ Scope {
                         Layout.fillWidth: true
                         text: root.mode === "keys"
                             ? "↑↓ / PgUp PgDn select · esc close"
-                            : "↑↓ / PgUp PgDn select · ↵ copy to clipboard · esc close"
+                            : (root.trashView
+                                ? "↑↓ select · ↵ restore · Del purge · esc close"
+                                : "↑↓ / PgUp PgDn select · ↵ copy · Del trash · esc close")
                         color: Theme.dim
                         font.family: Theme.font
                         font.pixelSize: 9
@@ -1024,20 +1254,7 @@ Scope {
         }
     }
 
-    Connections {
-        target: Preview
-        function onChanged() {
-            if (!root.hosted) return
-            if (Preview.active && Preview.kind === "menu")
-                root.openWith("clipboard", true)
-            else if (root.previewOn)
-                root.dismiss()
-        }
-    }
-
     Component.onCompleted: {
-        if (root.hosted && Preview.active && Preview.kind === "menu")
-            root.openWith("clipboard", true)
         if (!cleanupProc.running) cleanupProc.running = true
     }
 }

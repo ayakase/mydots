@@ -25,8 +25,6 @@ QtObject {
     // intent / hover timings (debounce, not animation lifecycle)
     readonly property int hoverIn: 80
     readonly property int hoverOut: 280
-    readonly property int previewDebounce: 380  // pointer must rest this long before preview
-    readonly property int previewLeave: 120     // grace period while moving between tiles
     readonly property int focusDelay: 70
     readonly property int hoverSelect: 240  // wait before hover moves selection
     readonly property int stagger: 16

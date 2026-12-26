@@ -19,8 +19,8 @@ QtObject {
 
     readonly property var launcherOptions: [
         { id: "dial", label: "Radial dial", desc: "orbiting icon ring" },
-        { id: "grid", label: "Sticker grid", desc: "tilted washi tiles" },
-        { id: "list", label: "Petal rolodex", desc: "focus carousel" }
+        { id: "spiral", label: "Spiral", desc: "two-arm galaxy" },
+        { id: "vortex", label: "Vortex", desc: "depth coil" }
     ]
 
     readonly property var powerOptions: [
@@ -40,17 +40,10 @@ QtObject {
     property string power: "tiles"
     property string menu: "folio"
 
-    // transient preview overrides: used while the pointer rests on a layout
-    // option so the real bar / launcher / power menu / card is shown
-    property string previewBar: ""
-    property string previewLauncher: ""
-    property string previewPower: ""
-    property string previewMenu: ""
-
-    readonly property string activeBar: previewBar !== "" ? previewBar : bar
-    readonly property string activeLauncher: previewLauncher !== "" ? previewLauncher : launcher
-    readonly property string activePower: previewPower !== "" ? previewPower : power
-    readonly property string activeMenu: previewMenu !== "" ? previewMenu : menu
+    readonly property string activeBar: bar
+    readonly property string activeLauncher: launcher
+    readonly property string activePower: power
+    readonly property string activeMenu: menu
 
     property bool ready: false
 
@@ -83,32 +76,6 @@ QtObject {
         return !!list && !!list.find(o => o.id === id)
     }
 
-    function previewPart(part, id) {
-        if (!root.validOption(part, id)) return
-        if (part === "bar" && root.activeBar !== id) Panels.close()
-        if (part === "bar") root.previewBar = id
-        else if (part === "launcher") root.previewLauncher = id
-        else if (part === "power") root.previewPower = id
-        else if (part === "menu") root.previewMenu = id
-    }
-
-    function clearPreview(part) {
-        if (part === "bar") {
-            if (root.previewBar !== "") Panels.close()
-            root.previewBar = ""
-        } else if (part === "launcher") root.previewLauncher = ""
-        else if (part === "power") root.previewPower = ""
-        else if (part === "menu") root.previewMenu = ""
-    }
-
-    function clearAllPreviews() {
-        if (root.previewBar !== "") Panels.close()
-        root.previewBar = ""
-        root.previewLauncher = ""
-        root.previewPower = ""
-        root.previewMenu = ""
-    }
-
     function setPart(part, id) {
         const lists = {
             "bar": root.barOptions,
@@ -118,7 +85,6 @@ QtObject {
         }
         const list = lists[part]
         if (!list || !list.find(o => o.id === id)) return false
-        root.clearPreview(part)
         if (part === "bar" && root.bar === id) return true
         if (part === "launcher" && root.launcher === id) return true
         if (part === "power" && root.power === id) return true
@@ -142,10 +108,10 @@ QtObject {
         root.bar = "scoop"
         root.menu = "folio"
         if (name === "aero") {
-            root.launcher = "grid"
+            root.launcher = "vortex"
             root.power = "orb"
         } else if (name === "sakura") {
-            root.launcher = "list"
+            root.launcher = "spiral"
             root.power = "list"
         } else if (name === "scifi") {
             root.launcher = "dial"
@@ -184,8 +150,13 @@ QtObject {
                 let migrate = false
                 if (s) {
                     const ok = (list, v) => !!list.find(o => o.id === v)
+                    const legacyLauncher = { grid: "vortex", list: "spiral" }
                     if (ok(root.barOptions, s.bar)) root.bar = s.bar
                     if (ok(root.launcherOptions, s.launcher)) root.launcher = s.launcher
+                    else if (legacyLauncher[s.launcher]) {
+                        root.launcher = legacyLauncher[s.launcher]
+                        migrate = true
+                    }
                     if (ok(root.powerOptions, s.power)) root.power = s.power
                     if (ok(root.menuOptions, s.menu)) root.menu = s.menu
                     else migrate = true

@@ -1,4 +1,4 @@
-// Host.qml — wrapper so the launchers component can be loaded as a visual item.
+// Host.qml — wrapper so the launcher component can be loaded as a visual item.
 import QtQuick
 import "."
 
