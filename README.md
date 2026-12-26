@@ -36,7 +36,7 @@ not vendored — install them from the list below.
 |---|---|---|
 | Compositor | Hyprland (animations, workspaces, binds, rules) | `.config/hypr/hyprland.lua` |
 | Shell | Quickshell: bar, launcher, power, lock, menus, notifications | `.config/quickshell/mydots/` |
-| Shell data | small Python helpers (stats, bluetooth, cava, openrouter, opencode, wallpapers) | `.config/quickshell/mydots/scripts/` |
+| Shell data | small Python helpers (stats, bluetooth, cava, openrouter, opencode, wallpapers, aura) + SQLite state | `.config/quickshell/mydots/scripts/` |
 | Idle / night light | `hypridle`, `hyprsunset` | `.config/hypr/` |
 | Wallpaper | `awww` | `share/mydots/bin/wallpaper-start.sh` |
 | Clipboard | own history in `mydots.db` + `wl-clipboard` + `wl-clip-persist` | `.config/quickshell/mydots/scripts/state.py` |
@@ -147,7 +147,8 @@ Full list: `.config/quickshell/mydots/data/keybinds.txt`
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
 | `Super + /` | keybind sheet |
-| `Super + U` | shell menu (colours + layout) |
+| `Super + U` | shell menu (Color / Appearance / System) |
+| `Super + Shift + U` | cycle shell-menu tabs (while open) |
 | `Super + L` | lock (PAM) |
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + A` | app back (browser history) |
@@ -168,6 +169,7 @@ home/.config/quickshell/mydots/
         SystemStats.qml Panels.qml SurfaceState.qml SurfaceHost.qml
         LockScreen.qml ShellMenu.qml Notifications.qml NotificationCard.qml
         SystemSettings.qml ShellSystemTab.qml SliderRow.qml ToggleChip.qml
+        Aura.qml AuraSection.qml OptionChip.qml
     palettes/palettes.json         colour presets (sci-fi / aero / sakura families)
     layouts/bars/scoop/            self-contained top bar family: Bar, BarSpace, Host,
                                    BandSlot, BandDrop, BlobBackdrop, BlobPhysics,
@@ -176,7 +178,7 @@ home/.config/quickshell/mydots/
     layouts/launchers/             dial · grid
     layouts/power/                 tiles · orb · list
     layouts/menus/folio/           fixed right-side glass clipboard + keybind drawer
-    scripts/                       data helpers (python); state.py = single SQLite state store
+    scripts/                       data helpers (python); state.py = SQLite state store, aura.py = Aura lighting
     data/keybinds.txt              keybind sheet source
 home/.config/zsh/                  zsh bootstrap, aliases, functions
 home/.config/kitty/                terminal
@@ -189,8 +191,8 @@ home/.local/share/mydots/          session scripts + wallpaper
 `Super + U` opens the classic dark-card drawer (dimmed backdrop + opaque card,
 radius 10 like app windows, no drop shadow) from the left edge, top-aligned
 with the tiled windows below the bar (`ShellLayout.windowTop`, 52 logical px).
-The card has three tabs: **Color**
-(first, and the default), **Appearance** and **System**. Clicking a tab pill
+The card has three tabs: **Color** (first, and the default), **Appearance**
+and **System**. Clicking a tab pill
 or pressing `Shift+Super+U` cycles them: the active pill and the three page
 columns share one 280 ms eased slide (instant under reduced motion) while the
 card height eases to the active page. `Tab` / `Shift+Tab` jump between
@@ -222,8 +224,8 @@ between DISPLAY / SOUND / POINTER.
 On a focused slider, `Shift+←` / `Shift+↓` and `Shift+→` / `Shift+↑` step by
 roughly 1/10 of the range snapped to the slider's step grid, while
 `Ctrl+←` / `Ctrl+↓` jump to the minimum and `Ctrl+→` / `Ctrl+↑` jump to the
-maximum. Hardware writes are throttled so dragging
-does not spawn a process per pixel. Pointer settings are persisted to
+maximum. Hardware writes are throttled so dragging does not spawn a process
+per pixel. Pointer settings are persisted to
 the `system` key in `~/.local/state/mydots/mydots.db` and pushed to the
 running compositor with
 `hyprctl eval` (`hl.config(...)` for global sensitivity + touchpad options,
@@ -246,12 +248,13 @@ The **Color** tab holds **COLOURS**, **CUSTOM** (base + accent swatches) and
 mode chips for the device's supported effects (`SupportedBasicModes`; on the
 GA402RJ this is Static, Breathe, RainbowCycle, RainbowWave and Pulse —
 single-zone, no per-key effects), colour / second colour swatches, speed and
-wave direction. Aura state
-is read from `xyz.ljones.Aura` and changes are applied through `asusctl` by
-`scripts/aura.py`, keeping the System tab keyboard backlight level intact.
+wave direction. Aura state is read from `xyz.ljones.Aura` and changes are
+applied through `asusctl` by `scripts/aura.py`, keeping the System tab
+keyboard backlight level intact.
 The **Appearance** tab holds **OVERLAY**, **TOP BAR**, **LAUNCHER**,
 **POWER MENU** and **WALLPAPER** (scroll with the wheel if the screen is
-short). **Hovering does nothing**; keyboard navigation is section-based:
+short). **Hovering never previews or applies anything**; keyboard navigation
+is section-based:
 
 - Arrow keys move inside the focused section (`←→` within rows; `↑↓` between
   rows in the palette/custom/wallpaper grids, or between options in a layout
@@ -280,8 +283,8 @@ top bar (the OpenCode pill remains).
 IPC can open straight to a page: `theme menu` opens the remembered tab,
 `theme system` opens System, `theme tab color` slides to Color and
 `theme tab appearance` to Appearance (legacy `custom` maps to Color);
-`layout menu` opens Appearance scrolled to the layout section. Wallpaper style can be driven with
-`qs -c mydots ipc call wallpaper style louver` / `current`.
+`layout menu` opens Appearance scrolled to the layout section. Wallpaper style
+can be driven with `qs -c mydots ipc call wallpaper style louver` / `current`.
 
 ### Colours (select, click/Enter applies)
 

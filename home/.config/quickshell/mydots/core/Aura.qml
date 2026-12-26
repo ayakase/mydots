@@ -1,4 +1,4 @@
-// Aura.qml — ASUS Aura keyboard lighting state for the Super+U System tab.
+// Aura.qml — ASUS Aura keyboard lighting state for the Super+U Color tab.
 //
 // State comes from asusd's D-Bus Aura interface (via scripts/aura.py) and
 // changes are applied through asusctl, so the shell and asusd stay in sync.
