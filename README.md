@@ -45,7 +45,7 @@ Optional packages:
 - `asusctl` — Aura keyboard lighting controls in the Color tab
 - `cava` — audio visualiser
 - `pacman-contrib` — update counter (`checkupdates`)
-- `dolphin` — file manager bound to `Super + E`
+- `nautilus` — file manager bound to `Super + E`
 - `ttf-nerd-fonts-symbols` — extra icons
 
 ## Install

@@ -250,10 +250,10 @@ hl.layer_rule({
 -- ----------------------------------------------------------------------------
 -- Window rules
 -- ----------------------------------------------------------------------------
--- Dolphin is intentionally NOT in the floating class list: the live user
--- config forcibly unsets floating for org.kde.dolphin in a window.open hook.
-local floating_class = "^(Bitwarden|org\\.keepassxc\\.KeePassXC|hyprland-share-picker|blueman-manager|pavucontrol-qt|com\\.gabm\\.satty|vlc|kvantummanager|qt6ct|qt[56]ct|nwg-(look|displays)|org\\.kde\\.ark|org\\.pulseaudio\\.pavucontrol|nm-(applet|connection-editor)|hyprpolkitagent|console-dropdown|.*dialog.*|[Xx]dg-desktop-portal-gtk|org\\.freedesktop\\.impl\\.portal\\.desktop\\.(hyprland|gtk))$"
-local floating_title = "^(Progress Dialog — Dolphin|Copying — Dolphin|Choose Files|Save As|Confirm to replace files|File Operation Progress|Open|Authentication Required|Add Folder to Workspace|File Upload.*|Choose wallpaper.*|Library.*|.*dialog.*|Open File|Volume Control|Save As.*|File Already Exists — Dolphin)$"
+-- Nautilus is intentionally NOT in the floating class list; it tiles like
+-- a normal file manager.
+local floating_class = "^(Bitwarden|org\\.keepassxc\\.KeePassXC|hyprland-share-picker|blueman-manager|pavucontrol-qt|com\\.gabm\\.satty|vlc|qt6ct|qt[56]ct|nwg-(look|displays)|org\\.pulseaudio\\.pavucontrol|nm-(applet|connection-editor)|hyprpolkitagent|console-dropdown|.*dialog.*|[Xx]dg-desktop-portal-gtk|org\\.freedesktop\\.impl\\.portal\\.desktop\\.(hyprland|gtk))$"
+local floating_title = "^(Choose Files|Save As|Confirm to replace files|File Operation Progress|Open|Authentication Required|Add Folder to Workspace|File Upload.*|Choose wallpaper.*|Library.*|.*dialog.*|Open File|Volume Control|Save As.*)$"
 local pinned_title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture(.*))$"
 local modal_class = "^(pinentry-.*)$"
 local modal_title = "^(Choose Files|Open File|Save As.*|File Operation Progress|Authentication Required|File Upload.*)$"
@@ -261,7 +261,7 @@ local modal_initial_title = "^(Open File|Save As.*)$"
 
 hl.window_rule({
   name = "static_filemanagers_fullscreen",
-  match = { class = "^(.*pcmanfm-qt.*)$|^(.*nemo.*)$|^(.*ark.*)$|.*Nautilus.*" },
+  match = { class = "^(.*pcmanfm-qt.*)$|^(.*nemo.*)$|.*Nautilus.*" },
   opaque = true,
   float = false,
 })
@@ -316,7 +316,6 @@ hl.window_rule({
 
 -- Per-application opacity rules (live user config)
 local opacity_rules = {
-  { name = "dolphin", class = "org.kde.dolphin", opacity = "0.97 override 0.97 override 0.97 override" },
   { name = "kitty", class = "kitty", opacity = "1.00 override 1.00 override 1.00 override" },
   { name = "vivaldi-stable", class = "vivaldi-stable", opacity = "1.00 override 1.00 override 1.00 override" },
   { name = "com.microsoft.VSCode", class = "com.microsoft.VSCode", opacity = "0.92 override 0.92 override 0.92 override" },
@@ -436,7 +435,7 @@ local MOD = "SUPER"
 -- Binds
 -- ----------------------------------------------------------------------------
 hl.bind(MOD .. " + Return", hl.dsp.exec_cmd("kitty"), { description = "[Launcher|Apps] terminal emulator" })
-hl.bind(MOD .. " + E", hl.dsp.exec_cmd("dolphin"), { description = "[Launcher|Apps] file explorer" })
+hl.bind(MOD .. " + E", hl.dsp.exec_cmd("nautilus --new-window"), { description = "[Launcher|Apps] file explorer" })
 hl.bind(MOD .. " + B", hl.dsp.exec_cmd("vivaldi"), { description = "[Launcher|Apps] browser" })
 hl.bind(MOD .. " + C", hl.dsp.exec_cmd("code"), { description = "[Launcher|Apps] text editor" })
 hl.bind("CTRL + SHIFT + ESCAPE", hl.dsp.exec_cmd("kitty -e btop"), { description = "[Launcher|Apps] system monitor" })
@@ -480,7 +479,7 @@ hl.bind(MOD .. " + J", hl.dsp.layout("togglesplit"), { description = "[Layout] t
 -- Launchers (Quickshell launcher: app finder + window switcher)
 hl.bind(MOD .. " + A", hl.dsp.exec_cmd("qs -c mydots ipc call launcher apps"), { description = "[Launcher] application finder" })
 hl.bind(MOD .. " + TAB", hl.dsp.exec_cmd("qs -c mydots ipc call launcher windows"), { description = "[Launcher] window switcher" })
-hl.bind(MOD .. " + SHIFT + E", hl.dsp.exec_cmd("dolphin"), { description = "[Launcher] file manager" })
+hl.bind(MOD .. " + SHIFT + E", hl.dsp.exec_cmd("nautilus --new-window"), { description = "[Launcher] file manager" })
 hl.bind(MOD .. " + slash", hl.dsp.exec_cmd("qs -c mydots ipc call keys open"), { description = "[Launcher] keybinding hint" })
 hl.bind(MOD .. " + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard history" })
 hl.bind(MOD .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard manager" })
@@ -593,7 +592,7 @@ if os.getenv("MYDOTS_TEST") == "1" then
     hl.bind("v", test_exec("qs -c mydots ipc call clipboard open"), { description = "[Preview test] clipboard" })
     hl.bind("k", test_exec("qs -c mydots ipc call keys open"), { description = "[Preview test] keybind sheet" })
     hl.bind("n", test_exec("notify-send 'Static rice' 'Test notification from preview'"), { description = "[Preview test] notification" })
-    hl.bind("d", test_exec("dolphin"), { description = "[Preview test] dolphin" })
+    hl.bind("d", test_exec("nautilus --new-window"), { description = "[Preview test] nautilus" })
     hl.bind("b", test_exec("firefox"), { description = "[Preview test] firefox" })
     hl.bind("c", test_exec("code"), { description = "[Preview test] code" })
     hl.bind("m", test_exec("kitty -e btop"), { description = "[Preview test] btop" })

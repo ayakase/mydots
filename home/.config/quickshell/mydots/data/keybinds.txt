@@ -1,5 +1,5 @@
 SUPER + RETURN            Terminal (kitty)
-SUPER + E                 File manager (dolphin)
+SUPER + E                 File manager (nautilus)
 SUPER + B                 Browser (vivaldi)
 SUPER + C                 Editor (code)
 CTRL + SHIFT + ESC        System monitor (btop)
