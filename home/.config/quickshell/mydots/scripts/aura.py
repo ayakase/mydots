@@ -144,8 +144,18 @@ def apply(args):
     else:
         cmd = base + ["pulse", "-c", colour1]
 
+    before = status()
+    before_brightness = int(before.get("brightness", -1)) if before.get("available") else -1
+
     r = run(cmd, timeout=6)
     result = status()
+    if r.returncode == 0 and 0 <= before_brightness <= 3 and result.get("available") \
+            and int(result.get("brightness", -1)) != before_brightness:
+        # aura effect commands can fall back to asusd's saved brightness; keep
+        # the level chosen from the System tab (brightnessctl writes sysfs only).
+        level = ("off", "low", "med", "high")[before_brightness]
+        run(["asusctl", "leds", "set", level], timeout=4)
+        result = status()
     result["ok"] = r.returncode == 0
     if r.returncode != 0:
         result["error"] = (r.stderr or r.stdout or "").strip()

@@ -45,7 +45,9 @@ Scope {
     property int focusIndex: 0
     property int customRow: 0
     property int customCol: 0
-    readonly property var colorSections: ["colours", "custom"]
+    readonly property var colorSections: Aura.available
+        ? ["colours", "custom", "aura"]
+        : ["colours", "custom"]
     readonly property var appearanceSections: [
         "overlay", "bar", "launcher", "power", "wallpaper"
     ]
@@ -138,6 +140,7 @@ Scope {
         }
         if (root.tab === "color") {
             if (root.focusArea === "custom") root.scrollToItem(customAnchor)
+            else if (root.focusArea === "aura") root.scrollToItem(auraSection)
             else root.scrollToItem(coloursAnchor)
             return
         }
@@ -168,6 +171,10 @@ Scope {
                 root.customRow = Colorway.custom.base === "light" ? 1 : 0
                 root.customCol = 0
             }
+        } else if (area === "aura") {
+            root.focusArea = "aura"
+            root.focusIndex = 0
+            auraSection.resetFocus()
         } else if (area === "wallpaper") {
             root.focusArea = "wallpaper"
             root.focusIndex = index !== undefined ? index : root.currentWallpaperIndex()
@@ -240,6 +247,9 @@ Scope {
                     root.customCol = Math.min(root.customCol, root.baseChoices.length - 1)
                 }
             }
+        } else if (root.focusArea === "aura") {
+            if (dx !== 0) auraSection.adjust(dx > 0 ? 1 : -1, "normal")
+            else if (dy !== 0) auraSection.moveControl(dy)
         } else if (root.focusArea === "bar" || root.focusArea === "launcher"
                 || root.focusArea === "power") {
             const list = root.optionListFor(root.focusArea)
@@ -263,6 +273,8 @@ Scope {
                 root.commitCustom(root.baseChoices[root.customCol].id, Colorway.custom.accent)
             else
                 root.commitCustom(Colorway.custom.base, Colorway.accentSwatches[root.customCol])
+        } else if (root.focusArea === "aura") {
+            auraSection.activate()
         } else if (root.focusArea === "bar" || root.focusArea === "launcher"
                 || root.focusArea === "power") {
             const list = root.optionListFor(root.focusArea)
@@ -360,6 +372,7 @@ Scope {
             } else if (next === "color") {
                 root.focusArea = "colours"
                 root.cursor = root.committedIndex()
+                Aura.refresh()
             } else {
                 root.focusArea = "overlay"
                 root.focusIndex = 0
@@ -397,6 +410,7 @@ Scope {
         }
         root.setTab(targetTab, false, true)
         root.scrollTarget = scroll
+        if (targetTab === "color") Aura.refresh()
         if (targetTab === "system") {
             systemTab.resetFocus(0)
         } else if (targetTab === "color") {
@@ -464,6 +478,14 @@ Scope {
     }
 
     property Process tabSaveProc: Process { command: [] }
+
+    Connections {
+        target: Aura
+        function onAvailableChanged() {
+            if (!Aura.available && root.focusArea === "aura")
+                root.setFocusArea("colours")
+        }
+    }
 
     Component.onCompleted: root.tabLoadProc.running = true
 
@@ -936,6 +958,16 @@ Scope {
                                                 }
                                             }
                                         }
+                                    }
+                                }
+                                AuraSection {
+                                    id: auraSection
+                                    active: root.tab === "color" && root.open
+                                        && root.focusArea === "aura"
+                                    onFocusRequested: (id) => {
+                                        root.focusArea = "aura"
+                                        auraSection.setControl(id)
+                                        Qt.callLater(root.ensureFocusVisible)
                                     }
                                 }
                             }

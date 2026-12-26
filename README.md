@@ -63,7 +63,7 @@ sudo pacman -S --needed ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
 
 Optional:
 
-- `asusctl` — ASUS ROG Aura keyboard lighting controls in the System tab
+- `asusctl` — ASUS ROG Aura keyboard lighting controls in the Color tab
 - `cava` — visualiser next to the media widget
 - `pacman-contrib` — `checkupdates` for the update counter
 - `dolphin` — file manager bound to `Super+E`
@@ -206,12 +206,6 @@ Live controls — every slider applies immediately, no commit step:
 - **Display** — screen brightness (`brightnessctl`, 1–100%) and keyboard
   backlight (`asus::kbd_backlight`: Off / Low / Med / High on this laptop; the
   row hides when no `*kbd_backlight` LED is present).
-- **Aura** — ASUS ROG keyboard lighting (shown when asusd exposes an Aura
-  D-Bus device): mode chips for the device's supported effects (Static,
-  Breathe, Cycle, Wave, Pulse), colour / second colour swatches, speed and
-  wave direction. State is read from `xyz.ljones.Aura` and changes are applied
-  through `asusctl` by `scripts/aura.py`, so the shell stays in sync with
-  asusd's persisted `aura_*.ron` configuration.
 - **Sound** — output volume + mute and microphone volume + mute (`wpctl`;
   muted rows light the mute chip in red).
 - **Pointer** — mouse speed (`input:sensitivity`, shown as `(1 + value)×`,
@@ -224,11 +218,11 @@ Live controls — every slider applies immediately, no commit step:
 Sliders support click, drag and wheel; keyboard navigation moves the focus
 up/down between controls, `←`/`→` adjust the focused slider or cycle the
 focused chip, `Enter` toggles mute/switches, and `Tab` / `Shift+Tab` move
-between DISPLAY / AURA / SOUND / POINTER (AURA is skipped when unavailable).
+between DISPLAY / SOUND / POINTER.
 On a focused slider, `Shift+←` / `Shift+↓` and `Shift+→` / `Shift+↑` step by
 roughly 1/10 of the range snapped to the slider's step grid, while
 `Ctrl+←` / `Ctrl+↓` jump to the minimum and `Ctrl+→` / `Ctrl+↑` jump to the
-maximum. Aura rows are adjusted with `←`/`→` and `Enter`. Hardware writes are throttled so dragging
+maximum. Hardware writes are throttled so dragging
 does not spawn a process per pixel. Pointer settings are persisted to
 the `system` key in `~/.local/state/mydots/mydots.db` and pushed to the
 running compositor with
@@ -247,7 +241,12 @@ qs -c mydots ipc call system brightness 80    # kbd 0..3, volume / mic 0..100
 qs -c mydots ipc call system mute             # micmute, natural true|false, tap true|false
 ```
 
-The **Color** tab holds **COLOURS** and **CUSTOM** (base + accent swatches).
+The **Color** tab holds **COLOURS**, **CUSTOM** (base + accent swatches) and
+**AURA** — ASUS ROG keyboard lighting when asusd exposes an Aura D-Bus device:
+mode chips for the device's supported effects (Static, Breathe, Cycle, Wave,
+Pulse), colour / second colour swatches, speed and wave direction. Aura state
+is read from `xyz.ljones.Aura` and changes are applied through `asusctl` by
+`scripts/aura.py`, keeping the System tab keyboard backlight level intact.
 The **Appearance** tab holds **OVERLAY**, **TOP BAR**, **LAUNCHER**,
 **POWER MENU** and **WALLPAPER** (scroll with the wheel if the screen is
 short). **Hovering does nothing**; keyboard navigation is section-based:
@@ -287,7 +286,8 @@ IPC can open straight to a page: `theme menu` opens the remembered tab,
 Nothing changes on hover. Arrow keys move the highlight over the palette grid;
 `Enter` applies the highlighted palette, and clicking a tile (or a
 Dark/Light chip / accent swatch) applies it immediately. `Tab` moves on to the
-`CUSTOM` section (base Dark/Light + 12 accent swatches). Presets live in
+`CUSTOM` section (base Dark/Light + 12 accent swatches), then `AURA`.
+`AURA` rows are adjusted with `←`/`→` and `Enter`. Presets live in
 `palettes/palettes.json`:
 
 - **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)

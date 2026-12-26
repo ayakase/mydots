@@ -18,4 +18,5 @@ singleton SystemSettings 1.0 SystemSettings.qml
 SliderRow 1.0 SliderRow.qml
 ToggleChip 1.0 ToggleChip.qml
 OptionChip 1.0 OptionChip.qml
+AuraSection 1.0 AuraSection.qml
 ShellSystemTab 1.0 ShellSystemTab.qml
