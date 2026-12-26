@@ -1,6 +1,5 @@
-// ImeOsd.qml — fcitx5 input-method HUD, shown while Super+Space is held.
+// ImeOsd.qml — centered fcitx5 logo while Super+Space is held.
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -11,8 +10,6 @@ Scope {
     id: root
 
     property string imName: ""
-    property string title: "Input method"
-    property string code: ""
     property double lastHiddenAt: 0
 
     readonly property var targetScreen: {
@@ -35,26 +32,9 @@ Scope {
         onTriggered: life.hide()
     }
 
-    function setIm(name) {
-        root.imName = name || ""
-        if (root.imName === "bamboo") {
-            root.title = "Bamboo (Telex)"
-            root.code = "VI"
-        } else if (root.imName === "keyboard-us") {
-            root.title = "English (US)"
-            root.code = "EN"
-        } else if (root.imName === "mozc") {
-            root.title = "Mozc"
-            root.code = "JA"
-        } else {
-            root.title = root.imName !== "" ? root.imName : "Input method"
-            root.code = ""
-        }
-    }
-
     function show(name) {
         if (Date.now() - root.lastHiddenAt < 120) return
-        root.setIm(name)
+        root.imName = name || ""
         life.show()
         safety.restart()
     }
@@ -74,9 +54,7 @@ Scope {
                 visible: life.shown,
                 open: life.open,
                 progress: Number(life.progress.toFixed(4)),
-                im: root.imName,
-                title: root.title,
-                code: root.code
+                im: root.imName
             })
         }
     }
@@ -87,62 +65,40 @@ Scope {
         visible: life.shown
         screen: root.targetScreen
         anchors {
+            top: true
             bottom: true
             left: true
             right: true
         }
-        implicitHeight: 140
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "quickshell-ime"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        mask: Region {}
 
         Rectangle {
             id: card
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 70 - (1 - life.progress) * 10
-            width: content.implicitWidth + 40
-            height: 44
-            radius: 14
+            anchors.centerIn: parent
+            width: 132
+            height: 132
+            radius: 26
             color: Theme.bg
             border.width: 1
             border.color: Theme.line
             opacity: life.progress
-            scale: 0.96 + 0.04 * life.progress
-            transformOrigin: Item.Bottom
+            scale: 0.92 + 0.08 * life.progress
 
-            RowLayout {
-                id: content
+            Image {
                 anchors.centerIn: parent
-                spacing: 10
-
-                Rectangle {
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: root.imName !== "keyboard-us" && root.imName !== ""
-                        ? Theme.accent : Theme.dim
-                }
-
-                Text {
-                    text: root.title
-                    color: Theme.fg
-                    font.family: Theme.font
-                    font.pixelSize: 13
-                    font.bold: true
-                }
-
-                Text {
-                    visible: root.code !== ""
-                    text: root.code
-                    color: Theme.accent
-                    font.family: Theme.font
-                    font.pixelSize: 10
-                    font.bold: true
-                }
+                width: 104
+                height: 104
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                sourceSize.width: 256
+                sourceSize.height: 256
+                source: Quickshell.iconPath("org.fcitx.Fcitx5")
             }
         }
     }
