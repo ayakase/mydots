@@ -10,6 +10,9 @@ Scope {
     id: root
 
     property string imName: ""
+    property string iconName: "input-keyboard"
+    property string iconSource: "file://" + Quickshell.env("HOME")
+        + "/.local/share/icons/Tela-circle-dracula/scalable/devices/input-keyboard.svg"
     property double lastHiddenAt: 0
 
     readonly property var targetScreen: {
@@ -32,9 +35,22 @@ Scope {
         onTriggered: life.hide()
     }
 
+    function iconPathFor(name) {
+        if (name === "bamboo")
+            return "file:///usr/share/icons/hicolor/scalable/apps/org.fcitx.Fcitx5.fcitx_bamboo.svg"
+        if (name === "mozc")
+            return "file:///usr/share/icons/hicolor/128x128/apps/org.fcitx.Fcitx5.fcitx_mozc.png"
+        return "file://" + Quickshell.env("HOME")
+            + "/.local/share/icons/Tela-circle-dracula/scalable/devices/input-keyboard.svg"
+    }
+
     function show(name) {
         if (Date.now() - root.lastHiddenAt < 120) return
         root.imName = name || ""
+        if (root.imName === "bamboo") root.iconName = "fcitx_bamboo"
+        else if (root.imName === "mozc") root.iconName = "fcitx_mozc"
+        else root.iconName = "input-keyboard"
+        root.iconSource = root.iconPathFor(root.imName)
         life.show()
         safety.restart()
     }
@@ -54,7 +70,8 @@ Scope {
                 visible: life.shown,
                 open: life.open,
                 progress: Number(life.progress.toFixed(4)),
-                im: root.imName
+                im: root.imName,
+                icon: root.iconName
             })
         }
     }
@@ -98,7 +115,7 @@ Scope {
                 smooth: true
                 sourceSize.width: 256
                 sourceSize.height: 256
-                source: Quickshell.iconPath("org.fcitx.Fcitx5")
+                source: root.iconSource
             }
         }
     }
