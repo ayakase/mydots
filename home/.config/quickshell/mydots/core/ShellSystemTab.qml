@@ -95,15 +95,16 @@ Column {
         root.controlIndex = ((root.controlIndex + delta) % n + n) % n
     }
 
-    function adjust(delta) {
+    function adjust(delta, mode) {
         const id = root.focusedId
-        if (id === "brightness") brightnessSlider.adjust(delta)
-        else if (id === "kbd") kbdSlider.adjust(delta)
-        else if (id === "volume") volumeSlider.adjust(delta)
-        else if (id === "mic") micSlider.adjust(delta)
-        else if (id === "mouse") mouseSlider.adjust(delta)
-        else if (id === "touchpad") touchpadSpeedSlider.adjust(delta)
-        else if (id === "scroll") touchpadScrollSlider.adjust(delta)
+        const m = mode || "normal"
+        if (id === "brightness") brightnessSlider.adjust(delta, m)
+        else if (id === "kbd") kbdSlider.adjust(delta, m)
+        else if (id === "volume") volumeSlider.adjust(delta, m)
+        else if (id === "mic") micSlider.adjust(delta, m)
+        else if (id === "mouse") mouseSlider.adjust(delta, m)
+        else if (id === "touchpad") touchpadSpeedSlider.adjust(delta, m)
+        else if (id === "scroll") touchpadScrollSlider.adjust(delta, m)
         else if (id === "natural") SystemSettings.setTouchpadNatural(!SystemSettings.touchpadNatural)
         else if (id === "tap") SystemSettings.setTouchpadTap(!SystemSettings.touchpadTap)
         else if (id === "auraMode") Aura.cycleMode(delta > 0 ? 1 : -1)

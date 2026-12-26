@@ -3,7 +3,8 @@
 // Purely presentational: the owner passes `value` and reacts to edited(v).
 // While dragging, the knob follows a local copy so a slow external state poll
 // cannot tug it back under the pointer. Supports click, drag and wheel; the
-// optional trailing button is used for mute toggles.
+// optional trailing button is used for mute toggles. Shift+arrow steps by
+// ~1/10 of the range (snapped to the step grid); Ctrl+arrow jumps to min/max.
 import QtQuick
 import QtQuick.Layouts
 import "."
@@ -51,8 +52,22 @@ Item {
         if (v !== root.value) root.edited(v)
     }
 
-    function adjust(delta) {
-        const v = root.quantize(root.displayValue + (delta > 0 ? 1 : -1) * root.step)
+    function coarseStep() {
+        const st = root.step > 0 ? root.step : 0.01
+        const span = Math.max(0, root.max - root.min)
+        const steps = Math.max(1, Math.round((span / 10) / st))
+        return Number((steps * st).toFixed(4))
+    }
+
+    function adjust(delta, mode) {
+        const dir = delta > 0 ? 1 : -1
+        let v
+        if (mode === "min") v = root.min
+        else if (mode === "max") v = root.max
+        else if (mode === "coarse")
+            v = root.quantize(root.displayValue + dir * root.coarseStep())
+        else
+            v = root.quantize(root.displayValue + dir * root.step)
         if (v !== root.value) root.edited(v)
     }
 

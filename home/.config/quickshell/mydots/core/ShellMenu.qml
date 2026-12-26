@@ -1,10 +1,10 @@
-// ShellMenu.qml — the Super+U control drawer. Two pages sharing a horizontal
-// slide: Custom (colours / custom palette / layouts / wallpaper style) and
-// System (live hardware + pointer controls).
+// ShellMenu.qml — the Super+U control drawer. Three pages sharing a horizontal
+// slide: Color (palettes + custom colours), Appearance (panel overlay, layouts,
+// wallpaper style) and System (live hardware + pointer controls).
 //
 // Keyboard: arrows move inside the focused section, Tab / Shift+Tab jump to
-// the next / previous section, Enter activates, Shift+Super+U flips between
-// Custom and System. Hover never previews or applies anything.
+// the next / previous section, Enter activates, Shift+Super+U cycles tabs.
+// Hover never previews or applies anything.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -20,7 +20,7 @@ Scope {
         .toString().replace("file://", "")
 
     property string scrollTarget: "top"
-    property string tab: "custom"
+    property string tab: "color"
     property real tabSlide: 0
     property bool tabLoaded: false
     property bool tabTouched: false
@@ -39,14 +39,15 @@ Scope {
         onClosed: { root.cursor = root.committedIndex() }
     }
 
-    // Custom-tab keyboard focus
+    // Color/Appearance tab keyboard focus
     property int cursor: -1
     property string focusArea: "colours"
     property int focusIndex: 0
     property int customRow: 0
     property int customCol: 0
-    readonly property var customSections: [
-        "overlay", "colours", "custom", "bar", "launcher", "power", "wallpaper"
+    readonly property var colorSections: ["colours", "custom"]
+    readonly property var appearanceSections: [
+        "overlay", "bar", "launcher", "power", "wallpaper"
     ]
     readonly property var baseChoices: [
         { id: "dark", label: "Dark" },
@@ -135,9 +136,12 @@ Scope {
             root.scrollToItem(systemTab.sectionAnchor())
             return
         }
+        if (root.tab === "color") {
+            if (root.focusArea === "custom") root.scrollToItem(customAnchor)
+            else root.scrollToItem(coloursAnchor)
+            return
+        }
         if (root.focusArea === "overlay") root.scrollToItem(overlayAnchor)
-        else if (root.focusArea === "colours") root.scrollToItem(coloursAnchor)
-        else if (root.focusArea === "custom") root.scrollToItem(customAnchor)
         else if (root.focusArea === "wallpaper") root.scrollToItem(wallpaperAnchor)
         else root.scrollToItem(layoutStart)
     }
@@ -206,11 +210,12 @@ Scope {
             Qt.callLater(root.ensureFocusVisible)
             return
         }
-        let i = root.customSections.indexOf(root.focusArea)
+        const list = root.tab === "color" ? root.colorSections : root.appearanceSections
+        let i = list.indexOf(root.focusArea)
         if (i < 0) i = 0
-        const n = root.customSections.length
+        const n = list.length
         i = ((i + delta) % n + n) % n
-        root.setFocusArea(root.customSections[i])
+        root.setFocusArea(list[i])
     }
 
     function arrowCustom(dx, dy) {
@@ -271,11 +276,11 @@ Scope {
     }
 
     function navLeft() {
-        if (root.tab === "system") systemTab.adjust(-1)
+        if (root.tab === "system") systemTab.adjust(-1, "normal")
         else root.arrowCustom(-1, 0)
     }
     function navRight() {
-        if (root.tab === "system") systemTab.adjust(1)
+        if (root.tab === "system") systemTab.adjust(1, "normal")
         else root.arrowCustom(1, 0)
     }
     function navUp() {
@@ -285,6 +290,22 @@ Scope {
     function navDown() {
         if (root.tab === "system") systemTab.moveControl(1)
         else root.arrowCustom(0, 1)
+    }
+    function navCoarse(dx, dy) {
+        if (root.tab !== "system") {
+            root.arrowCustom(dx, dy)
+            return
+        }
+        const dir = dx !== 0 ? dx : (dy < 0 ? 1 : -1)
+        systemTab.adjust(dir, "coarse")
+    }
+    function navExtreme(dx, dy) {
+        if (root.tab !== "system") {
+            root.arrowCustom(dx, dy)
+            return
+        }
+        const dir = dx !== 0 ? dx : (dy < 0 ? 1 : -1)
+        systemTab.adjust(dir, dir > 0 ? "max" : "min")
     }
     function activateCurrent() {
         if (root.tab === "system") systemTab.activate()
@@ -305,11 +326,25 @@ Scope {
         tabSaveProc.running = true
     }
 
+    function normalizeTab(name) {
+        if (name === "color" || name === "colours" || name === "custom") return "color"
+        if (name === "appearance") return "appearance"
+        if (name === "system") return "system"
+        return ""
+    }
+
+    function tabIndex(name) {
+        if (name === "appearance") return 1
+        if (name === "system") return 2
+        return 0
+    }
+
     function setTab(next, animate, remember) {
-        if (next !== "system" && next !== "custom") return
+        next = root.normalizeTab(next)
+        if (next === "") return
         const changed = root.tab !== next
         root.tab = next
-        const target = next === "system" ? 1 : 0
+        const target = root.tabIndex(next)
         tabAnim.stop()
         if (animate && !Motion.reduced && Math.abs(root.tabSlide - target) > 0.0001) {
             tabAnim.from = root.tabSlide
@@ -320,10 +355,14 @@ Scope {
             root.tabSlide = target
         }
         if (changed) {
-            if (next === "system") systemTab.resetFocus(0)
-            else {
+            if (next === "system") {
+                systemTab.resetFocus(0)
+            } else if (next === "color") {
                 root.focusArea = "colours"
                 root.cursor = root.committedIndex()
+            } else {
+                root.focusArea = "overlay"
+                root.focusIndex = 0
             }
             root.scrollTarget = "top"
             flick.contentY = 0
@@ -336,31 +375,44 @@ Scope {
 
     function toggleTab() {
         if (!life.open) return
-        root.setTab(root.tab === "custom" ? "system" : "custom", true)
+        const order = ["color", "appearance", "system"]
+        const i = Math.max(0, order.indexOf(root.tab))
+        root.setTab(order[(i + 1) % order.length], true)
     }
 
     function show(section) {
+        const sec = section || ""
         let targetTab = root.tab
         let scroll = "top"
-        let area = "colours"
-        if (section === "system") {
+        let focus = ""
+        if (sec === "system") {
             targetTab = "system"
-        } else if (section === "custom" || section === "colours") {
-            targetTab = "custom"
-            area = "colours"
-        } else if (section === "layout") {
-            targetTab = "custom"
-            scroll = "layout"
-            area = "launcher"
+        } else if (sec === "color" || sec === "colours" || sec === "custom") {
+            targetTab = "color"
+            focus = sec === "custom" ? "custom" : "colours"
+        } else if (sec === "appearance" || sec === "layout") {
+            targetTab = "appearance"
+            focus = sec === "layout" ? "launcher" : "overlay"
+            if (sec === "layout") scroll = "layout"
         }
         root.setTab(targetTab, false, true)
         root.scrollTarget = scroll
         if (targetTab === "system") {
             systemTab.resetFocus(0)
-        } else {
+        } else if (targetTab === "color") {
             root.cursor = root.committedIndex()
-            root.focusArea = area
-            root.focusIndex = area === "launcher" ? root.currentOptionIndex("launcher") : 0
+            root.focusIndex = 0
+            if (focus === "custom") {
+                root.focusArea = "custom"
+                root.customRow = Colorway.custom.base === "light" ? 1 : 0
+                root.customCol = 0
+            } else {
+                root.focusArea = "colours"
+            }
+        } else {
+            root.focusArea = focus === "launcher" ? "launcher" : "overlay"
+            root.focusIndex = root.focusArea === "launcher"
+                ? root.currentOptionIndex("launcher") : 0
         }
         life.show()
         Qt.callLater(function() {
@@ -392,13 +444,19 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: {
                 let saved = ""
+                let migrate = false
                 try {
                     const s = JSON.parse(this.text.trim())
-                    if (s && (s.tab === "system" || s.tab === "custom")) saved = s.tab
+                    if (s && (s.tab === "system" || s.tab === "appearance"
+                            || s.tab === "color" || s.tab === "custom")) {
+                        saved = root.normalizeTab(s.tab)
+                        migrate = s.tab !== saved
+                    }
                 } catch (e) {}
                 if (saved !== "" && !root.tabTouched) {
                     root.tab = saved
-                    root.tabSlide = saved === "system" ? 1 : 0
+                    root.tabSlide = root.tabIndex(saved)
+                    if (migrate) root.saveTab()
                 }
                 root.tabLoaded = true
             }
@@ -436,15 +494,23 @@ Scope {
         Shortcut { sequence: "Down"; onActivated: root.navDown() }
         Shortcut { sequence: "Return"; onActivated: root.activateCurrent() }
         Shortcut { sequence: "Enter"; onActivated: root.activateCurrent() }
-        Shortcut { sequence: "1"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[0]) }
-        Shortcut { sequence: "2"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[1]) }
-        Shortcut { sequence: "3"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[2]) }
-        Shortcut { sequence: "4"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[3]) }
-        Shortcut { sequence: "5"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[4]) }
-        Shortcut { sequence: "6"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[5]) }
-        Shortcut { sequence: "7"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[6]) }
-        Shortcut { sequence: "8"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[7]) }
-        Shortcut { sequence: "9"; onActivated: if (root.tab === "custom") root.commitPalette(root.paletteItems[8]) }
+        Shortcut { sequence: "Shift+Left"; onActivated: root.navCoarse(-1, 0) }
+        Shortcut { sequence: "Shift+Right"; onActivated: root.navCoarse(1, 0) }
+        Shortcut { sequence: "Shift+Up"; onActivated: root.navCoarse(0, -1) }
+        Shortcut { sequence: "Shift+Down"; onActivated: root.navCoarse(0, 1) }
+        Shortcut { sequence: "Ctrl+Left"; onActivated: root.navExtreme(-1, 0) }
+        Shortcut { sequence: "Ctrl+Right"; onActivated: root.navExtreme(1, 0) }
+        Shortcut { sequence: "Ctrl+Up"; onActivated: root.navExtreme(0, -1) }
+        Shortcut { sequence: "Ctrl+Down"; onActivated: root.navExtreme(0, 1) }
+        Shortcut { sequence: "1"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[0]) }
+        Shortcut { sequence: "2"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[1]) }
+        Shortcut { sequence: "3"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[2]) }
+        Shortcut { sequence: "4"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[3]) }
+        Shortcut { sequence: "5"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[4]) }
+        Shortcut { sequence: "6"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[5]) }
+        Shortcut { sequence: "7"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[6]) }
+        Shortcut { sequence: "8"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[7]) }
+        Shortcut { sequence: "9"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[8]) }
 
         Rectangle {
             anchors.fill: parent
@@ -528,7 +594,7 @@ Scope {
                         border.width: 1
                         border.color: Theme.line
 
-                        readonly property real tabWidth: (width - 8) / 2
+                        readonly property real tabWidth: (width - 8) / 3
 
                         Rectangle {
                             x: 4 + root.tabSlide * tabBar.tabWidth
@@ -541,138 +607,77 @@ Scope {
                             border.color: Theme.accent
                         }
 
-                        Item {
-                            x: 4
-                            y: 4
-                            width: tabBar.tabWidth
-                            height: 30
+                        Repeater {
+                            model: [
+                                { id: "color", label: "Color", icon: "󰏘" },
+                                { id: "appearance", label: "Appearance", icon: "󰀻" },
+                                { id: "system", label: "System", icon: "󰒓" }
+                            ]
 
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: 6
+                            delegate: Item {
+                                required property var modelData
+                                required property int index
 
-                                Text {
-                                    text: "󰏘"
-                                    color: root.tab === "custom" ? Theme.accent : Theme.muted
-                                    font.family: Theme.font
-                                    font.pixelSize: 12
+                                x: 4 + index * tabBar.tabWidth
+                                y: 4
+                                width: tabBar.tabWidth
+                                height: 30
+
+                                Row {
+                                    anchors.centerIn: parent
+                                    spacing: 5
+
+                                    Text {
+                                        text: modelData.icon
+                                        color: root.tab === modelData.id ? Theme.accent : Theme.muted
+                                        font.family: Theme.font
+                                        font.pixelSize: 12
+                                    }
+                                    Text {
+                                        text: modelData.label
+                                        color: root.tab === modelData.id ? Theme.accent : Theme.fg
+                                        font.family: Theme.font
+                                        font.pixelSize: 10
+                                        font.bold: root.tab === modelData.id
+                                    }
                                 }
-                                Text {
-                                    text: "Custom"
-                                    color: root.tab === "custom" ? Theme.accent : Theme.fg
-                                    font.family: Theme.font
-                                    font.pixelSize: 11
-                                    font.bold: root.tab === "custom"
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setTab(modelData.id, true)
                                 }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.setTab("custom", true)
-                            }
-                        }
-
-                        Item {
-                            x: 4 + tabBar.tabWidth
-                            y: 4
-                            width: tabBar.tabWidth
-                            height: 30
-
-                            Row {
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Text {
-                                    text: "󰒓"
-                                    color: root.tab === "system" ? Theme.accent : Theme.muted
-                                    font.family: Theme.font
-                                    font.pixelSize: 12
-                                }
-                                Text {
-                                    text: "System"
-                                    color: root.tab === "system" ? Theme.accent : Theme.fg
-                                    font.family: Theme.font
-                                    font.pixelSize: 11
-                                    font.bold: root.tab === "system"
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.setTab("system", true)
                             }
                         }
                     }
 
-                    // sliding pages: Custom (0) ←→ System (1) share tabSlide
+                    // sliding pages: Color (0) ←→ Appearance (1) ←→ System (2)
                     Item {
                         id: pageHost
 
                         width: parent.width
                         clip: true
-                        height: root.tab === "custom" ? customCol.implicitHeight : systemTab.implicitHeight
+                        height: root.tab === "color" ? colorCol.implicitHeight
+                            : (root.tab === "appearance" ? appearanceCol.implicitHeight
+                                : systemTab.implicitHeight)
 
                         Behavior on height {
                             NumberAnimation { duration: Motion.dur(Motion.slow); easing.type: Motion.enter }
                         }
 
                         Item {
-                            id: systemPage
+                            id: colorPage
 
                             width: pageHost.width
-                            height: systemTab.implicitHeight
-                            x: (1 - root.tabSlide) * pageHost.width
-                            enabled: root.tab === "system"
-
-                            ShellSystemTab {
-                                id: systemTab
-                                width: parent.width
-                                active: root.tab === "system" && root.open
-                            }
-                        }
-
-                        Item {
-                            id: customPage
-
-                            width: pageHost.width
-                            height: customCol.implicitHeight
+                            height: colorCol.implicitHeight
                             x: -root.tabSlide * pageHost.width
-                            enabled: root.tab === "custom"
+                            enabled: root.tab === "color"
 
                             Column {
-                                id: customCol
+                                id: colorCol
 
                                 width: parent.width
                                 spacing: 10
-
-                                // ── common overlay setting ─────────────
-                                RowLayout {
-                                    id: overlayAnchor
-                                    width: parent.width
-                                    spacing: 8
-                                    height: 28
-
-                                    Text {
-                                        text: "OVERLAY"
-                                        color: Theme.muted
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        font.letterSpacing: 1.4
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                    ToggleChip {
-                                        label: "Panel overlay"
-                                        on: OverlayPrefs.enabled
-                                        focused: root.focusArea === "overlay"
-                                        onToggled: {
-                                            root.focusArea = "overlay"
-                                            OverlayPrefs.toggle()
-                                        }
-                                    }
-                                }
 
                                 // ── colours ────────────────────────────
                                 RowLayout {
@@ -933,6 +938,49 @@ Scope {
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        Item {
+                            id: appearancePage
+
+                            width: pageHost.width
+                            height: appearanceCol.implicitHeight
+                            x: (1 - root.tabSlide) * pageHost.width
+                            enabled: root.tab === "appearance"
+
+                            Column {
+                                id: appearanceCol
+
+                                width: parent.width
+                                spacing: 10
+
+                                // ── common overlay setting ─────────────
+                                RowLayout {
+                                    id: overlayAnchor
+                                    width: parent.width
+                                    spacing: 8
+                                    height: 28
+
+                                    Text {
+                                        text: "OVERLAY"
+                                        color: Theme.muted
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                        font.letterSpacing: 1.4
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    ToggleChip {
+                                        label: "Panel overlay"
+                                        on: OverlayPrefs.enabled
+                                        focused: root.focusArea === "overlay"
+                                        onToggled: {
+                                            root.focusArea = "overlay"
+                                            OverlayPrefs.toggle()
+                                        }
+                                    }
+                                }
 
                                 Rectangle {
                                     id: layoutStart
@@ -1144,6 +1192,21 @@ Scope {
                                         }
                                     }
                                 }
+                            }
+                        }
+
+                        Item {
+                            id: systemPage
+
+                            width: pageHost.width
+                            height: systemTab.implicitHeight
+                            x: (2 - root.tabSlide) * pageHost.width
+                            enabled: root.tab === "system"
+
+                            ShellSystemTab {
+                                id: systemTab
+                                width: parent.width
+                                active: root.tab === "system" && root.open
                             }
                         }
                     }

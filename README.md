@@ -13,7 +13,7 @@ sheet and notification daemon. Look and feel has two independent axes:
 Both live in one drawer, `Super + U` (U for UI): hovering does nothing and
 there are **no live previews** — arrows move inside a section, `Tab` /
 `Shift+Tab` jump between sections, `Enter` activates, and `Shift+Super+U`
-switches between the Custom and System tabs. Standalone panels (`Super + U`,
+cycles the Color, Appearance and System tabs. Standalone panels (`Super + U`,
 the `Super + A` launchers, power menu, clipboard folio and wallpaper picker)
 share one **Panel overlay** dim-backdrop setting; top-bar dropdowns stay
 attached to the bar and are not affected. Panels are flat (no drop shadows)
@@ -189,12 +189,12 @@ home/.local/share/mydots/          session scripts + wallpaper
 `Super + U` opens the classic dark-card drawer (dimmed backdrop + opaque card,
 radius 10 like app windows, no drop shadow) from the left edge, top-aligned
 with the tiled windows below the bar (`ShellLayout.windowTop`, 52 logical px).
-The card has two tabs: **Custom**
-(first, and the default) and **System**. Clicking the tab pill or pressing
-`Shift+Super+U` slides between them: the active pill and both page columns
-share one 280 ms eased slide (instant under reduced motion) while the card
-height eases to the active page. `Tab` / `Shift+Tab` jump between sections
-inside the active tab. The last chosen tab is remembered in
+The card has three tabs: **Color**
+(first, and the default), **Appearance** and **System**. Clicking a tab pill
+or pressing `Shift+Super+U` cycles them: the active pill and the three page
+columns share one 280 ms eased slide (instant under reduced motion) while the
+card height eases to the active page. `Tab` / `Shift+Tab` jump between
+sections inside the active tab. The last chosen tab is remembered in
 the shared state store (`shell_menu` key in `~/.local/state/mydots/mydots.db`),
 so `Super + U` reopens that tab until you switch again. `Esc` closes the
 drawer; pressing `Super + U` again closes it too.
@@ -222,10 +222,13 @@ Live controls — every slider applies immediately, no commit step:
   detected.
 
 Sliders support click, drag and wheel; keyboard navigation moves the focus
-up/down between controls, `←`/`→` adjust the focused slider or toggle the
+up/down between controls, `←`/`→` adjust the focused slider or cycle the
 focused chip, `Enter` toggles mute/switches, and `Tab` / `Shift+Tab` move
 between DISPLAY / AURA / SOUND / POINTER (AURA is skipped when unavailable).
-Aura rows are adjusted with `←`/`→` and `Enter`. Hardware writes are throttled so dragging
+On a focused slider, `Shift+←` / `Shift+↓` and `Shift+→` / `Shift+↑` step by
+roughly 1/10 of the range snapped to the slider's step grid, while
+`Ctrl+←` / `Ctrl+↓` jump to the minimum and `Ctrl+→` / `Ctrl+↑` jump to the
+maximum. Aura rows are adjusted with `←`/`→` and `Enter`. Hardware writes are throttled so dragging
 does not spawn a process per pixel. Pointer settings are persisted to
 the `system` key in `~/.local/state/mydots/mydots.db` and pushed to the
 running compositor with
@@ -236,7 +239,7 @@ polled by `SystemStats` (`scripts/qs-stats.py` also reads the keyboard LED).
 IPC:
 
 ```bash
-qs -c mydots ipc call theme menu|system|tab <system|custom>|state
+qs -c mydots ipc call theme menu|system|tab <system|color|appearance>|state
 # theme menu opens the remembered tab; theme system jumps to System
 qs -c mydots ipc call system state
 qs -c mydots ipc call system mouse 0.35        # touchpad, scroll likewise
@@ -244,18 +247,18 @@ qs -c mydots ipc call system brightness 80    # kbd 0..3, volume / mic 0..100
 qs -c mydots ipc call system mute             # micmute, natural true|false, tap true|false
 ```
 
-The **Custom** tab holds **OVERLAY**, **COLOURS**, **CUSTOM**, **TOP BAR**,
-**LAUNCHER**, **POWER MENU** and **WALLPAPER** (scroll with the wheel if the
-screen is short). **Hovering does nothing**; keyboard navigation is
-section-based:
+The **Color** tab holds **COLOURS** and **CUSTOM** (base + accent swatches).
+The **Appearance** tab holds **OVERLAY**, **TOP BAR**, **LAUNCHER**,
+**POWER MENU** and **WALLPAPER** (scroll with the wheel if the screen is
+short). **Hovering does nothing**; keyboard navigation is section-based:
 
 - Arrow keys move inside the focused section (`←→` within rows; `↑↓` between
   rows in the palette/custom/wallpaper grids, or between options in a layout
   row), `Enter` applies / toggles, `PageUp` / `PageDown` still step by ±6/±8
   where applicable.
 - `Tab` moves to the next section, `Shift+Tab` to the previous one.
-- `Shift+Super+U` switches between the **Custom** and **System** tabs (`Tab` no
-  longer switches tabs). The tab pills remain clickable.
+- `Shift+Super+U` cycles **Color → Appearance → System** (`Tab` no longer
+  switches tabs). The tab pills remain clickable.
 - `Esc` closes, and `1`–`9` still quick-pick a palette.
 
 `OVERLAY` is the common **Panel overlay** switch (`overlay` boolean in
@@ -274,9 +277,9 @@ their own rounded panel fillet. The OpenRouter pill is hidden/removed from the
 top bar (the OpenCode pill remains).
 
 IPC can open straight to a page: `theme menu` opens the remembered tab,
-`theme system` opens System, `theme tab custom` slides to Custom (Custom is
-first, System second), `layout menu` opens the remembered Custom tab scrolled
-to the layout section. Wallpaper style can be driven with
+`theme system` opens System, `theme tab color` slides to Color and
+`theme tab appearance` to Appearance (legacy `custom` maps to Color);
+`layout menu` opens Appearance scrolled to the layout section. Wallpaper style can be driven with
 `qs -c mydots ipc call wallpaper style louver` / `current`.
 
 ### Colours (select, click/Enter applies)
@@ -284,8 +287,8 @@ to the layout section. Wallpaper style can be driven with
 Nothing changes on hover. Arrow keys move the highlight over the palette grid;
 `Enter` applies the highlighted palette, and clicking a tile (or a
 Dark/Light chip / accent swatch) applies it immediately. `Tab` moves on to the
-`CUSTOM` section (base Dark/Light + 12 accent swatches) and the layout sections.
-Presets live in `palettes/palettes.json`:
+`CUSTOM` section (base Dark/Light + 12 accent swatches). Presets live in
+`palettes/palettes.json`:
 
 - **sci-fi** — Violet Pulse, Ion Cyan, Jade Signal (dark, violet/cyan/mint)
 - **Frutiger Aero** — Sky Glass, Lagoon, Lime Fresh (light, blue/green/teal)
@@ -533,9 +536,11 @@ MYDOTS_REDUCED_MOTION=1 qs -c mydots
   dial or grid, and the dial ring never spins under the cursor.
 - `Super + U` is keyboard-driven: arrows move inside the focused section,
   `Tab` / `Shift+Tab` move between sections, `Enter` activates,
-  `Shift+Super+U` flips Custom ↔ System. The common **Panel overlay** toggle in
-  Custom (`overlay` key) dims or clears the backdrop for all standalone panels
-  and menus; top-bar dropdowns are excluded.
+  `Shift+Super+U` cycles Color → Appearance → System. On focused sliders,
+  Shift+arrows step by ~1/10 of the range and Ctrl+arrows jump min/max. The
+  common **Panel overlay** toggle in Appearance (`overlay` key) dims or clears
+  the backdrop for all standalone panels and menus; top-bar dropdowns are
+  excluded.
 - Hovering a bar slot opens its detail panel; moving away closes it. The same
   panels are available from IPC as `system`, `clock`, `media`, `network`,
   `power`, `caffeine`, `workspaces`, `bluetooth`, `quick`, `tray` (OpenRouter
