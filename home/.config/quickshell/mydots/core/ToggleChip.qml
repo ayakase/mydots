@@ -20,10 +20,8 @@ Rectangle {
         : (root.hot
             ? Theme.alpha(Theme.accent, 0.18)
             : (root.on ? Theme.alpha(Theme.accent, 0.10) : Theme.alpha(Theme.fg, 0.035)))
-    border.width: root.hot ? 1.5 : 1
+    border.width: 1
     border.color: (root.on || root.hot) ? Theme.accent : Theme.line
-
-    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
     Rectangle {
         id: dot

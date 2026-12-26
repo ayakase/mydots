@@ -65,10 +65,8 @@ Item {
         radius: 10
         z: -1
         color: root.focused ? Theme.alpha(Theme.accent, 0.10) : "transparent"
-        border.width: root.focused ? 1 : 0
-        border.color: Theme.alpha(Theme.accent, 0.55)
-
-        Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+        border.width: 1
+        border.color: root.focused ? Theme.alpha(Theme.accent, 0.55) : "transparent"
     }
 
     Column {
@@ -92,7 +90,6 @@ Item {
                 color: root.focused ? Theme.accent : Theme.fg
                 font.family: Theme.font
                 font.pixelSize: 11
-                font.bold: root.focused
             }
             Item { Layout.fillWidth: true }
 

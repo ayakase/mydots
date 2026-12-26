@@ -729,12 +729,10 @@ Scope {
                                                 : (palTile.active
                                                     ? Theme.alpha(Theme.accent, 0.06)
                                                     : Theme.alpha(Theme.fg, 0.03))
-                                            border.width: palTile.hot ? 1.5 : 1
+                                            border.width: 1
                                             border.color: palTile.hot
                                                 ? Theme.accent
                                                 : (palTile.active ? Theme.accentSoft : Theme.line)
-
-                                            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                                             Rectangle {
                                                 x: 8
@@ -849,7 +847,7 @@ Scope {
                                                     ? Theme.alpha(Theme.mix(Theme.bg, Theme.accent, 0.34), 0.94)
                                                     : (baseChip.on ? Theme.alpha(Theme.accent, 0.10)
                                                         : Theme.alpha(Theme.fg, 0.03))
-                                                border.width: baseChip.hot ? 1.5 : 1
+                                                border.width: 1
                                                 border.color: baseChip.hot ? Theme.accent
                                                     : (baseChip.on ? Theme.accentSoft : Theme.line)
 
@@ -905,13 +903,8 @@ Scope {
                                                 height: 22
                                                 radius: 7
                                                 color: dot.modelData
-                                                border.width: dot.on ? 2 : 1
+                                                border.width: 2
                                                 border.color: dot.on ? Theme.fg : Theme.line
-                                                scale: dot.hot ? 1.12 : 1.0
-
-                                                Behavior on scale {
-                                                    NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
-                                                }
 
                                                 Rectangle {
                                                     anchors.fill: parent
@@ -1002,11 +995,9 @@ Scope {
                                                         : (optTile.on
                                                             ? Theme.alpha(Theme.accent, 0.08)
                                                             : Theme.alpha(Theme.fg, 0.03))
-                                                    border.width: optTile.hot ? 1.5 : 1
+                                                    border.width: 1
                                                     border.color: optTile.hot ? Theme.accent
                                                         : (optTile.on ? Theme.accentSoft : Theme.line)
-
-                                                    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                                                     Text {
                                                         x: 10
@@ -1109,11 +1100,9 @@ Scope {
                                                     : (wpTile.on
                                                         ? Theme.alpha(Theme.accent, 0.08)
                                                         : Theme.alpha(Theme.fg, 0.03))
-                                                border.width: wpTile.hot ? 1.5 : 1
+                                                border.width: 1
                                                 border.color: wpTile.hot ? Theme.accent
                                                     : (wpTile.on ? Theme.accentSoft : Theme.line)
-
-                                                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
                                                 Text {
                                                     x: 10
