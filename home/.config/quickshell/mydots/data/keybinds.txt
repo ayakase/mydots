@@ -38,7 +38,7 @@ ALT + LEFT / A            Back (browser/app history)
 ALT + RIGHT / S           Forward (browser/app history)
 SUPER + SHIFT + P         Colour picker
 SUPER + K                 Next keyboard layout
-SUPER + SPACE             Toggle fcitx5 input (bamboo / US)
+SUPER + SPACE             Cycle fcitx5 input (US / Bamboo / Mozc)
 SUPER + EQUAL/MINUS       Window opacity +/- 
 SUPER + BACKSPACE         Reset window opacity
 F10 / F11 / F12           Mute / volume down / volume up

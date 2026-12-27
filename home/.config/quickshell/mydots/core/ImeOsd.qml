@@ -29,12 +29,6 @@ Scope {
         closeEasing: Motion.exit
     }
 
-    Timer {
-        id: safety
-        interval: 2500
-        onTriggered: life.hide()
-    }
-
     function sourceFor(id) {
         if (id === "bamboo")
             return "file:///usr/share/icons/hicolor/scalable/apps/org.fcitx.Fcitx5.fcitx_bamboo.svg"
@@ -45,15 +39,13 @@ Scope {
     }
 
     function show(name) {
-        if (Date.now() - root.lastHiddenAt < 120) return
+        if (Date.now() - root.lastHiddenAt < 150) return
         root.imName = name || "keyboard-us"
         life.show()
-        safety.restart()
     }
 
     function hide() {
         root.lastHiddenAt = Date.now()
-        safety.stop()
         life.hide()
     }
 
