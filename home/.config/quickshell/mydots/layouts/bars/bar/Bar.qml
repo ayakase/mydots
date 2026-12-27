@@ -111,7 +111,7 @@ PanelWindow {
 
     Process {
         id: notifHistoryProc
-        command: ["qs", "-c", "mydots", "ipc", "call", "notifications", "history"]
+        command: ["qs", "-c", "mydots", "ipc", "call", "notifications", "bell"]
     }
 
     Timer {

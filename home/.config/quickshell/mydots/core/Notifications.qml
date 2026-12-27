@@ -30,6 +30,12 @@ Scope {
     property double lastCloseAt: 0
     property bool panelHovered: false
     property bool hasPanelPointer: false
+    property bool mouseTriggered: false
+
+    readonly property int drawerEdge: 16
+    readonly property int drawerPanelW: 430
+    readonly property int handleW: 22
+    readonly property int handleH: 76
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -58,29 +64,25 @@ Scope {
         if (!listProc.running) listProc.running = true
     }
 
-    function showHistory(screen, fromHandle) {
+    function showHistory(screen, fromMouse) {
         if (screen) notif.drawerScreen = screen
         else if (!notif.drawerScreen) notif.drawerScreen = notif.targetScreen
         if (Panels.active !== "") Panels.close()
         notif.refresh()
         notif.panelHovered = false
         notif.hasPanelPointer = false
-        leaveTimer.stop()
-        graceTimer.stop()
-        if (fromHandle) graceTimer.start()
+        notif.mouseTriggered = !!fromMouse
         if (!life.open) life.show()
     }
 
     function hideHistory() {
         notif.lastCloseAt = Date.now()
-        graceTimer.stop()
-        leaveTimer.stop()
         if (life.open || life.shown) life.hide()
     }
 
-    function toggleHistory(screen) {
+    function toggleHistory(screen, fromMouse) {
         if (life.open) notif.hideHistory()
-        else notif.showHistory(screen, false)
+        else notif.showHistory(screen, !!fromMouse)
     }
 
     function openFromHandle(screen) {
@@ -88,41 +90,32 @@ Scope {
         notif.showHistory(screen, true)
     }
 
-    function onPanelHovered(hovered) {
-        notif.panelHovered = hovered
-        if (!life.open) return
-        if (hovered) {
+    function onPointerPosition(x, y, w, h) {
+        if (!notif.mouseTriggered || !life.open) return
+        const inPanel = x >= w - notif.drawerPanelW - notif.drawerEdge
+            && x <= w - notif.drawerEdge
+            && y >= ShellLayout.windowTop
+            && y <= h - notif.drawerEdge
+        const hy = Math.max(70, Math.round((h - notif.handleH) / 2))
+        const inHandle = x >= w - notif.handleW
+            && y >= hy && y <= hy + notif.handleH
+        if (inPanel) {
             notif.hasPanelPointer = true
-            graceTimer.stop()
-            leaveTimer.stop()
-        } else if (notif.hasPanelPointer) {
-            leaveTimer.restart()
+            notif.panelHovered = true
+        } else if (!notif.hasPanelPointer && inHandle) {
+            notif.panelHovered = false
+        } else {
+            notif.panelHovered = false
+            notif.hideHistory()
         }
     }
 
     function drawerClosed() {
-        graceTimer.stop()
-        leaveTimer.stop()
         notif.panelHovered = false
         notif.hasPanelPointer = false
+        notif.mouseTriggered = false
         notif.armedClear = false
         notif.copiedId = ""
-    }
-
-    Timer {
-        id: graceTimer
-        interval: 900
-        onTriggered: {
-            if (life.open && !notif.panelHovered) notif.hideHistory()
-        }
-    }
-
-    Timer {
-        id: leaveTimer
-        interval: 180
-        onTriggered: {
-            if (life.open && !notif.panelHovered) notif.hideHistory()
-        }
     }
 
     function runAction(args) {
@@ -278,8 +271,9 @@ Scope {
         target: "notifications"
         function count(): string { return "0" }
         function clear() { notif.clearHistory() }
-        function history() { notif.toggleHistory() }
-        function open() { notif.showHistory() }
+        function history() { notif.toggleHistory(undefined, false) }
+        function bell() { notif.toggleHistory(undefined, true) }
+        function open() { notif.showHistory(undefined, false) }
         function close() { notif.hideHistory() }
         function state(): string {
             return JSON.stringify({
@@ -291,7 +285,8 @@ Scope {
                 historyShown: life.shown,
                 historyState: life.state,
                 historyProgress: Number(life.progress.toFixed(4)),
-                panelHovered: notif.panelHovered
+                panelHovered: notif.panelHovered,
+                mouseTriggered: notif.mouseTriggered
             })
         }
     }
@@ -320,8 +315,8 @@ Scope {
             required property var modelData
             screen: modelData
 
-            readonly property real handleW: 22
-            readonly property real handleH: 76
+            readonly property real handleW: notif.handleW
+            readonly property real handleH: notif.handleH
             readonly property real handleY: Math.max(70,
                 Math.round((height - handleH) / 2))
 
@@ -409,7 +404,7 @@ Scope {
                         if (!notif.drawerOpen)
                             notif.openFromHandle(handleWin.modelData)
                     }
-                    onClicked: notif.showHistory(handleWin.modelData, false)
+                    onClicked: notif.showHistory(handleWin.modelData, true)
                 }
             }
 
@@ -450,13 +445,11 @@ Scope {
         Rectangle {
             id: panel
 
-            readonly property int edge: 16
-            readonly property int panelW: 430
-
-            width: panelW
-            height: parent.height - ShellLayout.windowTop - edge
+            width: notif.drawerPanelW
+            height: parent.height - ShellLayout.windowTop - notif.drawerEdge
             y: ShellLayout.windowTop
-            x: parent.width - panelW - edge + (panelW + edge + 8) * (1 - life.progress)
+            x: parent.width - notif.drawerPanelW - notif.drawerEdge
+                + (notif.drawerPanelW + notif.drawerEdge + 8) * (1 - life.progress)
             radius: 10
             clip: true
             gradient: Gradient {
@@ -747,17 +740,12 @@ Scope {
                 id: windowHover
 
                 onPointChanged: {
-                    const x = point.position.x
-                    const y = point.position.y
-                    const inside = x >= pointerTracker.width - panel.panelW - panel.edge
-                        && x <= pointerTracker.width - panel.edge
-                        && y >= ShellLayout.windowTop
-                        && y <= pointerTracker.height - panel.edge
-                    notif.onPanelHovered(inside)
+                    notif.onPointerPosition(point.position.x, point.position.y,
+                        pointerTracker.width, pointerTracker.height)
                 }
                 onHoveredChanged: {
-                    if (!hovered && notif.hasPanelPointer)
-                        notif.onPanelHovered(false)
+                    if (!hovered && notif.mouseTriggered && notif.hasPanelPointer)
+                        notif.hideHistory()
                 }
             }
         }
