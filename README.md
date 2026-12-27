@@ -96,6 +96,7 @@ The full list is in
 | `Ctrl + Alt + Delete` | power menu |
 | `Alt + Left` / `Alt + Right` | browser back / forward |
 | `Super + W` | toggle floating window |
+| 3-finger horizontal swipe | previous / next workspace |
 
 ## Shell panel (`Super + U`)
 
