@@ -1,5 +1,5 @@
-// ImeOsd.qml — fcitx5 mode picker: three input-method icons, active one lit,
-// centered while Super+Space is held.
+// ImeOsd.qml — fcitx5 mode carousel: active icon in the middle, the other
+// two dimmed on either side; switching slides the next one into the center.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -14,6 +14,10 @@ Scope {
     property double lastHiddenAt: 0
 
     readonly property var methods: ["keyboard-us", "bamboo", "mozc"]
+    readonly property int currentIndex: {
+        const i = root.methods.indexOf(root.imName)
+        return i < 0 ? 0 : i
+    }
 
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
@@ -94,49 +98,63 @@ Scope {
             opacity: life.progress
             scale: 0.92 + 0.08 * life.progress
 
-            Row {
+            Rectangle {
                 anchors.centerIn: parent
-                spacing: 9
+                width: 90
+                height: 90
+                radius: 45
+                color: Theme.alpha(Theme.accent, 0.10)
+                border.width: 1
+                border.color: Theme.alpha(Theme.accent, 0.45)
+            }
 
-                Repeater {
-                    model: root.methods
+            Repeater {
+                model: root.methods
 
-                    delegate: Rectangle {
-                        id: slot
+                delegate: Item {
+                    id: slot
 
-                        required property string modelData
-                        readonly property bool current: root.imName === slot.modelData
+                    required property string modelData
+                    required property int index
 
-                        width: 50
-                        height: 50
-                        radius: 14
-                        color: slot.current
-                            ? Theme.alpha(Theme.accent, 0.16) : "transparent"
-                        border.width: slot.current ? 1 : 0
-                        border.color: slot.current ? Theme.accent : "transparent"
+                    readonly property int offset: (slot.index - root.currentIndex + root.methods.length) % root.methods.length
+                    readonly property bool current: slot.offset === 0
+                    readonly property real targetSize: slot.current ? 66 : 38
+                    readonly property real targetX: slot.current
+                        ? (card.width - slot.targetSize) / 2
+                        : (slot.offset === 1 ? card.width - 10 - slot.targetSize : 10)
+                    readonly property real targetY: (card.height - slot.targetSize) / 2
 
-                        Behavior on color {
-                            ColorAnimation { duration: Motion.fast }
-                        }
+                    x: slot.targetX
+                    y: slot.targetY
+                    width: slot.targetSize
+                    height: slot.targetSize
+                    z: slot.current ? 2 : 1
 
-                        Image {
-                            anchors.centerIn: parent
-                            width: 40
-                            height: 40
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            sourceSize.width: 128
-                            sourceSize.height: 128
-                            source: root.sourceFor(slot.modelData)
-                            opacity: slot.current ? 1.0 : 0.34
-                            scale: slot.current ? 1.0 : 0.86
+                    Behavior on x {
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on y {
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on width {
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on height {
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    }
 
-                            Behavior on opacity {
-                                NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
-                            }
-                            Behavior on scale {
-                                NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
-                            }
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        sourceSize.width: 128
+                        sourceSize.height: 128
+                        source: root.sourceFor(slot.modelData)
+                        opacity: slot.current ? 1.0 : 0.32
+
+                        Behavior on opacity {
+                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                         }
                     }
                 }
