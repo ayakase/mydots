@@ -401,14 +401,29 @@ Scope {
                     }
                 }
 
-                Text {
-                    anchors.centerIn: parent
-                    text: "‹"
-                    color: handleMouse.containsMouse
-                        ? Theme.accent : Theme.alpha(Theme.fg, 0.55)
-                    font.family: Theme.font
-                    font.pixelSize: 12
-                    font.bold: true
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeWidth: 1.8
+                        strokeColor: handleMouse.containsMouse
+                            ? Theme.accent : Theme.alpha(Theme.fg, 0.72)
+                        fillColor: "transparent"
+                        capStyle: ShapePath.RoundCap
+                        joinStyle: ShapePath.RoundJoin
+
+                        startX: handle.width * 0.66
+                        startY: handle.height * 0.35
+                        PathLine {
+                            x: handle.width * 0.43
+                            y: handle.height * 0.50
+                        }
+                        PathLine {
+                            x: handle.width * 0.66
+                            y: handle.height * 0.65
+                        }
+                    }
                 }
 
                 MouseArea {
