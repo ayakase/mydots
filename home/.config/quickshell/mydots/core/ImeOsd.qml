@@ -1,5 +1,5 @@
-// ImeOsd.qml — fcitx5 mode carousel: active icon in the middle, the other
-// two dimmed on either side; switching slides the next one into the center.
+// ImeOsd.qml — fcitx5 mode carousel made of separate square cards:
+// active mode card in the middle, the other two dimmed on either side.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -85,28 +85,14 @@ Scope {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         mask: Region {}
 
-        Rectangle {
-            id: card
+        Item {
+            id: stage
 
             anchors.centerIn: parent
-            width: 188
-            height: 188
-            radius: 34
-            color: Theme.bg
-            border.width: 1
-            border.color: Theme.line
+            width: 280
+            height: 140
             opacity: life.progress
-            scale: 0.92 + 0.08 * life.progress
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 90
-                height: 90
-                radius: 45
-                color: Theme.alpha(Theme.accent, 0.10)
-                border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.45)
-            }
+            scale: 0.94 + 0.06 * life.progress
 
             Repeater {
                 model: root.methods
@@ -119,11 +105,11 @@ Scope {
 
                     readonly property int offset: (slot.index - root.currentIndex + root.methods.length) % root.methods.length
                     readonly property bool current: slot.offset === 0
-                    readonly property real targetSize: slot.current ? 66 : 38
+                    readonly property real targetSize: slot.current ? 108 : 60
                     readonly property real targetX: slot.current
-                        ? (card.width - slot.targetSize) / 2
-                        : (slot.offset === 1 ? card.width - 10 - slot.targetSize : 10)
-                    readonly property real targetY: (card.height - slot.targetSize) / 2
+                        ? (stage.width - slot.targetSize) / 2
+                        : (slot.offset === 1 ? stage.width - 12 - slot.targetSize : 12)
+                    readonly property real targetY: (stage.height - slot.targetSize) / 2
 
                     x: slot.targetX
                     y: slot.targetY
@@ -144,17 +130,40 @@ Scope {
                         NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                     }
 
-                    Image {
-                        anchors.fill: parent
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        sourceSize.width: 128
-                        sourceSize.height: 128
-                        source: root.sourceFor(slot.modelData)
-                        opacity: slot.current ? 1.0 : 0.32
+                    Rectangle {
+                        id: tile
 
+                        anchors.fill: parent
+                        radius: slot.current ? 28 : 18
+                        color: Theme.bg
+                        border.width: 1
+                        border.color: slot.current ? Theme.accent : Theme.line
+                        opacity: slot.current ? 1.0 : 0.62
+
+                        Behavior on radius {
+                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        }
                         Behavior on opacity {
                             NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: slot.current ? 72 : 40
+                            height: width
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            sourceSize.width: 128
+                            sourceSize.height: 128
+                            source: root.sourceFor(slot.modelData)
+                            opacity: slot.current ? 1.0 : 0.75
+
+                            Behavior on width {
+                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on opacity {
+                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                            }
                         }
                     }
                 }
