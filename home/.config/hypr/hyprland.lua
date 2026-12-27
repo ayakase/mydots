@@ -13,6 +13,7 @@ local DATA = os.getenv("MYDOTS_DATA") or (XDG_DATA .. "/mydots")
 local XDG_STATE = os.getenv("XDG_STATE_HOME") or (HOME .. "/.local/state")
 local STATE = os.getenv("MYDOTS_STATE") or (XDG_STATE .. "/mydots")
 local BIN = DATA .. "/bin"
+local imePopupOpen = false
 
 -- ----------------------------------------------------------------------------
 -- Environment
@@ -454,10 +455,34 @@ hl.bind(MOD .. " + L", hl.dsp.exec_cmd("qs -c mydots ipc call lock activate"), {
 hl.bind(MOD .. " + CTRL + H", hl.dsp.group.prev(), { description = "[Group] previous group" })
 hl.bind(MOD .. " + CTRL + L", hl.dsp.group.next(), { description = "[Group] next group" })
 
-hl.bind(MOD .. " + Left", hl.dsp.focus({ direction = "left" }), { description = "[Focus] left" })
-hl.bind(MOD .. " + Right", hl.dsp.focus({ direction = "right" }), { description = "[Focus] right" })
-hl.bind(MOD .. " + Up", hl.dsp.focus({ direction = "up" }), { description = "[Focus] up" })
-hl.bind(MOD .. " + Down", hl.dsp.focus({ direction = "down" }), { description = "[Focus] down" })
+hl.bind(MOD .. " + Left", function()
+    if imePopupOpen then
+        hl.dispatch(hl.dsp.exec_cmd("bash " .. BIN .. "/ime-toggle.sh prev"))
+    else
+        hl.dispatch(hl.dsp.focus({ direction = "left" }))
+    end
+end, { description = "[Focus] left" })
+hl.bind(MOD .. " + Right", function()
+    if imePopupOpen then
+        hl.dispatch(hl.dsp.exec_cmd("bash " .. BIN .. "/ime-toggle.sh next"))
+    else
+        hl.dispatch(hl.dsp.focus({ direction = "right" }))
+    end
+end, { description = "[Focus] right" })
+hl.bind(MOD .. " + Up", function()
+    if imePopupOpen then
+        hl.dispatch(hl.dsp.exec_cmd("bash " .. BIN .. "/ime-toggle.sh prev"))
+    else
+        hl.dispatch(hl.dsp.focus({ direction = "up" }))
+    end
+end, { description = "[Focus] up" })
+hl.bind(MOD .. " + Down", function()
+    if imePopupOpen then
+        hl.dispatch(hl.dsp.exec_cmd("bash " .. BIN .. "/ime-toggle.sh next"))
+    else
+        hl.dispatch(hl.dsp.focus({ direction = "down" }))
+    end
+end, { description = "[Focus] down" })
 
 hl.bind(MOD .. " + SHIFT + RIGHT", hl.dsp.window.resize({ x = 30, y = 0, relative = true }), { description = "[Resize] right", repeating = true })
 hl.bind(MOD .. " + SHIFT + LEFT", hl.dsp.window.resize({ x = -30, y = 0, relative = true }), { description = "[Resize] left", repeating = true })
@@ -505,7 +530,6 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), { des
 
 hl.bind(MOD .. " + K", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { description = "[Utilities] switch keyboard layout", locked = true })
 -- IME mode picker: keep open while Super is held, hide on Super release.
-local imePopupOpen = false
 hl.timer(function()
     if imePopupOpen and not (hl.is_key_down("Super_L") or hl.is_key_down("Super_R")) then
         imePopupOpen = false
