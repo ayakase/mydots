@@ -36,9 +36,45 @@ Scope {
     readonly property int drawerPanelW: 430
     readonly property int handleW: 17
     readonly property int handleH: 30
-    readonly property int handleProxW: 60
-    readonly property int handleProxH: 88
-    readonly property real handleMinScale: 0.8
+    readonly property real handleMaxScale: 1.5
+
+    property real cursorProximity: 0
+    readonly property string cursorScript: Qt.resolvedUrl("../scripts/cursor-proximity.py")
+        .toString().replace("file://", "")
+
+    readonly property real handleOpacity: {
+        if (cursorProximity <= 0) return 0
+        let t = Math.min(1, cursorProximity / 0.28)
+        return t * t * (3 - 2 * t)
+    }
+
+    readonly property real handleScale: {
+        let t = Math.max(0, Math.min(1, (cursorProximity - 0.10) / 0.90))
+        t = t * t * (3 - 2 * t)
+        return 0.85 + (handleMaxScale - 0.85) * t
+    }
+
+    Process {
+        id: cursorProc
+        command: ["python3", "-u", notif.cursorScript]
+        running: true
+        stdout: SplitParser {
+            onRead: (line) => {
+                const v = parseFloat(line)
+                if (isFinite(v))
+                    notif.cursorProximity = Math.max(0, Math.min(1, v))
+            }
+        }
+        onExited: cursorRestart.restart()
+    }
+
+    Timer {
+        id: cursorRestart
+        interval: 800
+        onTriggered: {
+            if (!cursorProc.running) cursorProc.running = true
+        }
+    }
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -317,40 +353,19 @@ Scope {
 
             readonly property real handleW: notif.handleW
             readonly property real handleH: notif.handleH
-            readonly property real proxW: notif.handleProxW
-            readonly property real proxH: notif.handleProxH
+            readonly property real maxW: Math.ceil(notif.handleW * notif.handleMaxScale)
+            readonly property real maxH: Math.ceil(notif.handleH * notif.handleMaxScale)
             readonly property real centerY: height / 2
             readonly property real handleY: Math.max(70,
                 Math.round(centerY - handleH / 2))
-            readonly property real zoneY: Math.round(centerY - proxH / 2)
-            property real proximityScale: notif.handleMinScale
 
-            function updateProximity(px, py) {
-                const hx0 = proxW - handleW
-                const hx1 = proxW
-                const hy0 = centerY - handleH / 2
-                const hy1 = centerY + handleH / 2
-                const dx = px < hx0 ? hx0 - px : (px > hx1 ? px - hx1 : 0)
-                const dy = py < hy0 ? hy0 - py : (py > hy1 ? py - hy1 : 0)
-                const dist = Math.sqrt(dx * dx + dy * dy)
-                const range = Math.max(1, proxW - handleW)
-                let t = Math.max(0, Math.min(1, 1 - dist / range))
-                t = t * t * (3 - 2 * t)
-                proximityScale = notif.handleMinScale
-                    + (1 - notif.handleMinScale) * t
-            }
-
-            function resetProximity() {
-                proximityScale = notif.handleMinScale
-            }
-
-            visible: !notif.drawerShown
+            visible: !notif.drawerShown && notif.handleOpacity > 0.02
             anchors {
                 top: true
                 bottom: true
                 right: true
             }
-            implicitWidth: proxW
+            implicitWidth: maxW
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -359,36 +374,31 @@ Scope {
 
             mask: Region {
                 x: 0
-                y: handleWin.zoneY
-                width: handleWin.proxW
-                height: handleWin.proxH
-            }
-
-            MouseArea {
-                id: proximityMouse
-
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.NoButton
-
-                onEntered: handleWin.updateProximity(mouseX, mouseY)
-                onPositionChanged: (mouse) => handleWin.updateProximity(mouse.x, mouse.y)
-                onExited: handleWin.resetProximity()
+                y: Math.round(handleWin.centerY - handleWin.maxH / 2)
+                width: handleWin.maxW
+                height: handleWin.maxH
             }
 
             Item {
                 id: handle
 
-                x: handleWin.proxW - handleWin.handleW
+                x: handleWin.maxW - handleWin.handleW
                 y: handleWin.handleY
                 width: handleWin.handleW
                 height: handleWin.handleH
-                scale: handleMouse.containsMouse ? 1.0 : handleWin.proximityScale
+                opacity: notif.handleOpacity
+                scale: notif.handleScale
                 transformOrigin: Item.Right
 
                 Behavior on scale {
                     NumberAnimation {
-                        duration: Motion.dur(140)
+                        duration: Motion.dur(110)
+                        easing.type: Motion.enter
+                    }
+                }
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.dur(110)
                         easing.type: Motion.enter
                     }
                 }

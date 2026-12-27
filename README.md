@@ -129,13 +129,15 @@ Keyboard controls:
   `S` to switch styles, arrows or wheel to choose an image, `Enter` to apply,
   and `Esc` to close. `F` opens the folder picker. The wallpaper picker is not
   shown in the bar.
-- Notification popups are hidden. Hover the small rounded handle at the
-  vertical centre of the right edge (or click the bell) to slide in the
-  full-height history drawer; it closes as soon as the pointer leaves the
-  drawer. Press `Super + N` to open it from the keyboard; a keyboard-opened
-  drawer stays open until closed explicitly. Click an entry to copy its text,
-  X deletes one, and the clear button empties the history. Click outside or
-  press `Esc` to close it.
+- Notification popups are hidden. The small rounded handle at the vertical
+  centre of the right edge is hidden normally; it fades in and grows as the
+  pointer enters the right third of the screen (up to 1.5× its resting hover
+  size). Hover the handle or click the bell to slide in the full-height
+  history drawer; it closes as soon as the pointer leaves the drawer. Press
+  `Super + N` to open it from the keyboard; a keyboard-opened drawer stays open
+  until closed explicitly. Click an entry to copy its text, X deletes one, and
+  the clear button empties the history. Click outside or press `Esc` to close
+  it.
 - `Panel overlay` in Appearance toggles the dim backdrop used by standalone
   panels. Top-bar dropdown panels are separate and remain attached to the bar.
 
