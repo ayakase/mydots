@@ -1,4 +1,5 @@
-// ImeOsd.qml — centered fcitx5 logo while Super+Space is held.
+// ImeOsd.qml — fcitx5 mode picker: three input-method icons, active one lit,
+// centered while Super+Space is held.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -9,11 +10,10 @@ import "."
 Scope {
     id: root
 
-    property string imName: ""
-    property string iconName: "input-keyboard"
-    property string iconSource: "file://" + Quickshell.env("HOME")
-        + "/.local/share/icons/Tela-circle-dracula/scalable/devices/input-keyboard.svg"
+    property string imName: "keyboard-us"
     property double lastHiddenAt: 0
+
+    readonly property var methods: ["keyboard-us", "bamboo", "mozc"]
 
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
@@ -35,10 +35,10 @@ Scope {
         onTriggered: life.hide()
     }
 
-    function iconPathFor(name) {
-        if (name === "bamboo")
+    function sourceFor(id) {
+        if (id === "bamboo")
             return "file:///usr/share/icons/hicolor/scalable/apps/org.fcitx.Fcitx5.fcitx_bamboo.svg"
-        if (name === "mozc")
+        if (id === "mozc")
             return "file:///usr/share/icons/hicolor/128x128/apps/org.fcitx.Fcitx5.fcitx_mozc.png"
         return "file://" + Quickshell.env("HOME")
             + "/.local/share/icons/Tela-circle-dracula/scalable/devices/input-keyboard.svg"
@@ -46,11 +46,7 @@ Scope {
 
     function show(name) {
         if (Date.now() - root.lastHiddenAt < 120) return
-        root.imName = name || ""
-        if (root.imName === "bamboo") root.iconName = "fcitx_bamboo"
-        else if (root.imName === "mozc") root.iconName = "fcitx_mozc"
-        else root.iconName = "input-keyboard"
-        root.iconSource = root.iconPathFor(root.imName)
+        root.imName = name || "keyboard-us"
         life.show()
         safety.restart()
     }
@@ -70,8 +66,7 @@ Scope {
                 visible: life.shown,
                 open: life.open,
                 progress: Number(life.progress.toFixed(4)),
-                im: root.imName,
-                icon: root.iconName
+                im: root.imName
             })
         }
     }
@@ -98,24 +93,61 @@ Scope {
             id: card
 
             anchors.centerIn: parent
-            width: 132
-            height: 132
-            radius: 26
+            width: 188
+            height: 188
+            radius: 34
             color: Theme.bg
             border.width: 1
             border.color: Theme.line
             opacity: life.progress
             scale: 0.92 + 0.08 * life.progress
 
-            Image {
+            Row {
                 anchors.centerIn: parent
-                width: 104
-                height: 104
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                sourceSize.width: 256
-                sourceSize.height: 256
-                source: root.iconSource
+                spacing: 9
+
+                Repeater {
+                    model: root.methods
+
+                    delegate: Rectangle {
+                        id: slot
+
+                        required property string modelData
+                        readonly property bool current: root.imName === slot.modelData
+
+                        width: 50
+                        height: 50
+                        radius: 14
+                        color: slot.current
+                            ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                        border.width: slot.current ? 1 : 0
+                        border.color: slot.current ? Theme.accent : "transparent"
+
+                        Behavior on color {
+                            ColorAnimation { duration: Motion.fast }
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 40
+                            height: 40
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            sourceSize.width: 128
+                            sourceSize.height: 128
+                            source: root.sourceFor(slot.modelData)
+                            opacity: slot.current ? 1.0 : 0.34
+                            scale: slot.current ? 1.0 : 0.86
+
+                            Behavior on opacity {
+                                NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on scale {
+                                NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
