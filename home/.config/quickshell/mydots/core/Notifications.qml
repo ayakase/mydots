@@ -92,18 +92,15 @@ Scope {
 
     function onPointerPosition(x, y, w, h) {
         if (!notif.mouseTriggered || !life.open) return
+        // Treat the right-edge strip between the panel and the screen edge as
+        // part of the panel so moving in from the handle never crosses a gap.
         const inPanel = x >= w - notif.drawerPanelW - notif.drawerEdge
-            && x <= w - notif.drawerEdge
+            && x <= w
             && y >= ShellLayout.windowTop
             && y <= h - notif.drawerEdge
-        const hy = Math.max(70, Math.round((h - notif.handleH) / 2))
-        const inHandle = x >= w - notif.handleW
-            && y >= hy && y <= hy + notif.handleH
         if (inPanel) {
             notif.hasPanelPointer = true
             notif.panelHovered = true
-        } else if (!notif.hasPanelPointer && inHandle) {
-            notif.panelHovered = false
         } else {
             notif.panelHovered = false
             notif.hideHistory()
