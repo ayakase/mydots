@@ -26,7 +26,7 @@ SUPER + J                 Toggle split
 SUPER + arrows            Focus window
 SUPER + SHIFT + arrows    Resize window
 SUPER + CTRL + arrows     Previous/next workspace
-3-FINGER SWIPE            Previous/next workspace
+3-FINGER SWIPE UP/DOWN    Previous/next workspace
 SUPER + CTRL + ALT + arr  Move window to previous/next workspace
 SUPER + 1..0              Workspace 1..10
 SUPER + SHIFT + 1..0      Move window to workspace 1..10

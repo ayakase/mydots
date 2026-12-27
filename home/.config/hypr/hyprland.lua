@@ -194,10 +194,10 @@ hl.config({
   },
 })
 
--- Three-finger horizontal touchpad swipe switches workspaces.
+-- Three-finger vertical touchpad swipe switches workspaces.
 hl.gesture({
   fingers = 3,
-  direction = "horizontal",
+  direction = "vertical",
   action = "workspace",
 })
 
