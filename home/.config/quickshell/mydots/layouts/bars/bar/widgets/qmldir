@@ -10,7 +10,9 @@ Media 1.0 Media.qml
 Memory 1.0 Memory.qml
 Mic 1.0 Mic.qml
 Network 1.0 Network.qml
+NotifBell 1.0 NotifBell.qml
 OpenRouter 1.0 OpenRouter.qml
+Ports 1.0 Ports.qml
 PowerProfiles 1.0 PowerProfiles.qml
 Privacy 1.0 Privacy.qml
 Temps 1.0 Temps.qml

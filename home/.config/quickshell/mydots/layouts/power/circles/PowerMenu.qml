@@ -207,8 +207,8 @@ Scope {
                             required property var modelData
                             required property int index
 
-                            readonly property bool sel: orbItem.index === root.selected
-                            readonly property color tint: orbItem.modelData.colour
+                            readonly property bool sel: circlesItem.index === root.selected
+                            readonly property color tint: circlesItem.modelData.colour
 
                             Layout.fillWidth: true
                             implicitHeight: 156
@@ -216,7 +216,7 @@ Scope {
                             HoverHandler {
                                 id: circlesHover
                                 onHoveredChanged: {
-                                    if (hovered) root.selected = orbItem.index
+                                    if (hovered) root.selected = circlesItem.index
                                 }
                             }
 
@@ -229,9 +229,9 @@ Scope {
                                 height: 86
                                 radius: 43
                                 color: Theme.alpha(Theme.cardTop, 0.72)
-                                border.width: orbItem.sel ? 2.5 : 1
-                                border.color: orbItem.sel ? orbItem.tint : Theme.alpha(Theme.cardTop, 0.92)
-                                scale: orbItem.sel ? 1.10 : 1
+                                border.width: circlesItem.sel ? 2.5 : 1
+                                border.color: circlesItem.sel ? circlesItem.tint : Theme.alpha(Theme.cardTop, 0.92)
+                                scale: circlesItem.sel ? 1.10 : 1
 
                                 Behavior on scale {
                                     NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
@@ -242,12 +242,12 @@ Scope {
                                     width: 60
                                     height: 60
                                     radius: 30
-                                    color: Qt.rgba(orbItem.tint.r, orbItem.tint.g, orbItem.tint.b, orbItem.sel ? 0.22 : 0.12)
+                                    color: Qt.rgba(circlesItem.tint.r, circlesItem.tint.g, circlesItem.tint.b, circlesItem.sel ? 0.22 : 0.12)
 
                                     Text {
                                         anchors.centerIn: parent
-                                        text: orbItem.modelData.glyph
-                                        color: orbItem.tint
+                                        text: circlesItem.modelData.glyph
+                                        color: circlesItem.tint
                                         font.family: Theme.font
                                         font.pixelSize: 30
                                     }
@@ -258,11 +258,11 @@ Scope {
                                 y: 104
                                 width: parent.width
                                 horizontalAlignment: Text.AlignHCenter
-                                text: orbItem.modelData.label
+                                text: circlesItem.modelData.label
                                 color: Theme.fg
                                 font.family: Theme.font
                                 font.pixelSize: 12
-                                font.bold: orbItem.sel
+                                font.bold: circlesItem.sel
                             }
 
 
@@ -270,8 +270,8 @@ Scope {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    root.selected = orbItem.index
-                                    root.fire(orbItem.index)
+                                    root.selected = circlesItem.index
+                                    root.fire(circlesItem.index)
                                 }
                             }
                         }

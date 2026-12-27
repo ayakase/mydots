@@ -33,6 +33,7 @@ Item {
             font.bold: true
         }
         Text {
+            visible: h.sub !== "" || h.meta !== ""
             text: "·"
             color: Theme.muted
             font.family: Theme.font
@@ -40,6 +41,7 @@ Item {
         }
         Text {
             Layout.fillWidth: true
+            visible: h.sub !== ""
             text: h.sub
             color: Theme.muted
             font.family: Theme.font
@@ -47,6 +49,7 @@ Item {
             elide: Text.ElideRight
         }
         Text {
+            visible: h.meta !== ""
             text: h.meta
             color: Theme.muted
             font.family: Theme.font

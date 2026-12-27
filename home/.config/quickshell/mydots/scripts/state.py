@@ -4,7 +4,7 @@
 SQLite lives at $MYDOTS_STATE/mydots.db (default
 $XDG_STATE_HOME/mydots/mydots.db, normally ~/.local/state/mydots/mydots.db).
 
-Two tables:
+Tables (notifications is created and managed by scripts/notifications.py):
 
   kv          one JSON document per shell setting:
                 layouts         bar / launcher / power / menu ids
@@ -19,6 +19,8 @@ Two tables:
   clipboard   clipboard history collected by wl-paste watchers:
                 id, ts, kind (text|image), mime, size, sha256 UNIQUE,
                 text, blob, width, height, trashed_at
+  notifications  notification history captured by the Quickshell daemon:
+                id, ts, app_name, app_icon, summary, body, critical, read_at
 
 Clipboard entries are deduplicated by sha256 (copying the same content again
 bumps its timestamp and revives a trashed entry) and pruned to 300 entries /

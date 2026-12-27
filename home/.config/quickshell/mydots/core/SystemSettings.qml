@@ -1,4 +1,4 @@
-// SystemSettings.qml — persisted system tweaks for the Super+U System tab.
+// SystemSettings.qml — persisted system tweaks for the quick settings panel.
 //
 // Pointer settings (mouse / touchpad speed, touchpad scroll + toggles) live in
 // $XDG_STATE_HOME/mydots/mydots.db (`system` key) and are pushed to the compositor

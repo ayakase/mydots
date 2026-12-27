@@ -10,7 +10,7 @@ Text {
     signal activated()
 
     property var data: ({})
-    property string pillText: "󰘦 N/A"
+    property string pillText: "󰚩 N/A"
 
     readonly property bool available: w.data.ok === true
 
@@ -28,9 +28,9 @@ Text {
                 try {
                     const payload = JSON.parse(this.text)
                     w.data = payload
-                    w.pillText = payload.ok && payload.pill ? payload.pill : "󰘦 N/A"
+                    w.pillText = payload.ok && payload.pill ? payload.pill : "󰚩 N/A"
                 } catch (e) {
-                    w.pillText = "󰘦 N/A"
+                    w.pillText = "󰚩 N/A"
                 }
             }
         }

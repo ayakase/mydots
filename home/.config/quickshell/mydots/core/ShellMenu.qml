@@ -1,6 +1,7 @@
-// ShellMenu.qml — the Super+U control drawer. Three pages sharing a horizontal
-// slide: Color (palettes + custom colours), Appearance (panel overlay, layouts,
-// wallpaper style) and System (live hardware + pointer controls).
+// ShellMenu.qml — the Super+U control drawer. Two pages sharing a horizontal
+// slide: Color (palettes + custom colours) and Appearance (panel overlay,
+// layouts, wallpaper style). Hardware + pointer controls live in the top-bar
+// quick settings panel.
 //
 // Keyboard: arrows move inside the focused section, Tab / Shift+Tab jump to
 // the next / previous section, Enter activates, Shift+Super+U cycles tabs.
@@ -134,10 +135,6 @@ Scope {
     }
 
     function ensureFocusVisible() {
-        if (root.tab === "system") {
-            root.scrollToItem(systemTab.sectionAnchor())
-            return
-        }
         if (root.tab === "color") {
             if (root.focusArea === "custom") root.scrollToItem(customAnchor)
             else if (root.focusArea === "aura") root.scrollToItem(auraSection)
@@ -212,11 +209,6 @@ Scope {
     }
 
     function nextSection(delta) {
-        if (root.tab === "system") {
-            systemTab.nextSection(delta)
-            Qt.callLater(root.ensureFocusVisible)
-            return
-        }
         const list = root.tab === "color" ? root.colorSections : root.appearanceSections
         let i = list.indexOf(root.focusArea)
         if (i < 0) i = 0
@@ -287,42 +279,13 @@ Scope {
         }
     }
 
-    function navLeft() {
-        if (root.tab === "system") systemTab.adjust(-1, "normal")
-        else root.arrowCustom(-1, 0)
-    }
-    function navRight() {
-        if (root.tab === "system") systemTab.adjust(1, "normal")
-        else root.arrowCustom(1, 0)
-    }
-    function navUp() {
-        if (root.tab === "system") systemTab.moveControl(-1)
-        else root.arrowCustom(0, -1)
-    }
-    function navDown() {
-        if (root.tab === "system") systemTab.moveControl(1)
-        else root.arrowCustom(0, 1)
-    }
-    function navCoarse(dx, dy) {
-        if (root.tab !== "system") {
-            root.arrowCustom(dx, dy)
-            return
-        }
-        const dir = dx !== 0 ? dx : (dy < 0 ? 1 : -1)
-        systemTab.adjust(dir, "coarse")
-    }
-    function navExtreme(dx, dy) {
-        if (root.tab !== "system") {
-            root.arrowCustom(dx, dy)
-            return
-        }
-        const dir = dx !== 0 ? dx : (dy < 0 ? 1 : -1)
-        systemTab.adjust(dir, dir > 0 ? "max" : "min")
-    }
-    function activateCurrent() {
-        if (root.tab === "system") systemTab.activate()
-        else root.activateFocus()
-    }
+    function navLeft() { root.arrowCustom(-1, 0) }
+    function navRight() { root.arrowCustom(1, 0) }
+    function navUp() { root.arrowCustom(0, -1) }
+    function navDown() { root.arrowCustom(0, 1) }
+    function navCoarse(dx, dy) { root.arrowCustom(dx, dy) }
+    function navExtreme(dx, dy) { root.arrowCustom(dx, dy) }
+    function activateCurrent() { root.activateFocus() }
 
     function applyScroll() {
         if (!life.open) return
@@ -341,13 +304,12 @@ Scope {
     function normalizeTab(name) {
         if (name === "color" || name === "colours" || name === "custom") return "color"
         if (name === "appearance") return "appearance"
-        if (name === "system") return "system"
+        if (name === "system") return "color"
         return ""
     }
 
     function tabIndex(name) {
         if (name === "appearance") return 1
-        if (name === "system") return 2
         return 0
     }
 
@@ -367,9 +329,7 @@ Scope {
             root.tabSlide = target
         }
         if (changed) {
-            if (next === "system") {
-                systemTab.resetFocus(0)
-            } else if (next === "color") {
+            if (next === "color") {
                 root.focusArea = "colours"
                 root.cursor = root.committedIndex()
                 Aura.refresh()
@@ -388,19 +348,22 @@ Scope {
 
     function toggleTab() {
         if (!life.open) return
-        const order = ["color", "appearance", "system"]
+        const order = ["color", "appearance"]
         const i = Math.max(0, order.indexOf(root.tab))
         root.setTab(order[(i + 1) % order.length], true)
     }
 
     function show(section) {
         const sec = section || ""
+        if (sec === "system") {
+            if (life.open || life.shown) root.dismiss()
+            Panels.toggle("quick")
+            return
+        }
         let targetTab = root.tab
         let scroll = "top"
         let focus = ""
-        if (sec === "system") {
-            targetTab = "system"
-        } else if (sec === "color" || sec === "colours" || sec === "custom") {
+        if (sec === "color" || sec === "colours" || sec === "custom") {
             targetTab = "color"
             focus = sec === "custom" ? "custom" : "colours"
         } else if (sec === "appearance" || sec === "layout") {
@@ -411,9 +374,7 @@ Scope {
         root.setTab(targetTab, false, true)
         root.scrollTarget = scroll
         if (targetTab === "color") Aura.refresh()
-        if (targetTab === "system") {
-            systemTab.resetFocus(0)
-        } else if (targetTab === "color") {
+        if (targetTab === "color") {
             root.cursor = root.committedIndex()
             root.focusIndex = 0
             if (focus === "custom") {
@@ -570,7 +531,6 @@ Scope {
                 contentHeight: contentColumn.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                interactive: !systemTab.dragging
 
                 Column {
                     id: contentColumn
@@ -616,7 +576,7 @@ Scope {
                         border.width: 1
                         border.color: Theme.line
 
-                        readonly property real tabWidth: (width - 8) / 3
+                        readonly property real tabWidth: (width - 8) / 2
 
                         Rectangle {
                             x: 4 + root.tabSlide * tabBar.tabWidth
@@ -632,8 +592,7 @@ Scope {
                         Repeater {
                             model: [
                                 { id: "color", label: "Color", icon: "󰏘" },
-                                { id: "appearance", label: "Appearance", icon: "󰀻" },
-                                { id: "system", label: "System", icon: "󰒓" }
+                                { id: "appearance", label: "Appearance", icon: "󰀻" }
                             ]
 
                             delegate: Item {
@@ -673,15 +632,14 @@ Scope {
                         }
                     }
 
-                    // sliding pages: Color (0) ←→ Appearance (1) ←→ System (2)
+                    // sliding pages: Color (0) ←→ Appearance (1)
                     Item {
                         id: pageHost
 
                         width: parent.width
                         clip: true
                         height: root.tab === "color" ? colorCol.implicitHeight
-                            : (root.tab === "appearance" ? appearanceCol.implicitHeight
-                                : systemTab.implicitHeight)
+                            : appearanceCol.implicitHeight
 
                         Behavior on height {
                             NumberAnimation { duration: Motion.dur(Motion.slow); easing.type: Motion.enter }
@@ -1224,21 +1182,6 @@ Scope {
                                         }
                                     }
                                 }
-                            }
-                        }
-
-                        Item {
-                            id: systemPage
-
-                            width: pageHost.width
-                            height: systemTab.implicitHeight
-                            x: (2 - root.tabSlide) * pageHost.width
-                            enabled: root.tab === "system"
-
-                            ShellSystemTab {
-                                id: systemTab
-                                width: parent.width
-                                active: root.tab === "system" && root.open
                             }
                         }
                     }

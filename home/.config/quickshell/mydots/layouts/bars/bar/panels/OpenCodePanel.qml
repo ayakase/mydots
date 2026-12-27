@@ -132,7 +132,7 @@ Item {
 
         PanelHeader {
             width: parent.width
-            icon: "󰘦"
+            icon: "󰚩"
             title: "OpenCode"
             sub: root.available
                 ? ((root.d.workspace && root.d.workspace.name) ? root.d.workspace.name : "usage & limits")

@@ -105,6 +105,15 @@ PanelWindow {
         else Panels.open(id)
     }
 
+    function toggleNotifications() {
+        if (!notifHistoryProc.running) notifHistoryProc.running = true
+    }
+
+    Process {
+        id: notifHistoryProc
+        command: ["qs", "-c", "mydots", "ipc", "call", "notifications", "history"]
+    }
+
     Timer {
         id: hoverOpenTimer
         interval: Motion.hoverIn
@@ -150,7 +159,7 @@ PanelWindow {
         anchors.right: parent.right
         height: root.bandHeight
 
-    // ── left section: system · power · caffeine · media ────────────────
+    // ── left section: specs/numbers · network · opencode ───────────────
     RowLayout {
         anchors.left: parent.left
         anchors.leftMargin: root.edgeInset
@@ -176,6 +185,42 @@ PanelWindow {
         }
 
         BandSlot {
+            id: netSlot
+            onHovered: (active) => active ? root.hoverOpen("network") : root.hoverLeave("network")
+            onClicked: root.togglePanel("network")
+            Network { stats: root.stats }
+        }
+
+        BandSlot {
+            id: ocSlot
+            onHovered: (active) => active ? root.hoverOpen("opencode") : root.hoverLeave("opencode")
+            onClicked: root.togglePanel("opencode")
+            OpenCode {
+                id: ocWidget
+                onActivated: root.togglePanel("opencode")
+            }
+        }
+    }
+
+    // ── centre section: workspaces ─────────────────────────────────────
+    BandSlot {
+        id: wsSlot
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 5
+        onHovered: (active) => active ? root.hoverOpen("workspaces") : root.hoverLeave("workspaces")
+        onClicked: root.togglePanel("workspaces")
+        WorkspacePills {}
+    }
+
+    // ── right section: power · caffeine · media · status · quick ───────
+    RowLayout {
+        anchors.right: parent.right
+        anchors.rightMargin: root.edgeInset
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 6
+
+        BandSlot {
             id: powerSlot
             onHovered: (active) => active ? root.hoverOpen("power") : root.hoverLeave("power")
             onClicked: powerWidget.cycle()
@@ -187,12 +232,6 @@ PanelWindow {
             onHovered: (active) => active ? root.hoverOpen("caffeine") : root.hoverLeave("caffeine")
             onClicked: caffeineWidget.toggle()
             Caffeine { id: caffeineWidget }
-        }
-
-        Rectangle {
-            width: 1
-            height: 16
-            color: Theme.alpha(Theme.fg, 0.14)
         }
 
         BandSlot {
@@ -210,36 +249,11 @@ PanelWindow {
             color: Theme.alpha(Theme.fg, 0.14)
         }
 
-        // click-only: opens the wallpaper panel
         BandSlot {
-            id: wallpaperSlot
-            onClicked: root.togglePanel("wallpaper")
-            Text {
-                text: "󰸉"
-                color: Theme.fg
-                font.family: Theme.font
-                font.pixelSize: 13
-            }
+            id: notifSlot
+            onClicked: root.toggleNotifications()
+            NotifBell { id: notifWidget }
         }
-    }
-
-    // ── centre section: workspaces ─────────────────────────────────────
-    BandSlot {
-        id: wsSlot
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
-        onHovered: (active) => active ? root.hoverOpen("workspaces") : root.hoverLeave("workspaces")
-        onClicked: root.togglePanel("workspaces")
-        WorkspacePills {}
-    }
-
-    // ── right section: clock · media/status · quick · network ──────────
-    RowLayout {
-        anchors.right: parent.right
-        anchors.rightMargin: root.edgeInset
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
 
         BandSlot {
             id: clockSlot
@@ -268,26 +282,10 @@ PanelWindow {
         }
 
         BandSlot {
-            id: ocSlot
-            onHovered: (active) => active ? root.hoverOpen("opencode") : root.hoverLeave("opencode")
-            onClicked: root.togglePanel("opencode")
-            OpenCode {
-                id: ocWidget
-                onActivated: root.togglePanel("opencode")
-            }
-        }
-
-        BandSlot {
             id: btSlot
             onHovered: (active) => active ? root.hoverOpen("bluetooth") : root.hoverLeave("bluetooth")
             onClicked: btWidget.openManager()
             Bluetooth { id: btWidget }
-        }
-
-        Rectangle {
-            width: 1
-            height: 16
-            color: Theme.alpha(Theme.fg, 0.14)
         }
 
         BandSlot {
@@ -298,8 +296,6 @@ PanelWindow {
             Backlight { stats: root.stats }
             Volume { level: root.vol; muted: root.volMuted }
             Mic { level: root.micLevel; muted: root.micMuted }
-            Updates { id: updatesWidget }
-            KeybindHint {}
         }
 
         Rectangle {
@@ -309,10 +305,10 @@ PanelWindow {
         }
 
         BandSlot {
-            id: netSlot
-            onHovered: (active) => active ? root.hoverOpen("network") : root.hoverLeave("network")
-            onClicked: root.togglePanel("network")
-            Network { stats: root.stats }
+            id: portsSlot
+            onHovered: (active) => active ? root.hoverOpen("ports") : root.hoverLeave("ports")
+            onClicked: root.togglePanel("ports")
+            Ports { id: portsWidget }
         }
 
         BandSlot {
@@ -376,6 +372,15 @@ PanelWindow {
     }
 
     BandDrop {
+        id: portsPop
+        panelId: "ports"
+        anchorItem: portsSlot
+        barBottom: root.bandHeight
+        panelWidth: 440
+        PortsPanel { widget: portsWidget }
+    }
+
+    BandDrop {
         id: netPop
         panelId: "network"
         anchorItem: netSlot
@@ -426,15 +431,7 @@ PanelWindow {
         anchorItem: quickSlot
         barBottom: root.bandHeight
         panelWidth: 380
-        QuickPanel {
-            vol: root.vol
-            volMuted: root.volMuted
-            mic: root.micLevel
-            micMuted: root.micMuted
-            backlight: root.stats.backlight !== undefined && root.stats.backlight !== null
-                ? root.stats.backlight : 0
-            updatesLabel: updatesWidget.label
-        }
+        QuickPanel {}
     }
 
     BandDrop {

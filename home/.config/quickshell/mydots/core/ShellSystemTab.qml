@@ -1,4 +1,4 @@
-// ShellSystemTab.qml — the System page of the Super+U drawer.
+// ShellSystemTab.qml — system controls embedded in the quick settings panel.
 //
 // Quick hardware controls (screen + keyboard backlight, output/mic volume)
 // plus the persisted pointer settings owned by SystemSettings. The view keeps

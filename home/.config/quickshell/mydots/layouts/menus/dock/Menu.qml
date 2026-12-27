@@ -56,6 +56,7 @@ Scope {
     property var thumbSeen: ({})        // cacheKey -> queued/done (prevents duplicate jobs)
     property var thumbQueue: []
     property bool thumbBusy: false
+    property bool thumbIndexed: false
 
     readonly property bool isClipboard: root.mode === "clipboard"
     readonly property string previewDir: (Quickshell.env("XDG_CACHE_HOME")
@@ -154,12 +155,23 @@ Scope {
         reader.running = true
     }
 
+    function indexThumbs(keepSelection) {
+        thumbIndexProc.keepSelection = !!keepSelection
+        thumbIndexProc.command = ["sh", "-c", "ls -1 \"$1\" 2>/dev/null || true",
+            "sh", root.thumbDir]
+        thumbIndexProc.running = true
+    }
+
     function toggleTrash() {
         if (!root.isClipboard) return
         root.trashView = !root.trashView
         root.query = ""
         inp.text = ""
-        root.resetClipView()
+        root.all = []
+        root.items = []
+        root.selected = 0
+        root.loading = true
+        root.clearPreview()
         root.fetchClips(false)
     }
 
@@ -228,15 +240,30 @@ Scope {
         return root.thumbCache[root.thumbKeyFor(it)] || ""
     }
 
-    function requestThumb(it) {
+    function requestThumb(it, urgent) {
         if (!it || !it.isImage || !it.id) return
         const key = root.thumbKeyFor(it)
-        if (!key || root.thumbCache[key] || root.thumbSeen[key]) return
+        if (!key || root.thumbCache[key]) return
+        if (root.thumbSeen[key]) {
+            if (urgent) {
+                const q = root.thumbQueue.slice()
+                const idx = q.findIndex(job => job.key === key)
+                if (idx > 0) {
+                    const job = q.splice(idx, 1)[0]
+                    q.unshift(job)
+                    root.thumbQueue = q
+                    root.pumpThumbs()
+                }
+            }
+            return
+        }
         const seen = Object.assign({}, root.thumbSeen)
         seen[key] = true
         root.thumbSeen = seen
+        const job = { key: key, id: it.id, ext: it.ext || "bin" }
         const q = root.thumbQueue.slice()
-        q.push({ key: key, id: it.id, ext: it.ext || "bin" })
+        if (urgent) q.unshift(job)
+        else q.push(job)
         root.thumbQueue = q
         root.pumpThumbs()
     }
@@ -249,7 +276,7 @@ Scope {
         thumbProc.targetKey = job.key
         thumbProc.targetPath = file
         thumbProc.command = ["sh", "-c",
-            "mkdir -p \"$1\" && python3 \"$2\" clipboard get \"$3\" | magick - -thumbnail '480x320^' -gravity center -extent 480x320 -strip \"png:$4\"",
+            "mkdir -p \"$1\" && { [ -s \"$4\" ] || python3 \"$2\" clipboard get \"$3\" | magick - -thumbnail '480x320^' -gravity center -extent 480x320 -strip \"png:$4\"; }",
             "sh", root.thumbDir, root.stateScript, job.id, file]
         root.thumbBusy = true
         thumbProc.running = true
@@ -258,14 +285,24 @@ Scope {
     function finishThumb(ok) {
         root.thumbBusy = false
         const key = thumbProc.targetKey
+        const cur = root.currentItem()
+        const selectedKey = cur && cur.isImage ? root.thumbKeyFor(cur) : ""
         if (ok) {
             const next = Object.assign({}, root.thumbCache)
             next[key] = thumbProc.targetPath
             root.thumbCache = next
+            if (life.open && selectedKey === key) {
+                root.previewSource = "file://" + thumbProc.targetPath
+                root.previewKind = "image"
+            }
         } else {
             const seen = Object.assign({}, root.thumbSeen)
             delete seen[key]
             root.thumbSeen = seen
+            if (life.open && selectedKey === key) {
+                root.previewKind = "error"
+                root.previewError = "Could not load image preview"
+            }
         }
         root.pumpThumbs()
     }
@@ -274,6 +311,7 @@ Scope {
         root.thumbCache = ({})
         root.thumbSeen = ({})
         root.thumbQueue = []
+        root.thumbIndexed = false
     }
 
     function currentClipId() {
@@ -297,27 +335,23 @@ Scope {
             return
         }
         if (it.isImage) {
-            root.previewKind = "loading"
-            root.previewSource = ""
             root.previewText = ""
             root.previewError = ""
             if (!it.id) {
                 root.previewKind = "error"
                 root.previewError = "This clip has no history id"
+                root.previewSource = ""
                 return
             }
-            if (imageProc.running) {
-                previewTimer.restart()
-                return
+            root.requestThumb(it, true)
+            const path = root.thumbFor(it)
+            if (path) {
+                root.previewSource = "file://" + path
+                root.previewKind = "image"
+            } else {
+                root.previewSource = ""
+                root.previewKind = "loading"
             }
-            const ext = /^[A-Za-z0-9]{2,5}$/.test(it.ext || "") ? it.ext.toLowerCase() : "bin"
-            const path = root.previewDir + "/" + it.id + "-" + Date.now() + "." + ext
-            imageProc.targetId = it.id
-            imageProc.targetPath = path
-            imageProc.command = ["sh", "-c",
-                "mkdir -p \"$1\" && python3 \"$2\" clipboard get \"$3\" > \"$4\"",
-                "sh", root.previewDir, root.stateScript, it.id, path]
-            imageProc.running = true
             return
         }
 
@@ -353,7 +387,7 @@ Scope {
             reader.command = ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
             reader.running = true
         } else {
-            root.fetchClips(false)
+            root.indexThumbs(false)
         }
         if (m === "clipboard" && !cleanupProc.running) cleanupProc.running = true
         life.show()
@@ -427,21 +461,22 @@ Scope {
     }
 
     Process {
-        id: imageProc
-        property string targetId: ""
-        property string targetPath: ""
+        id: thumbIndexProc
+        property bool keepSelection: false
         command: []
-        onExited: (exitCode, exitStatus) => {
-            if (!root.isClipboard || root.currentClipId() !== imageProc.targetId) {
-                if (life.open) root.schedulePreview()
-                return
-            }
-            if (exitCode === 0) {
-                root.previewSource = "file://" + imageProc.targetPath
-                root.previewKind = "image"
-            } else {
-                root.previewKind = "error"
-                root.previewError = "Could not decode image preview"
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const cache = {}
+                const lines = this.text.split("\n")
+                for (let i = 0; i < lines.length; ++i) {
+                    const name = lines[i].trim()
+                    if (!name || name.indexOf("v2-") !== 0 || !name.endsWith(".png"))
+                        continue
+                    cache[name.slice(0, -4)] = root.thumbDir + "/" + name
+                }
+                root.thumbCache = cache
+                root.thumbIndexed = true
+                if (root.isClipboard) root.fetchClips(thumbIndexProc.keepSelection)
             }
         }
     }
@@ -474,7 +509,7 @@ Scope {
     Process {
         id: cleanupProc
         command: ["sh", "-c",
-            "mkdir -p \"$1\" && find \"$1\" -type f -mmin +30 -delete 2>/dev/null || true",
+            "mkdir -p \"$1/thumbs\" && find \"$1\" -maxdepth 1 -type f -mmin +30 -delete 2>/dev/null; find \"$1/thumbs\" -type f -mmin +43200 -delete 2>/dev/null || true",
             "sh", root.previewDir]
     }
 
@@ -1021,7 +1056,7 @@ Scope {
                                             horizontalAlignment: Image.AlignHCenter
                                             verticalAlignment: Image.AlignVCenter
                                             asynchronous: true
-                                            cache: false
+                                            cache: true
                                         }
 
                                         Text {
@@ -1192,7 +1227,7 @@ Scope {
                                 horizontalAlignment: Image.AlignHCenter
                                 verticalAlignment: Image.AlignVCenter
                                 asynchronous: true
-                                cache: false
+                                cache: true
                                 smooth: true
 
                                 onStatusChanged: {

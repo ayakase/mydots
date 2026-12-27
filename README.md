@@ -3,20 +3,25 @@
 Hyprland + Quickshell desktop configuration.
 
 Includes a top bar, launcher, window switcher, power menu, lock screen,
-clipboard manager, keybind sheet, notification daemon, wallpaper picker, and
-the `Super + U` settings panel.
+clipboard manager, keybind sheet, notification daemon with hidden popups and a
+right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 
 ## Components
 
 - Hyprland config with Lua-based bindings and window rules.
 - Quickshell bar with dropdown panels: system, clock, media, network, power,
-  caffeine, workspaces, bluetooth, quick settings, tray, and OpenCode usage.
+  caffeine, workspaces, bluetooth, quick settings, ports, tray, and OpenCode
+  usage. The left side holds specs/numbers, network, and OpenCode; workspaces
+  sit in the centre; power mode, caffeine, and media sit on the right.
 - Launchers: **Dial** and **Grid**.
 - Power menus: **Tiles**, **Circles**, and **List**.
-- `Super + U` panel with three tabs: **Color**, **Appearance**, and **System**.
+- `Super + U` panel with two tabs: **Color** and **Appearance**.
+- Quick settings dropdown with display, keyboard backlight, sound, and pointer
+  controls (the former System tab).
 - Right-side **Dock** for clipboard history and the keybind sheet.
 - Wallpaper picker with **Arc**, **Slats**, **Hanging**, and **Strip** styles.
-- Lock screen using PAM, plus desktop notifications.
+- Lock screen using PAM; desktop notifications are stored in history without
+  popups and shown in a right-edge drawer.
 - Optional ASUS ROG Aura keyboard lighting controls through `asusctl`/`asusd`.
 
 ## Requirements
@@ -97,8 +102,10 @@ The full list is in
   Aura keyboard lighting when available.
 - **Appearance**: Panel overlay, top bar, launcher, power menu, and wallpaper
   style.
-- **System**: screen brightness, keyboard backlight, volume/microphone, mouse
-  speed, touchpad speed/scroll, natural scroll, tap to click.
+
+Hardware and pointer controls (screen brightness, keyboard backlight, output
+and microphone volume, mouse speed, touchpad speed/scroll, natural scroll, tap
+to click) live in the top-bar **quick settings** dropdown.
 
 Keyboard controls:
 
@@ -106,8 +113,6 @@ Keyboard controls:
 - `Shift + Super + U`: next tab.
 - Arrows: move inside the focused section or adjust the focused control.
 - `Enter`: apply or toggle.
-- On sliders: `Shift + arrows` adjust by about 1/10 of the range;
-  `Ctrl + Left/Down` sets minimum; `Ctrl + Right/Up` sets maximum.
 - `Esc`: close. Clicking a tab works too.
 
 ## Launchers, dock, and wallpaper
@@ -121,7 +126,12 @@ Keyboard controls:
   the trash. `Super + /` opens the keybind sheet in the same drawer.
 - `Super + Shift + W` opens the wallpaper picker. Use the style buttons or
   `S` to switch styles, arrows or wheel to choose an image, `Enter` to apply,
-  and `Esc` to close. `F` opens the folder picker.
+  and `Esc` to close. `F` opens the folder picker. The wallpaper picker is not
+  shown in the bar.
+- Notification popups are hidden. Move the pointer to the right screen edge
+  (or click the bell in the bar) to slide in the full-height history drawer.
+  Click an entry to copy its text, X deletes one, and the clear button empties
+  the history. Click outside or press `Esc` to close it.
 - `Panel overlay` in Appearance toggles the dim backdrop used by standalone
   panels. Top-bar dropdown panels are separate and remain attached to the bar.
 
@@ -133,7 +143,7 @@ RainbowWave, and Pulse modes for the single-zone RGB keyboard.
 
 Aura controls live in the **Color** tab and use `scripts/aura.py` through
 `asusctl`. Changing Aura mode or colour preserves the keyboard backlight level
-set from the System tab.
+set from the quick settings panel.
 
 ## State and files
 
@@ -142,6 +152,7 @@ Durable state is stored in `~/.local/state/mydots/mydots.db`:
 - `kv`: `layouts`, `palette`, `system`, `shell_menu`, `overlay`, `wallpaper`,
   `launcher_usage`, `caffeine`, `cava`.
 - `clipboard`: clipboard history and trash.
+- `notifications`: notification history captured by the daemon.
 
 Useful commands:
 
@@ -180,7 +191,8 @@ qs -c mydots ipc call theme tab color
 qs -c mydots ipc call theme state
 qs -c mydots ipc call layout list
 qs -c mydots ipc call system state
-qs -c mydots ipc call panels toggle system
+qs -c mydots ipc call panels toggle quick
+qs -c mydots ipc call notifications history
 qs -c mydots ipc call wallpaper style slats
 ```
 

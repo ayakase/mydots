@@ -170,10 +170,15 @@ ShellRoot {
         }
         function toggle() { shellMenu.toggle("") }
         function system() {
-            if (shellMenu.open) shellMenu.setTab("system", true)
-            else shellMenu.show("system")
+            if (shellMenu.open) shellMenu.dismiss()
+            Panels.toggle("quick")
         }
         function tab(name: string) {
+            if (name === "system") {
+                if (shellMenu.open) shellMenu.dismiss()
+                Panels.toggle("quick")
+                return
+            }
             if (shellMenu.open) shellMenu.setTab(name, true)
             else shellMenu.show(name)
         }

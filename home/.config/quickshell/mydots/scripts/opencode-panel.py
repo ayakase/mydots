@@ -8,7 +8,7 @@ Calls:
     $XDG_STATE_HOME/opencode/service.json (Basic auth).
 
 Prints one JSON object and always exits 0. On a fatal error it prints
-{"ok": false, "error": "...", "pill": "󰘦 N/A"}.
+{"ok": false, "error": "...", "pill": "󰚩 N/A"}.
 """
 import base64
 import csv
@@ -23,7 +23,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ICON = "󰘦"
+ICON = "󰚩"
 PILL_NA = f"{ICON} N/A"
 USAGE_URL = "https://opencode.ai/console/api/v2/usage/export?range=90d"
 STATE_DIR = Path(os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state"))

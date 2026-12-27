@@ -1,4 +1,4 @@
-// SliderRow.qml — one labelled custom slider used by the Super+U System tab.
+// SliderRow.qml — one labelled custom slider used by the system controls.
 //
 // Purely presentational: the owner passes `value` and reacts to edited(v).
 // While dragging, the knob follows a local copy so a slow external state poll
