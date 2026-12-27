@@ -34,8 +34,8 @@ Scope {
 
     readonly property int drawerEdge: 16
     readonly property int drawerPanelW: 430
-    readonly property int handleW: 22
-    readonly property int handleH: 20
+    readonly property int handleW: 17
+    readonly property int handleH: 30
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -345,6 +345,14 @@ Scope {
                 width: handleWin.handleW
                 height: handleWin.handleH
 
+                // Full squashed circle centred on the screen edge; only its
+                // left half is inside the surface.
+                readonly property real cx: width
+                readonly property real cy: height / 2
+                readonly property real rx: width - 2
+                readonly property real ry: height / 2 - 1
+                readonly property real k: 0.55228475
+
                 Shape {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
@@ -356,39 +364,39 @@ Scope {
                         fillColor: Theme.alpha(Theme.accent,
                             handleMouse.containsMouse ? 0.16 : 0.05)
 
-                        startX: handle.width * 0.50
-                        startY: 0
+                        startX: handle.cx
+                        startY: handle.cy - handle.ry
                         PathCubic {
-                            x: handle.width * 0.99
-                            y: handle.height * 0.50
-                            control1X: handle.width * 0.78
-                            control1Y: 0
-                            control2X: handle.width * 0.99
-                            control2Y: handle.height * 0.23
+                            x: handle.cx + handle.rx
+                            y: handle.cy
+                            control1X: handle.cx + handle.rx * handle.k
+                            control1Y: handle.cy - handle.ry
+                            control2X: handle.cx + handle.rx
+                            control2Y: handle.cy - handle.ry * handle.k
                         }
                         PathCubic {
-                            x: handle.width * 0.48
-                            y: handle.height
-                            control1X: handle.width * 0.99
-                            control1Y: handle.height * 0.78
-                            control2X: handle.width * 0.76
-                            control2Y: handle.height
+                            x: handle.cx
+                            y: handle.cy + handle.ry
+                            control1X: handle.cx + handle.rx
+                            control1Y: handle.cy + handle.ry * handle.k
+                            control2X: handle.cx + handle.rx * handle.k
+                            control2Y: handle.cy + handle.ry
                         }
                         PathCubic {
-                            x: handle.width * 0.01
-                            y: handle.height * 0.52
-                            control1X: handle.width * 0.22
-                            control1Y: handle.height
-                            control2X: handle.width * 0.01
-                            control2Y: handle.height * 0.77
+                            x: handle.cx - handle.rx
+                            y: handle.cy
+                            control1X: handle.cx - handle.rx * handle.k
+                            control1Y: handle.cy + handle.ry
+                            control2X: handle.cx - handle.rx
+                            control2Y: handle.cy + handle.ry * handle.k
                         }
                         PathCubic {
-                            x: handle.width * 0.50
-                            y: 0
-                            control1X: handle.width * 0.01
-                            control1Y: handle.height * 0.22
-                            control2X: handle.width * 0.22
-                            control2Y: 0
+                            x: handle.cx
+                            y: handle.cy - handle.ry
+                            control1X: handle.cx - handle.rx
+                            control1Y: handle.cy - handle.ry * handle.k
+                            control2X: handle.cx - handle.rx * handle.k
+                            control2Y: handle.cy - handle.ry
                         }
                     }
                 }
