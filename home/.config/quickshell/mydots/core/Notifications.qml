@@ -36,6 +36,9 @@ Scope {
     readonly property int drawerPanelW: 430
     readonly property int handleW: 17
     readonly property int handleH: 30
+    readonly property int handleProxW: 60
+    readonly property int handleProxH: 88
+    readonly property real handleMinScale: 0.8
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -314,8 +317,32 @@ Scope {
 
             readonly property real handleW: notif.handleW
             readonly property real handleH: notif.handleH
+            readonly property real proxW: notif.handleProxW
+            readonly property real proxH: notif.handleProxH
+            readonly property real centerY: height / 2
             readonly property real handleY: Math.max(70,
-                Math.round((height - handleH) / 2))
+                Math.round(centerY - handleH / 2))
+            readonly property real zoneY: Math.round(centerY - proxH / 2)
+            property real proximityScale: notif.handleMinScale
+
+            function updateProximity(px, py) {
+                const hx0 = proxW - handleW
+                const hx1 = proxW
+                const hy0 = centerY - handleH / 2
+                const hy1 = centerY + handleH / 2
+                const dx = px < hx0 ? hx0 - px : (px > hx1 ? px - hx1 : 0)
+                const dy = py < hy0 ? hy0 - py : (py > hy1 ? py - hy1 : 0)
+                const dist = Math.sqrt(dx * dx + dy * dy)
+                const range = Math.max(1, proxW - handleW)
+                let t = Math.max(0, Math.min(1, 1 - dist / range))
+                t = t * t * (3 - 2 * t)
+                proximityScale = notif.handleMinScale
+                    + (1 - notif.handleMinScale) * t
+            }
+
+            function resetProximity() {
+                proximityScale = notif.handleMinScale
+            }
 
             visible: !notif.drawerShown
             anchors {
@@ -323,7 +350,7 @@ Scope {
                 bottom: true
                 right: true
             }
-            implicitWidth: handleW
+            implicitWidth: proxW
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
@@ -332,18 +359,39 @@ Scope {
 
             mask: Region {
                 x: 0
-                y: handleWin.handleY
-                width: handleWin.handleW
-                height: handleWin.handleH
+                y: handleWin.zoneY
+                width: handleWin.proxW
+                height: handleWin.proxH
+            }
+
+            MouseArea {
+                id: proximityMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                acceptedButtons: Qt.NoButton
+
+                onEntered: handleWin.updateProximity(mouseX, mouseY)
+                onPositionChanged: (mouse) => handleWin.updateProximity(mouse.x, mouse.y)
+                onExited: handleWin.resetProximity()
             }
 
             Item {
                 id: handle
 
-                x: 0
+                x: handleWin.proxW - handleWin.handleW
                 y: handleWin.handleY
                 width: handleWin.handleW
                 height: handleWin.handleH
+                scale: handleMouse.containsMouse ? 1.0 : handleWin.proximityScale
+                transformOrigin: Item.Right
+
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: Motion.dur(140)
+                        easing.type: Motion.enter
+                    }
+                }
 
                 // Full squashed circle centred on the screen edge; only its
                 // left half is inside the surface.
