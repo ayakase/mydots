@@ -1,10 +1,12 @@
 // Notifications.qml — notification daemon + right-edge history drawer.
 // Notification popups are hidden; incoming notifications are stored in
-// mydots.db via scripts/notifications.py. History slides in from the right
-// edge when the pointer touches the screen's right edge (or the bar bell is
-// clicked), filling the screen height with no preview pane.
+// mydots.db via scripts/notifications.py. A small rounded handle at the
+// vertical centre of the right edge opens the full-height history drawer on
+// hover; the drawer stays open while the pointer is inside it and closes when
+// the pointer leaves. Also opens from the bar bell or Super+N.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -13,7 +15,7 @@ import Quickshell.Services.Notifications
 import "."
 
 Scope {
-    id: root
+    id: notif
 
     readonly property string historyScript: Qt.resolvedUrl("../scripts/notifications.py")
         .toString().replace("file://", "")
@@ -26,6 +28,8 @@ Scope {
 
     property var drawerScreen: null
     property double lastCloseAt: 0
+    property bool panelHovered: false
+    property bool hasPanelPointer: false
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -47,76 +51,115 @@ Scope {
         closeDuration: Motion.card
         openEasing: Motion.enter
         closeEasing: Motion.exit
-        onClosed: root.drawerClosed()
+        onClosed: notif.drawerClosed()
     }
 
     function refresh() {
         if (!listProc.running) listProc.running = true
     }
 
-    function showHistory(screen) {
-        if (screen) root.drawerScreen = screen
-        else if (!root.drawerScreen) root.drawerScreen = root.targetScreen
+    function showHistory(screen, fromHandle) {
+        if (screen) notif.drawerScreen = screen
+        else if (!notif.drawerScreen) notif.drawerScreen = notif.targetScreen
         if (Panels.active !== "") Panels.close()
-        root.refresh()
+        notif.refresh()
+        notif.panelHovered = false
+        notif.hasPanelPointer = false
+        leaveTimer.stop()
+        graceTimer.stop()
+        if (fromHandle) graceTimer.start()
         if (!life.open) life.show()
     }
 
     function hideHistory() {
-        root.lastCloseAt = Date.now()
+        notif.lastCloseAt = Date.now()
+        graceTimer.stop()
+        leaveTimer.stop()
         if (life.open || life.shown) life.hide()
     }
 
     function toggleHistory(screen) {
-        if (life.open) root.hideHistory()
-        else root.showHistory(screen)
+        if (life.open) notif.hideHistory()
+        else notif.showHistory(screen, false)
     }
 
-    function openFromEdge(screen) {
-        if (life.open || Date.now() - root.lastCloseAt < 500) return
-        root.showHistory(screen)
+    function openFromHandle(screen) {
+        if (life.open || life.shown || Date.now() - notif.lastCloseAt < 500) return
+        notif.showHistory(screen, true)
+    }
+
+    function onPanelHovered(hovered) {
+        notif.panelHovered = hovered
+        if (!life.open) return
+        if (hovered) {
+            notif.hasPanelPointer = true
+            graceTimer.stop()
+            leaveTimer.stop()
+        } else if (notif.hasPanelPointer) {
+            leaveTimer.restart()
+        }
     }
 
     function drawerClosed() {
-        root.armedClear = false
-        root.copiedId = ""
+        graceTimer.stop()
+        leaveTimer.stop()
+        notif.panelHovered = false
+        notif.hasPanelPointer = false
+        notif.armedClear = false
+        notif.copiedId = ""
+    }
+
+    Timer {
+        id: graceTimer
+        interval: 900
+        onTriggered: {
+            if (life.open && !notif.panelHovered) notif.hideHistory()
+        }
+    }
+
+    Timer {
+        id: leaveTimer
+        interval: 180
+        onTriggered: {
+            if (life.open && !notif.panelHovered) notif.hideHistory()
+        }
     }
 
     function runAction(args) {
-        const q = root.actionQueue.slice()
+        const q = notif.actionQueue.slice()
         q.push(args)
-        root.actionQueue = q
-        root.pumpActions()
+        notif.actionQueue = q
+        notif.pumpActions()
     }
 
     function pumpActions() {
-        if (actionProc.running || root.actionQueue.length === 0) return
-        const next = root.actionQueue[0]
-        root.actionQueue = root.actionQueue.slice(1)
-        actionProc.command = ["python3", root.historyScript].concat(next)
+        if (actionProc.running || notif.actionQueue.length === 0) return
+        const next = notif.actionQueue[0]
+        notif.actionQueue = notif.actionQueue.slice(1)
+        actionProc.command = ["python3", notif.historyScript].concat(next)
         actionProc.running = true
     }
 
     function seen() {
-        if (root.unread > 0) root.runAction(["seen"])
+        if (notif.unread > 0) notif.runAction(["seen"])
     }
 
     function remove(id) {
-        root.runAction(["delete", String(id)])
+        notif.runAction(["delete", String(id)])
     }
 
     function clearHistory() {
-        root.runAction(["clear"])
+        notif.runAction(["clear"])
     }
 
     function pressClear() {
-        if (!root.armedClear) {
-            root.armedClear = true
+        if (!notif.armedClear) {
+            notif.armedClear = true
             clearArmTimer.restart()
             return
         }
-        root.armedClear = false
-        root.clearHistory()
+        notif.armedClear = false
+        notif.clearHistory()
     }
 
     function timeText(ts) {
@@ -136,7 +179,7 @@ Scope {
         if (!text) return
         copyProc.command = ["wl-copy", text]
         copyProc.running = true
-        root.copiedId = String(item.id)
+        notif.copiedId = String(item.id)
         copiedTimer.restart()
     }
 
@@ -152,17 +195,17 @@ Scope {
             body: n.body || "",
             critical: n.urgency === 2
         }
-        const q = root.pendingHistory.slice()
+        const q = notif.pendingHistory.slice()
         q.push(item)
-        root.pendingHistory = q
-        root.drainHistory()
+        notif.pendingHistory = q
+        notif.drainHistory()
     }
 
     function drainHistory() {
-        if (historyProc.running || root.pendingHistory.length === 0) return
-        const next = root.pendingHistory[0]
-        root.pendingHistory = root.pendingHistory.slice(1)
-        historyProc.command = ["python3", root.historyScript, "add", JSON.stringify(next)]
+        if (historyProc.running || notif.pendingHistory.length === 0) return
+        const next = notif.pendingHistory[0]
+        notif.pendingHistory = notif.pendingHistory.slice(1)
+        historyProc.command = ["python3", notif.historyScript, "add", JSON.stringify(next)]
         historyProc.running = true
     }
 
@@ -170,14 +213,14 @@ Scope {
         id: historyProc
         command: []
         stdout: StdioCollector {
-            onStreamFinished: root.drainHistory()
+            onStreamFinished: notif.drainHistory()
         }
-        onRunningChanged: if (!running) root.drainHistory()
+        onRunningChanged: if (!running) notif.drainHistory()
     }
 
     function push(n) {
         n.tracked = true
-        root.persistNotification(n)
+        notif.persistNotification(n)
         if (life.open) refreshSoon.restart()
     }
 
@@ -186,35 +229,35 @@ Scope {
     Timer {
         id: copiedTimer
         interval: 1400
-        onTriggered: root.copiedId = ""
+        onTriggered: notif.copiedId = ""
     }
 
     Timer {
         id: clearArmTimer
         interval: 3500
-        onTriggered: root.armedClear = false
+        onTriggered: notif.armedClear = false
     }
 
     Timer {
         id: refreshSoon
         interval: 120
-        onTriggered: root.refresh()
+        onTriggered: notif.refresh()
     }
 
     Process {
         id: listProc
-        command: ["python3", root.historyScript, "list"]
+        command: ["python3", notif.historyScript, "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const data = JSON.parse(this.text)
                     if (data.ok) {
-                        root.items = data.items || []
-                        root.total = Number(data.total) || 0
-                        root.unread = Number(data.unread) || 0
-                        root.ready = true
-                        if (life.open && root.unread > 0 && !actionProc.running)
-                            root.seen()
+                        notif.items = data.items || []
+                        notif.total = Number(data.total) || 0
+                        notif.unread = Number(data.unread) || 0
+                        notif.ready = true
+                        if (life.open && notif.unread > 0 && !actionProc.running)
+                            notif.seen()
                     }
                 } catch (e) {
                 }
@@ -226,7 +269,7 @@ Scope {
         id: actionProc
         command: []
         onExited: (exitCode, exitStatus) => {
-            root.pumpActions()
+            notif.pumpActions()
             refreshSoon.restart()
         }
     }
@@ -234,20 +277,21 @@ Scope {
     IpcHandler {
         target: "notifications"
         function count(): string { return "0" }
-        function clear() { root.clearHistory() }
-        function history() { root.toggleHistory() }
-        function open() { root.showHistory() }
-        function close() { root.hideHistory() }
+        function clear() { notif.clearHistory() }
+        function history() { notif.toggleHistory() }
+        function open() { notif.showHistory() }
+        function close() { notif.hideHistory() }
         function state(): string {
             return JSON.stringify({
                 active: 0,
-                total: root.total,
-                unread: root.unread,
+                total: notif.total,
+                unread: notif.unread,
                 dismissing: 0,
                 historyOpen: life.open,
                 historyShown: life.shown,
                 historyState: life.state,
-                historyProgress: Number(life.progress.toFixed(4))
+                historyProgress: Number(life.progress.toFixed(4)),
+                panelHovered: notif.panelHovered
             })
         }
     }
@@ -263,34 +307,112 @@ Scope {
         actionsSupported: true
         actionIconsSupported: true
 
-        onNotification: (n) => root.push(n)
+        onNotification: (n) => notif.push(n)
     }
 
-    // ── right-edge hover triggers (one per screen) ─────────────────────
+    // ── right-edge handle (one per screen) ─────────────────────────────
     Variants {
         model: Quickshell.screens
 
         delegate: PanelWindow {
+            id: handleWin
+
             required property var modelData
             screen: modelData
 
+            readonly property real handleW: 22
+            readonly property real handleH: 76
+            readonly property real handleY: Math.max(70,
+                Math.round((height - handleH) / 2))
+
+            visible: !notif.drawerShown
             anchors {
                 top: true
                 bottom: true
                 right: true
             }
-            implicitWidth: 2
+            implicitWidth: handleW
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "quickshell-notifications-edge"
+            WlrLayershell.namespace: "quickshell-notifications-handle"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-            HoverHandler {
-                onHoveredChanged: {
-                    if (hovered) root.openFromEdge(modelData)
+            mask: Region {
+                x: 0
+                y: handleWin.handleY
+                width: handleWin.handleW
+                height: handleWin.handleH
+            }
+
+            Item {
+                id: handle
+
+                x: 0
+                y: handleWin.handleY
+                width: handleWin.handleW
+                height: handleWin.handleH
+
+                Shape {
+                    anchors.fill: parent
+                    preferredRendererType: Shape.CurveRenderer
+
+                    ShapePath {
+                        strokeWidth: 1
+                        strokeColor: Theme.accent
+                        fillColor: handleMouse.containsMouse
+                            ? Theme.mix(Theme.bg, Theme.accent, 0.22)
+                            : Theme.mix(Theme.bg, Theme.accent, 0.06)
+
+                        startX: handle.width
+                        startY: 0
+                        PathCubic {
+                            x: 0
+                            y: handle.height / 2
+                            control1X: handle.width * 0.42
+                            control1Y: handle.height * 0.10
+                            control2X: 0
+                            control2Y: handle.height * 0.34
+                        }
+                        PathCubic {
+                            x: handle.width
+                            y: handle.height
+                            control1X: 0
+                            control1Y: handle.height * 0.66
+                            control2X: handle.width * 0.42
+                            control2Y: handle.height * 0.90
+                        }
+                        PathLine {
+                            x: handle.width
+                            y: 0
+                        }
+                    }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "‹"
+                    color: handleMouse.containsMouse ? Theme.accent : Theme.fg
+                    font.family: Theme.font
+                    font.pixelSize: 21
+                    font.bold: true
+                }
+
+                MouseArea {
+                    id: handleMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton
+                    cursorShape: Qt.PointingHandCursor
+                    onEntered: {
+                        if (!notif.drawerOpen)
+                            notif.openFromHandle(handleWin.modelData)
+                    }
+                    onClicked: notif.showHistory(handleWin.modelData, false)
                 }
             }
+
         }
     }
 
@@ -299,7 +421,7 @@ Scope {
         id: drawerWin
 
         visible: life.shown
-        screen: root.drawerScreen || root.targetScreen
+        screen: notif.drawerScreen || notif.targetScreen
         anchors {
             top: true
             bottom: true
@@ -312,7 +434,7 @@ Scope {
         WlrLayershell.namespace: "quickshell-menu"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-        Shortcut { sequence: "Escape"; onActivated: root.hideHistory() }
+        Shortcut { sequence: "Escape"; onActivated: notif.hideHistory() }
 
         Rectangle {
             anchors.fill: parent
@@ -322,7 +444,7 @@ Scope {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: if (life.open) root.hideHistory()
+            onClicked: if (life.open) notif.hideHistory()
         }
 
         Rectangle {
@@ -376,7 +498,7 @@ Scope {
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
-                        visible: root.ready
+                        visible: notif.ready
                         width: countLabel.implicitWidth + 14
                         height: 20
                         radius: 8
@@ -387,8 +509,8 @@ Scope {
                         Text {
                             id: countLabel
                             anchors.centerIn: parent
-                            text: root.items.length
-                                + (root.items.length === 1 ? " item" : " items")
+                            text: notif.items.length
+                                + (notif.items.length === 1 ? " item" : " items")
                             color: Theme.accent
                             font.family: Theme.font
                             font.pixelSize: 9
@@ -397,15 +519,15 @@ Scope {
                     }
 
                     Rectangle {
-                        visible: root.total > 0
+                        visible: notif.total > 0
                         width: clearLabel.implicitWidth + 20
                         height: 22
                         radius: 8
-                        color: root.armedClear
+                        color: notif.armedClear
                             ? Theme.alpha(Theme.red, 0.22)
                             : (clearHover.hovered ? Theme.chip : Theme.alpha(Theme.fg, 0.05))
                         border.width: 1
-                        border.color: root.armedClear
+                        border.color: notif.armedClear
                             ? Theme.alpha(Theme.red, 0.6) : Theme.line
 
                         HoverHandler {
@@ -416,17 +538,17 @@ Scope {
                         Text {
                             id: clearLabel
                             anchors.centerIn: parent
-                            text: root.armedClear ? "sure?" : "clear"
-                            color: root.armedClear ? Theme.red : Theme.muted
+                            text: notif.armedClear ? "sure?" : "clear"
+                            color: notif.armedClear ? Theme.red : Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 10
-                            font.bold: root.armedClear
+                            font.bold: notif.armedClear
                         }
 
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.pressClear()
+                            onClicked: notif.pressClear()
                         }
                     }
                 }
@@ -456,7 +578,7 @@ Scope {
                         anchors.margins: 6
                         clip: true
                         spacing: 4
-                        model: root.items
+                        model: notif.items
                         boundsBehavior: Flickable.StopAtBounds
 
                         delegate: Rectangle {
@@ -465,7 +587,7 @@ Scope {
                             required property var modelData
 
                             readonly property string key: String(modelData.id)
-                            readonly property bool isCopied: root.copiedId === key
+                            readonly property bool isCopied: notif.copiedId === key
 
                             width: list.width
                             height: content.implicitHeight + 16
@@ -481,7 +603,7 @@ Scope {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.copyRow(rowItem.modelData)
+                                onClicked: notif.copyRow(rowItem.modelData)
                             }
 
                             Column {
@@ -523,7 +645,7 @@ Scope {
                                     Text {
                                         text: rowItem.isCopied
                                             ? "copied"
-                                            : root.timeText(rowItem.modelData.ts)
+                                            : notif.timeText(rowItem.modelData.ts)
                                         color: rowItem.isCopied ? Theme.teal : Theme.dim
                                         font.family: Theme.font
                                         font.pixelSize: 9
@@ -545,7 +667,7 @@ Scope {
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: (mouse) => {
                                                 mouse.accepted = true
-                                                root.remove(rowItem.modelData.id)
+                                                notif.remove(rowItem.modelData.id)
                                             }
                                         }
                                     }
@@ -593,7 +715,7 @@ Scope {
 
                     Column {
                         anchors.centerIn: parent
-                        visible: root.items.length === 0
+                        visible: notif.items.length === 0
                         spacing: 4
 
                         Text {
@@ -605,12 +727,37 @@ Scope {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.ready ? "no notifications yet" : "loading…"
+                            text: notif.ready ? "no notifications yet" : "loading…"
                             color: Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 11
                         }
                     }
+                }
+            }
+        }
+
+        Item {
+            id: pointerTracker
+
+            anchors.fill: parent
+            z: 1000
+
+            HoverHandler {
+                id: windowHover
+
+                onPointChanged: {
+                    const x = point.position.x
+                    const y = point.position.y
+                    const inside = x >= pointerTracker.width - panel.panelW - panel.edge
+                        && x <= pointerTracker.width - panel.edge
+                        && y >= ShellLayout.windowTop
+                        && y <= pointerTracker.height - panel.edge
+                    notif.onPanelHovered(inside)
+                }
+                onHoveredChanged: {
+                    if (!hovered && notif.hasPanelPointer)
+                        notif.onPanelHovered(false)
                 }
             }
         }

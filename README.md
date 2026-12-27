@@ -86,6 +86,7 @@ The full list is in
 | `Super + A` | app launcher |
 | `Super + Tab` | window switcher |
 | `Super + V` | clipboard history |
+| `Super + N` | notification history |
 | `Super + /` | keybind sheet |
 | `Super + U` | shell settings panel |
 | `Super + Shift + U` | next shell settings tab (while open) |
@@ -128,10 +129,12 @@ Keyboard controls:
   `S` to switch styles, arrows or wheel to choose an image, `Enter` to apply,
   and `Esc` to close. `F` opens the folder picker. The wallpaper picker is not
   shown in the bar.
-- Notification popups are hidden. Move the pointer to the right screen edge
-  (or click the bell in the bar) to slide in the full-height history drawer.
-  Click an entry to copy its text, X deletes one, and the clear button empties
-  the history. Click outside or press `Esc` to close it.
+- Notification popups are hidden. Hover the small rounded handle at the
+  vertical centre of the right edge (or click the bell / press `Super + N`) to
+  slide in the full-height history drawer. It stays open while the pointer is
+  inside the drawer and closes when the pointer leaves. Click an entry to copy
+  its text, X deletes one, and the clear button empties the history. Click
+  outside or press `Esc` to close it.
 - `Panel overlay` in Appearance toggles the dim backdrop used by standalone
   panels. Top-bar dropdown panels are separate and remain attached to the bar.
 

@@ -6,8 +6,9 @@ CTRL + SHIFT + ESC        System monitor (btop)
 SUPER + A                 App launcher (quickshell)
 SUPER + TAB               Window switcher (quickshell)
 SUPER + V                 Clipboard history
+SUPER + N                 Notification history
 SUPER + /                 This keybind sheet
-SUPER + U                 Shell menu (color + appearance + system)
+SUPER + U                 Shell menu (color + appearance)
 SUPER + T                 Terminal (kitty)
 SUPER + L                 Lock (quickshell)
 CTRL + ALT + DELETE       Power / logout menu (quickshell)
