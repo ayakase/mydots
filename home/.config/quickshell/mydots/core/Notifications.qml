@@ -34,8 +34,8 @@ Scope {
 
     readonly property int drawerEdge: 16
     readonly property int drawerPanelW: 430
-    readonly property int handleW: 14
-    readonly property int handleH: 48
+    readonly property int handleW: 18
+    readonly property int handleH: 34
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -387,7 +387,7 @@ Scope {
                     color: handleMouse.containsMouse
                         ? Theme.accent : Theme.alpha(Theme.fg, 0.55)
                     font.family: Theme.font
-                    font.pixelSize: 14
+                    font.pixelSize: 12
                     font.bold: true
                 }
 
