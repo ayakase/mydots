@@ -34,8 +34,8 @@ Scope {
 
     readonly property int drawerEdge: 16
     readonly property int drawerPanelW: 430
-    readonly property int handleW: 18
-    readonly property int handleH: 34
+    readonly property int handleW: 22
+    readonly property int handleH: 20
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -356,27 +356,39 @@ Scope {
                         fillColor: Theme.alpha(Theme.accent,
                             handleMouse.containsMouse ? 0.16 : 0.05)
 
-                        startX: handle.width
+                        startX: handle.width * 0.50
                         startY: 0
                         PathCubic {
-                            x: 0
-                            y: handle.height / 2
-                            control1X: handle.width * 0.42
-                            control1Y: handle.height * 0.10
-                            control2X: 0
-                            control2Y: handle.height * 0.34
+                            x: handle.width * 0.99
+                            y: handle.height * 0.50
+                            control1X: handle.width * 0.78
+                            control1Y: 0
+                            control2X: handle.width * 0.99
+                            control2Y: handle.height * 0.23
                         }
                         PathCubic {
-                            x: handle.width
+                            x: handle.width * 0.48
                             y: handle.height
-                            control1X: 0
-                            control1Y: handle.height * 0.66
-                            control2X: handle.width * 0.42
-                            control2Y: handle.height * 0.90
+                            control1X: handle.width * 0.99
+                            control1Y: handle.height * 0.78
+                            control2X: handle.width * 0.76
+                            control2Y: handle.height
                         }
-                        PathLine {
-                            x: handle.width
+                        PathCubic {
+                            x: handle.width * 0.01
+                            y: handle.height * 0.52
+                            control1X: handle.width * 0.22
+                            control1Y: handle.height
+                            control2X: handle.width * 0.01
+                            control2Y: handle.height * 0.77
+                        }
+                        PathCubic {
+                            x: handle.width * 0.50
                             y: 0
+                            control1X: handle.width * 0.01
+                            control1Y: handle.height * 0.22
+                            control2X: handle.width * 0.22
+                            control2Y: 0
                         }
                     }
                 }
