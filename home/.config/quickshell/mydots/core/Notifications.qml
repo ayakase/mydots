@@ -34,8 +34,8 @@ Scope {
 
     readonly property int drawerEdge: 16
     readonly property int drawerPanelW: 430
-    readonly property int handleW: 22
-    readonly property int handleH: 76
+    readonly property int handleW: 14
+    readonly property int handleH: 48
 
     // ── history drawer state ───────────────────────────────────────────
     property var items: []
@@ -354,10 +354,10 @@ Scope {
 
                     ShapePath {
                         strokeWidth: 1
-                        strokeColor: Theme.accent
-                        fillColor: handleMouse.containsMouse
-                            ? Theme.mix(Theme.bg, Theme.accent, 0.22)
-                            : Theme.mix(Theme.bg, Theme.accent, 0.06)
+                        strokeColor: Theme.alpha(Theme.accent,
+                            handleMouse.containsMouse ? 0.55 : 0.24)
+                        fillColor: Theme.alpha(Theme.accent,
+                            handleMouse.containsMouse ? 0.16 : 0.05)
 
                         startX: handle.width
                         startY: 0
@@ -387,9 +387,10 @@ Scope {
                 Text {
                     anchors.centerIn: parent
                     text: "‹"
-                    color: handleMouse.containsMouse ? Theme.accent : Theme.fg
+                    color: handleMouse.containsMouse
+                        ? Theme.accent : Theme.alpha(Theme.fg, 0.55)
                     font.family: Theme.font
-                    font.pixelSize: 21
+                    font.pixelSize: 14
                     font.bold: true
                 }
 
