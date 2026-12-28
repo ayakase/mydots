@@ -45,6 +45,19 @@ PanelWindow {
     readonly property var allItems: BarConfig.activeItems
     readonly property var split: root.computeSplit(root.allItems)
     readonly property var panelItems: root.computePanelItems(root.allItems)
+    readonly property bool isEditTarget: BarEdit.open && (BarEdit.targetScreen === ""
+        || (screen && String(screen.name) === BarEdit.targetScreen))
+    readonly property bool layoutOverflow: {
+        if (root.split.hasPinned) {
+            const centerW = centerRow.implicitWidth
+            const half = Math.max(0, (root.width - centerW) / 2
+                - root.edgeInset - root.itemSpacing)
+            return leftRow.implicitWidth > half || rightRow.implicitWidth > half
+                || centerW > root.width
+        }
+        const avail = Math.max(0, root.width - 2 * root.edgeInset)
+        return flowRow.implicitWidth > avail + 1
+    }
 
     // Only the active layout owns widget instances: hidden zones get an empty
     // model so secondary Repeaters never instantiate duplicate widgets.
@@ -129,13 +142,29 @@ PanelWindow {
         target: Panels
         function onActiveChanged() { root.refreshActiveDrop() }
     }
-    Component.onCompleted: Qt.callLater(root.refreshActiveDrop)
+    onIsEditTargetChanged: {
+        if (root.isEditTarget) BarEdit.coordRoot = barEditor
+        root.refreshActiveDrop()
+    }
+    Binding {
+        target: BarEdit
+        property: "barOverflow"
+        value: root.layoutOverflow
+        when: root.isEditTarget
+    }
+    Component.onCompleted: {
+        if (root.isEditTarget) BarEdit.coordRoot = barEditor
+        Qt.callLater(root.refreshActiveDrop)
+    }
+    Component.onDestruction: {
+        if (BarEdit.coordRoot === barEditor) BarEdit.coordRoot = null
+    }
 
     mask: Region {
         x: 0
         y: 0
         width: root.width
-        height: root.bandHeight
+        height: root.isEditTarget ? root.height : root.bandHeight
         Region {
             x: root.activeDrop && root.activeDrop.open ? root.activeDrop.blobX : 0
             y: root.activeDrop && root.activeDrop.open ? root.activeDrop.blobY : root.bandHeight
@@ -147,6 +176,7 @@ PanelWindow {
     readonly property var stats: SystemStats.stats
 
     function hoverOpen(id) {
+        if (BarEdit.open) return
         hoverCloseTimer.stop()
         if (Panels.active === id) {
             Panels.hold = true
@@ -157,6 +187,7 @@ PanelWindow {
     }
 
     function hoverLeave(id) {
+        if (BarEdit.open) return
         hoverOpenTimer.stop()
         Panels.hold = false
         hoverCloseTimer.panelId = id
@@ -164,12 +195,13 @@ PanelWindow {
     }
 
     function togglePanel(id) {
-        if (!id) return
+        if (!id || BarEdit.open) return
         if (Panels.active === id) Panels.close()
         else Panels.open(id)
     }
 
     function toggleNotifications() {
+        if (BarEdit.open) return
         if (!notifHistoryProc.running) notifHistoryProc.running = true
     }
 
@@ -198,7 +230,6 @@ PanelWindow {
     BlobBackdrop {
         id: backdrop
 
-        visible: !BarConfig.editing
         anchors.fill: parent
         dropLayer: dropLayer
         busy: Panels.busy
@@ -217,7 +248,6 @@ PanelWindow {
     Item {
         id: barContent
 
-        visible: !BarConfig.editing
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -406,6 +436,11 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    BarEditor {
+        id: barEditor
+        active: root.isEditTarget
     }
 
     WallpaperPanel {

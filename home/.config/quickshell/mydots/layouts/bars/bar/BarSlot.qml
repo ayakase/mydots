@@ -17,8 +17,8 @@ BandSlot {
     readonly property var meta: WidgetRegistry.entry(String(itemData && itemData.type ? itemData.type : ""))
     readonly property var widget: widgetLoader.item
 
-    highlighted: slot.meta && slot.meta.highlighted !== undefined
-        ? slot.meta.highlighted : true
+    highlighted: !BarEdit.open && (slot.meta && slot.meta.highlighted !== undefined
+        ? slot.meta.highlighted : true)
     spacing: slot.meta && slot.meta.spacing !== undefined ? slot.meta.spacing : 6
 
     readonly property bool shouldShow: {
@@ -33,12 +33,14 @@ BandSlot {
     visible: slot.shouldShow
 
     onHovered: (active) => {
+        if (BarEdit.open) return
         if (!slot.bar || !slot.meta || !slot.meta.panel) return
         if (active) slot.bar.hoverOpen(slot.panelId)
         else slot.bar.hoverLeave(slot.panelId)
     }
 
     onClicked: {
+        if (BarEdit.open) return
         if (!slot.bar || !slot.meta) return
         const action = slot.meta.click || (slot.meta.panel ? "panel" : "none")
         const w = slot.widget
@@ -52,6 +54,7 @@ BandSlot {
     }
 
     onWheeled: (delta) => {
+        if (BarEdit.open) return
         if (!slot.meta || !slot.widget) return
         if (slot.meta.wheel === "media" && slot.widget.seek)
             slot.widget.seek(delta > 0 ? 1 : -1)

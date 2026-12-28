@@ -140,33 +140,28 @@ The top bar is one active variant at a time, rendered from
 
 Open the editor from **`Super + U` → Appearance → Edit bar layout…**:
 
-- Edit mode turns the **top bar itself** into the drag-and-drop surface: the
-  real widgets are replaced with placeholder components (no polling/processes)
-  and the rest of the editor panel drops down below the bar. There is no
-  duplicate preview strip.
-- Drag items along the top bar to reorder them, or drag from **Add items** in
-  the panel up onto the bar to insert at a position. Click an item to inspect
-  it: centre pin, visibility, spacer width/flex, move left/right, or remove.
-  Drag an item down to **Drop to remove** in the panel header to delete it.
-  Pinned items stay at the true screen centre (with a guideline) and the rest
-  split left/right; if the layout is wider than the screen the panel warns
-  that items may clip.
+- Edit mode edits the **real top bar in place** with no overlay copy, no
+  placeholders and no animation: the bar stays exactly as it was, its widget
+  hover/click actions are suspended, and transparent drag handles/highlights
+  are laid over its items. The editor panel appears instantly below the bar.
+- Drag items directly along the top bar to reorder them, or drag from **Add
+  items** in the panel up onto the bar to insert at a position. Click an item
+  to inspect it: centre pin, visibility, spacer width/flex, move left/right,
+  or remove. Drag an item down to **Drop to remove** near the panel header to
+  delete it. Pinned items stay at the true screen centre and the rest split
+  left/right; if the layout is wider than the screen the panel warns that
+  items may clip.
 - Manage variants with **New variant**, rename field, **Use** (make active)
   and ×; selecting a variant also makes it the active bar shown on top.
   Every drag-and-drop, add/remove, pin/visibility change and style slider
-  updates the top bar draft live; `bar.json` is not touched until you commit.
+  updates the real bar draft live; `bar.json` is not touched until you commit.
 - **Reset** restores the layout and positions from when the editor was opened
   (staying in edit mode); **Cancel**, `Esc` or clicking the dimmed backdrop
   restores the previous config and closes the editor without writing the
   file.
-- Each widget module in `core/WidgetRegistry.qml` **must** declare a
-  `placeholder` component under `layouts/bars/bar/placeholders/`. Edit mode
-  loads those static placeholders to draw the real widget look, spacing,
-  icons, colours and composite groups. Registry entries without a placeholder
-  are rejected as invalid, so new modules cannot be added without one.
 - **Apply** validates the draft, atomically writes `bar.json` through
-  `scripts/bar-config.py`, closes the editor and returns the top bar to its
-  live widgets with the applied layout.
+  `scripts/bar-config.py`, closes the editor and leaves the bar on the
+  applied layout.
 - `Ctrl+Return` / `Ctrl+S` apply. Empty variants are rejected with an inline
   error (the live draft stays active so you can fix it). If the file is
   edited by hand, the file watcher reloads it automatically; an invalid edit
@@ -291,7 +286,6 @@ home/.config/quickshell/mydots/
     core/                          shared QML state, theme, shell surfaces
     layouts/bars/bar/              data-driven bar, dropdown panels, editor,
                                    wallpaper picker
-    layouts/bars/bar/placeholders/ mandatory per-widget preview components
     layouts/launchers/             dial, grid
     layouts/power/                 tiles, circles, list
     layouts/menus/dock/            clipboard and keybind drawer

@@ -1,788 +1,113 @@
-// BarEditor.qml — in-shell drag-and-drop editor for the top bar variants.
+// BarEditor.qml — in-place top-bar editor panel.
 //
-// Edits a draft copy of bar.json (variants, style tokens, ordered items);
-// nothing touches the live bar until Apply. Cancel, Escape or clicking the
-// dimmed backdrop discards the draft.
+// Rendered inside the real Bar window below the actual (frozen) top bar.
+// All draft/selection/drag state lives in the BarEdit singleton. There is no
+// animation and no duplicate top bar: the real bar stays on screen and becomes
+// the drag-and-drop surface directly.
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Hyprland
-import Quickshell.Wayland
-import "."
 import "../../../core"
 
-PanelWindow {
+Item {
     id: root
 
-    readonly property alias open: life.open
-    readonly property alias lifeState: life.state
-    readonly property alias lifeProgress: life.progress
-    property Item contentRoot: overlay
+    property bool active: true
+    visible: BarEdit.open && root.active
+    anchors.fill: parent
 
-    readonly property var targetScreen: {
-        const fm = Hyprland.focusedMonitor
-        const name = fm ? fm.name : ""
-        return Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0]
-    }
+    readonly property var variants: BarEdit.variants
+    readonly property var variantKeys: BarEdit.variantKeys
+    readonly property var curVariant: BarEdit.curVariant
+    readonly property var curItems: BarEdit.curItems
+    readonly property var curStyle: BarEdit.curStyle
+    readonly property var selectedItem: BarEdit.selectedItem
+    readonly property int selectedIndex: BarEdit.selectedIndex
+    readonly property var selectedMeta: BarEdit.selectedMeta
+    readonly property string selectedVariant: BarEdit.selectedVariant
+    readonly property string selectedItemId: BarEdit.selectedItemId
+    readonly property var draft: BarEdit.draft
+    readonly property bool dirty: BarEdit.dirty
+    readonly property string errorText: BarEdit.errorText
+    readonly property bool dragActive: BarEdit.dragActive
+    readonly property string dragKind: BarEdit.dragKind
+    readonly property string dragType: BarEdit.dragType
+    readonly property bool overTrash: BarEdit.overTrash
+    readonly property bool previewOverflow: BarEdit.barOverflow
 
-    visible: life.shown
-    screen: root.targetScreen
-    anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
-    }
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-bar-editor"
-    WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-    property var draft: null
-    property var originalDraft: null
-    property string selectedVariant: ""
-    property string selectedItemId: ""
-    property bool dirty: false
-    property string errorText: ""
-    property var chipRefs: ({})
-
-    // drag state
-    property bool dragActive: false
-    property string dragKind: ""      // "item" | "palette"
-    property int dragFrom: -1
-    property string dragType: ""
-    property real dragX: 0
-    property real dragY: 0
-    property bool dropValid: false
-    property bool overTrash: false
-    property int dropIndex: -1
-    property real indicatorX: 0
-    property real indicatorY: 0
-    property real indicatorH: 0
-
-    readonly property var variants: root.draft && root.draft.variants ? root.draft.variants : ({})
-    readonly property var variantKeys: Object.keys(root.variants)
-    readonly property var curVariant: root.variants[root.selectedVariant] || null
-    readonly property var curItems: root.curVariant && Array.isArray(root.curVariant.items)
-        ? root.curVariant.items : []
-    readonly property var curStyle: root.curVariant && root.curVariant.style
-        ? root.curVariant.style : BarConfig.defaultStyle()
-    readonly property var selectedItem: {
-        if (!root.selectedItemId) return null
-        const arr = root.curItems
-        for (let i = 0; i < arr.length; ++i)
-            if (arr[i] && arr[i].id === root.selectedItemId) return arr[i]
-        return null
-    }
-    readonly property int selectedIndex: {
-        if (!root.selectedItemId) return -1
-        const arr = root.curItems
-        for (let i = 0; i < arr.length; ++i)
-            if (arr[i] && arr[i].id === root.selectedItemId) return i
-        return -1
-    }
-    readonly property var selectedMeta: root.selectedItem
-        ? WidgetRegistry.entry(root.selectedItem.type) : null
-    readonly property bool hasFlexSpacer: {
-        const arr = root.curItems
-        for (let i = 0; i < arr.length; ++i) {
-            const it = arr[i]
-            if (it && it.type === "spacer" && it.width === undefined
-                    && Number(it.flex !== undefined ? it.flex : 1) > 0) return true
-        }
-        return false
-    }
-    readonly property var emptyItems: []
-    readonly property real displayHeight: Math.max(24, Math.min(96,
-        Math.round(Number(root.curStyle.height !== undefined ? root.curStyle.height : 42))))
-    readonly property real previewSpacing: Math.max(0, Math.min(40,
-        Number(root.curStyle.spacing !== undefined ? root.curStyle.spacing : 6)))
-    readonly property real previewEdgeInset: Math.max(0, Math.min(160,
-        Math.round(Number(root.curStyle.edgeInset !== undefined ? root.curStyle.edgeInset : 20))))
-    readonly property real separatorExtra: Math.max(0,
-        Number(root.curStyle.sectionGap !== undefined ? root.curStyle.sectionGap : 6)
-        - Number(root.curStyle.spacing !== undefined ? root.curStyle.spacing : 6))
-    // Mirror the real bar split: items before the first centre pin belong to
-    // the left edge, pinned items stay centred, and the rest sit on the right.
-    readonly property var previewSplit: root.computePreviewSplit(root.curItems)
-    readonly property bool previewHasPinned: root.previewSplit.hasPinned
-    readonly property var previewLeft: root.previewSplit.left
-    readonly property var previewPinned: root.previewSplit.pinned
-    readonly property var previewRight: root.previewSplit.right
-    readonly property var previewFlow: root.previewHasPinned ? root.emptyItems : root.curItems
-    readonly property bool previewOverflow: {
-        if (!root.previewHasPinned) {
-            const avail = Math.max(0, overlay.width - 2 * root.previewEdgeInset)
-            return stripRow.implicitWidth > avail + 1
-        }
-        const centerW = centerRow.implicitWidth
-        const half = Math.max(0, (overlay.width - centerW) / 2
-            - root.previewEdgeInset - root.previewSpacing)
-        return leftRow.implicitWidth > half || rightRow.implicitWidth > half
-            || centerW > overlay.width
-    }
-
-    SurfaceState {
-        id: life
-        openDuration: Motion.card
-        closeDuration: Motion.normal
-        openEasing: Motion.enter
-        closeEasing: Motion.exit
-        onOpened: {
-            // keep the live bar visible until the placeholder bar is mapped
-            // and fully covering it, then hide the live widgets behind it
-            BarConfig.editing = true
-        }
-        onClosed: {
-            root.cancelDrag()
-            if (BarConfig.previewing) BarConfig.cancelPreview()
-            BarConfig.editing = false
-            root.selectedItemId = ""
-            root.errorText = ""
-        }
-    }
-
-    // ── lifecycle ──────────────────────────────────────────────────────
-    function openEditor() {
-        if (life.open) return
-        const base = BarConfig.clone(BarConfig.config)
-        root.originalDraft = root.clone(base)
-        root.draft = base
-        const active = base && base.variants && base.variants[base.active]
-            ? base.active : (base && base.variants ? Object.keys(base.variants)[0] : "")
-        root.selectedVariant = active || ""
-        root.selectedItemId = ""
-        root.errorText = ""
-        root.dirty = false
-        root.resetDrag()
-        Panels.reset()
-        root.syncRename()
-        life.show()
-        Qt.callLater(root.syncRename)
-    }
-
-    function cancel() {
-        if (!life.open && !life.shown) return
-        root.resetDrag()
-        BarConfig.cancelPreview()
-        BarConfig.editing = false
-        life.hide()
-    }
-
-    function toggleEditor() {
-        if (life.open) root.cancel()
-        else root.openEditor()
-    }
-
-    function applyDraft() {
-        if (!root.draft) return
-        const err = root.validateDraft()
-        if (err !== "") {
-            root.errorText = err
-            return
-        }
-        const next = root.prepareDraft()
-        root.errorText = ""
-        BarConfig.commitPreview(next)
-        BarConfig.editing = false
-        root.dirty = false
-        root.resetDrag()
-        life.hide()
-    }
-
-    function validateDraft() {
-        if (!root.draft) return "Nothing to apply."
-        const keys = root.variantKeys
-        if (keys.length === 0) return "Add at least one variant before applying."
-        if (!root.draft.variants[root.draft.active])
-            return "The active variant is missing — pick one to use on the bar."
-        for (let i = 0; i < keys.length; ++i) {
-            const id = keys[i]
-            const v = root.variants[id]
-            const name = v && v.label ? v.label : id
-            if (!v || !Array.isArray(v.items))
-                return "Variant “" + name + "” has no item list."
-            if (v.items.length === 0)
-                return "Variant “" + name + "” is empty — add a widget or spacer first."
-            for (let j = 0; j < v.items.length; ++j) {
-                const it = v.items[j]
-                if (!it || !WidgetRegistry.isValidType(it.type))
-                    return "Variant “" + name + "” contains an unknown widget type."
-                if (!it.id)
-                    return "Variant “" + name + "” contains an item without an id."
-            }
-        }
-        return ""
-    }
-
-    function prepareDraft() {
-        const next = root.clone(root.draft)
-        const keys = Object.keys(next.variants)
-        if (!next.variants[next.active]) next.active = keys[0]
-        for (let i = 0; i < keys.length; ++i) {
-            const id = keys[i]
-            const v = next.variants[id]
-            const label = String(v.label || id).trim()
-            v.label = label !== "" ? label : id
-        }
-        next.version = 1
-        return next
-    }
-
-    function clone(v) { return JSON.parse(JSON.stringify(v)) }
-
-    function computePreviewSplit(list) {
-        const src = Array.isArray(list) ? list : []
-        const left = []
-        const pinned = []
-        const right = []
-        let seenPin = false
-        let hasPin = false
-        for (let i = 0; i < src.length; ++i) {
-            const it = src[i]
-            if (!it) continue
-            if (it.pin === "center" && it.type !== "separator" && it.type !== "spacer") {
-                hasPin = true
-                seenPin = true
-                pinned.push(it)
-                continue
-            }
-            if (seenPin) right.push(it)
-            else left.push(it)
-        }
-        return { left: left, pinned: pinned, right: right, hasPinned: hasPin }
-    }
-
-    function itemIndexById(id) {
-        const arr = root.curItems
-        for (let i = 0; i < arr.length; ++i)
-            if (arr[i] && arr[i].id === id) return i
-        return -1
-    }
+    function cancel() { BarEdit.cancel() }
+    function applyDraft() { BarEdit.applyDraft() }
+    function resetDraft() { BarEdit.resetDraft() }
+    function selectVariant(id) { BarEdit.selectVariant(id) }
+    function addVariant() { BarEdit.addVariant() }
+    function deleteVariant(id) { BarEdit.deleteVariant(id) }
+    function useVariant(id) { BarEdit.useVariant(id) }
+    function setVariantLabel(t) { BarEdit.setVariantLabel(t) }
+    function setStyle(k, v) { BarEdit.setStyle(k, v) }
+    function selectItem(id) { BarEdit.selectItem(id) }
+    function addItem(type) { BarEdit.addItem(type) }
+    function removeItem(id) { BarEdit.removeItem(id) }
+    function updateItem(id, fn) { BarEdit.updateItem(id, fn) }
+    function nudgeSelected(dir) { BarEdit.nudgeSelected(dir) }
+    function beginDrag(kind, from, type, gx, gy) { BarEdit.beginDrag(kind, from, type, gx, gy) }
+    function updateDragAt(gx, gy) { BarEdit.updateDragAt(gx, gy) }
+    function endDrag() { BarEdit.endDrag() }
+    function cancelDrag() { BarEdit.cancelDrag() }
 
     function syncRename() {
-        if (renameField) renameField.text = root.curVariant
-            ? String(root.curVariant.label || "") : ""
+        if (renameField) renameField.text = BarEdit.curVariant
+            ? String(BarEdit.curVariant.label || "") : ""
     }
 
-    // Restore the layout positions (and all draft edits) from when the editor
-    // was opened, while keeping the editor open for further edits.
-    function resetDraft() {
-        if (!root.originalDraft) return
-        const keep = root.selectedVariant
-        root.resetDrag()
-        root.draft = root.clone(root.originalDraft)
-        const keys = Object.keys(root.draft.variants)
-        root.selectedVariant = root.draft.variants[root.draft.active]
-            ? root.draft.active : (keys.length ? keys[0] : "")
-        root.selectedItemId = ""
-        root.errorText = ""
-        root.dirty = false
-        BarConfig.cancelPreview()
+    onVisibleChanged: if (visible) root.syncRename()
+    onActiveChanged: {
+        if (root.active) {
+            BarEdit.trashTarget = trashPill
+            if (BarEdit.open) root.syncRename()
+        }
+    }
+    Component.onCompleted: {
+        if (root.active) BarEdit.trashTarget = trashPill
         root.syncRename()
     }
-
-    function touch(next) {
-        root.draft = next
-        root.dirty = true
-        root.errorText = ""
-        // Reflect every drag/drop, add/remove and style change on the top-bar
-        // edit surface immediately, while keeping the file untouched until Apply.
-        BarConfig.setPreview(next)
+    Component.onDestruction: {
+        if (BarEdit.trashTarget === trashPill) BarEdit.trashTarget = null
+    }
+    Connections {
+        target: BarEdit
+        function onSelectedVariantChanged() { root.syncRename() }
+        function onOpenChanged() { if (BarEdit.open) root.syncRename() }
     }
 
-    function updateVariant(fn) {
-        if (!root.draft || !root.selectedVariant
-                || !root.variants[root.selectedVariant]) return
-        const next = root.clone(root.draft)
-        fn(next.variants[root.selectedVariant])
-        root.touch(next)
+    // instant dim below the top bar (top bar itself is never covered)
+    Rectangle {
+        y: BarConfig.activeHeight
+        width: parent.width
+        height: Math.max(0, parent.height - BarConfig.activeHeight)
+        color: Theme.overlay
+        opacity: OverlayPrefs.enabled ? 1 : 0
     }
 
-    function selectVariant(id) {
-        if (!id || !root.variants[id]) return
-        if (root.selectedVariant === id && root.draft.active === id) return
-        const next = root.clone(root.draft)
-        const activeChanged = next.active !== id
-        next.active = id
-        root.selectedVariant = id
-        root.selectedItemId = ""
-        root.cancelDrag()
-        root.errorText = ""
-        if (activeChanged) root.touch(next)
-        else root.draft = next
-        root.syncRename()
+    MouseArea {
+        y: BarConfig.activeHeight
+        width: parent.width
+        height: Math.max(0, parent.height - BarConfig.activeHeight)
+        onClicked: root.cancel()
     }
-
-    function addVariant() {
-        if (!root.draft) return
-        const next = root.clone(root.draft)
-        let n = 2
-        let key = "variant"
-        while (next.variants[key]) {
-            key = "variant-" + n
-            ++n
-        }
-        const src = root.curVariant
-        const label = "Variant " + (Object.keys(next.variants).length + 1)
-        next.variants[key] = src
-            ? root.clone(src)
-            : { label: label, style: BarConfig.defaultStyle(), items: [] }
-        next.variants[key].label = label
-        next.active = key
-        root.selectedVariant = key
-        root.touch(next)
-        root.selectedItemId = ""
-        root.syncRename()
-    }
-
-    function deleteVariant(id) {
-        if (!root.draft || !root.variants[id]) return
-        if (root.variantKeys.length <= 1) {
-            root.errorText = "Keep at least one variant."
-            return
-        }
-        const next = root.clone(root.draft)
-        delete next.variants[id]
-        const keys = Object.keys(next.variants)
-        if (!next.variants[next.active]) {
-            next.active = next.variants.main ? "main" : keys[0]
-        }
-        if (root.selectedVariant === id || !next.variants[root.selectedVariant])
-            root.selectedVariant = next.active || keys[0]
-        root.touch(next)
-        root.selectedItemId = ""
-        root.syncRename()
-    }
-
-    function useVariant(id) {
-        root.selectVariant(id)
-    }
-
-    function setVariantLabel(text) {
-        const value = String(text || "").trim()
-        const finalLabel = value !== "" ? value : root.selectedVariant
-        root.updateVariant(function(v) { v.label = finalLabel })
-        if (renameField) renameField.text = finalLabel
-    }
-
-    function setStyle(key, value) {
-        root.updateVariant(function(v) {
-            if (!v.style) v.style = BarConfig.defaultStyle()
-            v.style[key] = value
-        })
-    }
-
-    // ── items ──────────────────────────────────────────────────────────
-    function selectItem(id) {
-        if (root.selectedItemId !== id) root.selectedItemId = id || ""
-    }
-
-    function addItem(type, at) {
-        if (!root.curVariant || !WidgetRegistry.isValidType(type)) return
-        const next = root.clone(root.draft)
-        const v = next.variants[root.selectedVariant]
-        const used = ({})
-        for (let i = 0; i < v.items.length; ++i) used[v.items[i].id] = true
-        const base = type === "separator" ? "sep" : (type === "spacer" ? "spacer" : type)
-        let id = base
-        let n = 2
-        while (used[id]) {
-            id = base + "-" + n
-            ++n
-        }
-        const item = type === "spacer"
-            ? { id: id, type: type, flex: 1 }
-            : { id: id, type: type }
-        const pos = Math.max(0, Math.min(v.items.length,
-            at === undefined ? v.items.length : Math.round(at)))
-        v.items.splice(pos, 0, item)
-        root.touch(next)
-        root.selectedItemId = id
-    }
-
-    function removeItem(id) {
-        if (!root.curVariant) return
-        const next = root.clone(root.draft)
-        const arr = next.variants[root.selectedVariant].items
-        const at = arr.findIndex(it => it.id === id)
-        if (at < 0) return
-        arr.splice(at, 1)
-        root.touch(next)
-        if (root.selectedItemId === id) root.selectedItemId = ""
-    }
-
-    function reorderItem(from, insertAt) {
-        const arr0 = root.curItems
-        if (from < 0 || from >= arr0.length) return
-        let to = insertAt
-        if (to > from) to -= 1
-        to = Math.max(0, Math.min(arr0.length - 1, to))
-        if (to === from) return
-        const next = root.clone(root.draft)
-        const arr = next.variants[root.selectedVariant].items
-        const moved = arr.splice(from, 1)[0]
-        arr.splice(to, 0, moved)
-        root.touch(next)
-    }
-
-    function updateItem(id, fn) {
-        if (!root.curVariant) return
-        const next = root.clone(root.draft)
-        const arr = next.variants[root.selectedVariant].items
-        const it = arr.find(x => x.id === id)
-        if (!it) return
-        fn(it)
-        root.touch(next)
-    }
-
-    function nudgeSelected(dir) {
-        const idx = root.selectedIndex
-        if (idx < 0) return
-        if (dir < 0 && idx > 0) root.reorderItem(idx, idx - 1)
-        else if (dir > 0 && idx < root.curItems.length - 1)
-            root.reorderItem(idx, idx + 2)
-    }
-
-    // ── drag and drop ──────────────────────────────────────────────────
-    function registerChip(id, chip) {
-        if (!id || !chip) return
-        root.chipRefs[id] = chip
-    }
-
-    function unregisterChip(id, chip) {
-        if (id && root.chipRefs[id] === chip) delete root.chipRefs[id]
-    }
-
-    function resetDrag() {
-        root.dragActive = false
-        root.dragKind = ""
-        root.dragFrom = -1
-        root.dragType = ""
-        root.dropValid = false
-        root.overTrash = false
-        root.dropIndex = -1
-        root.indicatorX = 0
-    }
-
-    function cancelDrag() { root.resetDrag() }
-
-    function beginDrag(kind, from, type, gx, gy) {
-        root.dragActive = true
-        root.dragKind = kind
-        root.dragFrom = from
-        root.dragType = type
-        root.dragX = gx
-        root.dragY = gy
-        root.dropValid = false
-        root.overTrash = false
-        root.dropIndex = -1
-        root.indicatorX = 0
-    }
-
-    function updateDragAt(gx, gy) {
-        root.dragX = gx
-        root.dragY = gy
-        if (!root.dragActive) return
-
-        if (root.dragKind === "item" && trashPill.visible) {
-            const tp = trashPill.mapToItem(overlay, 0, 0)
-            const hot = gx >= tp.x - 8 && gx <= tp.x + trashPill.width + 8
-                && gy >= tp.y - 8 && gy <= tp.y + trashPill.height + 8
-            if (hot) {
-                root.overTrash = true
-                root.dropValid = false
-                root.dropIndex = -1
-                return
-            }
-        }
-        root.overTrash = false
-
-        // Drop target is the editable top bar itself
-        const inside = gx >= 0 && gx <= overlay.width
-            && gy >= -6 && gy <= root.displayHeight + 10
-        if (!inside) {
-            root.dropValid = false
-            root.dropIndex = -1
-            return
-        }
-
-        const arr = root.curItems
-        let idx = arr.length
-        for (let i = 0; i < arr.length; ++i) {
-            const ch = root.chipRefs[arr[i].id]
-            if (!ch) continue
-            const pc = ch.mapToItem(overlay, ch.width / 2, 0)
-            if (gx < pc.x) {
-                idx = i
-                break
-            }
-        }
-        root.dropIndex = idx
-        root.dropValid = true
-        let ix = root.previewEdgeInset + 10
-        if (arr.length > 0) {
-            if (idx < arr.length) {
-                const ch = root.chipRefs[arr[idx].id]
-                if (ch) ix = ch.mapToItem(overlay, 0, 0).x - 3
-            } else {
-                const ch = root.chipRefs[arr[arr.length - 1].id]
-                if (ch) ix = ch.mapToItem(overlay, ch.width, 0).x + 3
-            }
-        }
-        root.indicatorX = Math.max(3, Math.min(overlay.width - 3, ix))
-        root.indicatorY = 2
-        root.indicatorH = Math.max(8, root.displayHeight - 4)
-    }
-
-    function endDrag() {
-        if (!root.dragActive) return
-        const kind = root.dragKind
-        const from = root.dragFrom
-        const type = root.dragType
-        const valid = root.dropValid
-        const idx = root.dropIndex
-        const trash = root.overTrash
-        root.resetDrag()
-
-        if (trash && kind === "item") {
-            const it = root.curItems[from]
-            if (it) root.removeItem(it.id)
-            return
-        }
-        if (!valid) return
-        if (kind === "item") {
-            const it = root.curItems[from]
-            if (!it) return
-            root.reorderItem(from, idx)
-            root.selectedItemId = it.id
-        } else if (kind === "palette") {
-            root.addItem(type, idx)
-        }
-    }
-
-    Shortcut { sequence: "Escape"; onActivated: root.cancel() }
-    Shortcut { sequence: "Ctrl+Return"; onActivated: root.applyDraft() }
-    Shortcut { sequence: "Ctrl+S"; onActivated: root.applyDraft() }
-
-    Component.onCompleted: root.syncRename()
-    onSelectedVariantChanged: root.syncRename()
-
-    Item {
-        id: overlay
-
-        anchors.fill: parent
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.top: parent.top
-            anchors.topMargin: root.displayHeight
-            color: Theme.overlay
-            opacity: OverlayPrefs.enabled ? Math.min(1, life.progress * 1.25) : 0
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            anchors.topMargin: root.displayHeight
-            onClicked: root.cancel()
-        }
-
-        // ── the real top bar area is the editable placeholder surface ──
-        Rectangle {
-            id: editBar
-
-            visible: life.open
-            x: 0
-            y: 0
-            width: overlay.width
-            height: root.displayHeight
-            color: Theme.bg
-            clip: true
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 1
-                color: Theme.line
-            }
-
-            // subtle centre guideline when a centre pin is active
-            Rectangle {
-                visible: root.previewHasPinned
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.topMargin: 4
-                anchors.bottomMargin: 4
-                width: 1
-                color: Theme.alpha(Theme.accent, 0.20)
-            }
-
-            // unpinned flow (left-packed, flex spacers)
-            Item {
-                id: editUnpinnedZone
-
-                visible: !root.previewHasPinned
-                x: root.previewEdgeInset
-                width: Math.max(0, parent.width - 2 * root.previewEdgeInset)
-                height: parent.height
-
-                RowLayout {
-                    id: stripRow
-
-                    visible: !root.previewHasPinned
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.max(
-                        root.hasFlexSpacer || root.curItems.length === 0
-                            ? parent.width : 0,
-                        implicitWidth)
-                    height: implicitHeight
-                    spacing: root.previewSpacing
-
-                    Repeater {
-                        model: root.previewFlow
-
-                        delegate: BarEditorChip {
-                            required property var modelData
-
-                            editor: root
-                            itemData: modelData
-                            itemIndex: root.itemIndexById(modelData.id)
-                            barHeight: root.displayHeight
-                            sepExtra: root.separatorExtra
-                            selected: root.selectedItemId === modelData.id
-                        }
-                    }
-                }
-            }
-
-            // pinned layout: left · true centre · right
-            Item {
-                id: editPinnedZone
-
-                visible: root.previewHasPinned
-                anchors.fill: parent
-
-                RowLayout {
-                    id: leftRow
-
-                    visible: root.previewLeft.length > 0
-                    anchors.left: parent.left
-                    anchors.leftMargin: root.previewEdgeInset
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: implicitWidth
-                    height: implicitHeight
-                    spacing: root.previewSpacing
-
-                    Repeater {
-                        model: root.previewHasPinned ? root.previewLeft : root.emptyItems
-
-                        delegate: BarEditorChip {
-                            required property var modelData
-
-                            editor: root
-                            itemData: modelData
-                            itemIndex: root.itemIndexById(modelData.id)
-                            barHeight: root.displayHeight
-                            sepExtra: root.separatorExtra
-                            selected: root.selectedItemId === modelData.id
-                        }
-                    }
-                }
-
-                RowLayout {
-                    id: centerRow
-
-                    visible: root.previewPinned.length > 0
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: implicitWidth
-                    height: implicitHeight
-                    spacing: root.previewSpacing
-
-                    Repeater {
-                        model: root.previewHasPinned ? root.previewPinned : root.emptyItems
-
-                        delegate: BarEditorChip {
-                            required property var modelData
-
-                            editor: root
-                            itemData: modelData
-                            itemIndex: root.itemIndexById(modelData.id)
-                            barHeight: root.displayHeight
-                            sepExtra: root.separatorExtra
-                            selected: root.selectedItemId === modelData.id
-                        }
-                    }
-                }
-
-                RowLayout {
-                    id: rightRow
-
-                    visible: root.previewRight.length > 0
-                    anchors.right: parent.right
-                    anchors.rightMargin: root.previewEdgeInset
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: implicitWidth
-                    height: implicitHeight
-                    spacing: root.previewSpacing
-
-                    Repeater {
-                        model: root.previewHasPinned ? root.previewRight : root.emptyItems
-
-                        delegate: BarEditorChip {
-                            required property var modelData
-
-                            editor: root
-                            itemData: modelData
-                            itemIndex: root.itemIndexById(modelData.id)
-                            barHeight: root.displayHeight
-                            sepExtra: root.separatorExtra
-                            selected: root.selectedItemId === modelData.id
-                        }
-                    }
-                }
-            }
-
-            Text {
-                visible: root.curItems.length === 0
-                anchors.centerIn: parent
-                z: 10
-                text: "Empty bar — drag widgets here from Add items below"
-                color: Theme.muted
-                font.family: Theme.font
-                font.pixelSize: 11
-            }
-        }
-
-        // ── editor panel: clipped under the bar, slides down from above ──
-        Item {
-            id: panelDrop
-
-            x: 0
-            y: root.displayHeight
-            width: overlay.width
-            height: Math.max(0, overlay.height - root.displayHeight)
-            clip: true
 
             Rectangle {
                 id: card
 
-                readonly property real maxW: Math.max(520, overlay.width - 56)
-                readonly property real maxH: Math.max(300, panelDrop.height - 28)
+                readonly property real maxW: Math.max(520, root.width - 56)
+                readonly property real maxH: Math.max(300,
+                    root.height - BarConfig.activeHeight - 28)
 
                 width: Math.min(1820, card.maxW)
                 height: Math.min(card.maxH, Math.max(280,
                     18 * 2 + 44 + 24
                     + (root.errorText !== "" ? 34 + 12 : 0)
                     + bodyCol.implicitHeight))
-                x: Math.round((overlay.width - width) / 2)
-                y: Math.round(Motion.lerp(-(height + 12), 14, life.progress))
+                x: Math.round((root.width - width) / 2)
+                y: BarConfig.activeHeight + 14
                 radius: 16
                 color: Theme.bg
                 border.width: 1
@@ -790,6 +115,42 @@ PanelWindow {
                 clip: true
 
             MouseArea { anchors.fill: parent }
+
+            Rectangle {
+                id: trashPill
+
+                visible: root.dragActive && root.dragKind === "item"
+                z: 30
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 25
+                width: 124
+                height: 30
+                radius: 8
+                color: root.overTrash
+                    ? Theme.alpha(Theme.red, 0.32)
+                    : Theme.alpha(Theme.fg, 0.055)
+                border.width: 1
+                border.color: root.overTrash ? Theme.red : Theme.line
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Text {
+                        text: "×"
+                        color: root.overTrash ? Theme.red : Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 13
+                        font.bold: true
+                    }
+                    Text {
+                        text: root.overTrash ? "Release to remove" : "Drop to remove"
+                        color: root.overTrash ? Theme.red : Theme.muted
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                        font.bold: root.overTrash
+                    }
+                }
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -871,38 +232,6 @@ PanelWindow {
                         Layout.alignment: Qt.AlignVCenter
                     }
 
-                    Rectangle {
-                        id: trashPill
-
-                        visible: root.dragActive && root.dragKind === "item"
-                        Layout.preferredWidth: 118
-                        Layout.preferredHeight: 30
-                        radius: 8
-                        color: root.overTrash
-                            ? Theme.alpha(Theme.red, 0.32)
-                            : Theme.alpha(Theme.fg, 0.055)
-                        border.width: 1
-                        border.color: root.overTrash ? Theme.red : Theme.line
-
-                        Row {
-                            anchors.centerIn: parent
-                            spacing: 4
-                            Text {
-                                text: "×"
-                                color: root.overTrash ? Theme.red : Theme.muted
-                                font.family: Theme.font
-                                font.pixelSize: 13
-                                font.bold: true
-                            }
-                            Text {
-                                text: root.overTrash ? "Release to remove" : "Drop to remove"
-                                color: root.overTrash ? Theme.red : Theme.muted
-                                font.family: Theme.font
-                                font.pixelSize: 9
-                                font.bold: root.overTrash
-                            }
-                        }
-                    }
 
                     Text {
                         visible: root.dirty
@@ -1553,7 +882,7 @@ PanelWindow {
                                                                 if (root.dragActive
                                                                         && root.dragKind === "palette"
                                                                         && root.dragType === palTile.modelData.type) {
-                                                                    const p = palMouse.mapToItem(overlay, mouse.x, mouse.y)
+                                                                    const p = palMouse.mapToItem(root, mouse.x, mouse.y)
                                                                     root.updateDragAt(p.x, p.y)
                                                                 }
                                                                 return
@@ -1561,7 +890,7 @@ PanelWindow {
                                                             if (Math.abs(mouse.x - pressX) > 4
                                                                     || Math.abs(mouse.y - pressY) > 4) {
                                                                 mayDrag = false
-                                                                const p = palMouse.mapToItem(overlay, mouse.x, mouse.y)
+                                                                const p = palMouse.mapToItem(root, mouse.x, mouse.y)
                                                                 root.beginDrag("palette", -1,
                                                                     palTile.modelData.type, p.x, p.y)
                                                                 root.updateDragAt(p.x, p.y)
@@ -1571,7 +900,7 @@ PanelWindow {
                                                             if (!mayDrag && root.dragActive
                                                                     && root.dragKind === "palette"
                                                                     && root.dragType === palTile.modelData.type) {
-                                                                const p = palMouse.mapToItem(overlay, mouse.x, mouse.y)
+                                                                const p = palMouse.mapToItem(root, mouse.x, mouse.y)
                                                                 root.updateDragAt(p.x, p.y)
                                                                 root.endDrag()
                                                             } else if (mayDrag) {
@@ -2006,58 +1335,55 @@ PanelWindow {
                 }
             }
             }
-        }
 
-        // drop insertion indicator, kept in overlay coordinates so it
-        // stays aligned even when the strip is scrolled horizontally
-        Rectangle {
-            visible: root.dragActive && root.dropValid
-            z: 55
-            x: root.indicatorX
-            y: root.indicatorY
-            width: 3
-            height: root.indicatorH
-            radius: 1.5
-            color: Theme.accent
-        }
+    // drop insertion indicator on the bar
+    Rectangle {
+        visible: BarEdit.dragActive && BarEdit.dropValid
+        z: 55
+        x: BarEdit.indicatorX
+        y: BarEdit.indicatorY
+        width: 3
+        height: BarEdit.indicatorH
+        radius: 1.5
+        color: Theme.accent
+    }
 
-        // floating drag proxy
-        Rectangle {
-            id: dragProxy
+    // floating drag proxy
+    Rectangle {
+        id: dragProxy
 
-            visible: root.dragActive
-            z: 100
-            x: Math.round(root.dragX - width / 2)
-            y: Math.round(root.dragY - height / 2)
-            width: proxyRow.implicitWidth + 22
-            height: 30
-            radius: 9
-            color: root.overTrash
-                ? Theme.alpha(Theme.red, 0.35) : Theme.alpha(Theme.accent, 0.24)
-            border.width: 1
-            border.color: root.overTrash ? Theme.red : Theme.accent
-            opacity: 0.94
+        visible: BarEdit.dragActive
+        z: 100
+        x: Math.round(BarEdit.dragX - width / 2)
+        y: Math.round(BarEdit.dragY - height / 2)
+        width: proxyRow.implicitWidth + 22
+        height: 30
+        radius: 9
+        color: BarEdit.overTrash
+            ? Theme.alpha(Theme.red, 0.35) : Theme.alpha(Theme.accent, 0.24)
+        border.width: 1
+        border.color: BarEdit.overTrash ? Theme.red : Theme.accent
+        opacity: 0.94
 
-            Row {
-                id: proxyRow
-                anchors.centerIn: parent
-                spacing: 5
+        Row {
+            id: proxyRow
+            anchors.centerIn: parent
+            spacing: 5
 
-                readonly property var entry: WidgetRegistry.entry(root.dragType)
+            readonly property var entry: WidgetRegistry.entry(BarEdit.dragType)
 
-                Text {
-                    text: proxyRow.entry ? (proxyRow.entry.icon || "?") : "?"
-                    color: root.overTrash ? Theme.red : Theme.accent
-                    font.family: Theme.font
-                    font.pixelSize: 11
-                }
-                Text {
-                    text: proxyRow.entry ? proxyRow.entry.label : root.dragType
-                    color: root.overTrash ? Theme.red : Theme.fg
-                    font.family: Theme.font
-                    font.pixelSize: 10
-                    font.bold: true
-                }
+            Text {
+                text: proxyRow.entry ? (proxyRow.entry.icon || "?") : "?"
+                color: BarEdit.overTrash ? Theme.red : Theme.accent
+                font.family: Theme.font
+                font.pixelSize: 11
+            }
+            Text {
+                text: proxyRow.entry ? proxyRow.entry.label : BarEdit.dragType
+                color: BarEdit.overTrash ? Theme.red : Theme.fg
+                font.family: Theme.font
+                font.pixelSize: 10
+                font.bold: true
             }
         }
     }

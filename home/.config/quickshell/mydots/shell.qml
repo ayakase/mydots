@@ -7,7 +7,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "core"
-import "layouts/bars/bar"
 
 ShellRoot {
     // The bar is always visible, but its open dropdown belongs to the old
@@ -69,10 +68,9 @@ ShellRoot {
         id: shellMenu
         onEditBar: {
             shellMenu.dismiss()
-            barEditor.openEditor()
+            BarEdit.openEditor()
         }
     }
-    BarEditor { id: barEditor }
 
     // Central IPC routing: one handler per target no matter which layout
     // variant is mounted, so layout swaps never register duplicate handlers.
@@ -274,10 +272,10 @@ ShellRoot {
         function reload() { BarConfig.reload() }
         function editor() {
             if (shellMenu.open) shellMenu.dismiss()
-            barEditor.toggleEditor()
+            BarEdit.toggleEditor()
         }
-        function apply() { barEditor.applyDraft() }
-        function cancel() { barEditor.cancel() }
+        function apply() { BarEdit.applyDraft() }
+        function cancel() { BarEdit.cancel() }
         function state(): string {
             return JSON.stringify({
                 active: BarConfig.activeId,
@@ -287,10 +285,10 @@ ShellRoot {
                 items: BarConfig.activeItems,
                 ready: BarConfig.ready,
                 error: BarConfig.lastError,
-                editorOpen: barEditor.open,
-                editorState: barEditor.lifeState,
-                editorVariant: barEditor.selectedVariant,
-                editorDirty: barEditor.dirty,
+                editorOpen: BarEdit.open,
+                editorState: BarEdit.open ? "open" : "hidden",
+                editorVariant: BarEdit.selectedVariant,
+                editorDirty: BarEdit.dirty,
                 previewing: BarConfig.previewing,
                 editing: BarConfig.editing
             })
