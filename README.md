@@ -150,6 +150,12 @@ Open the editor from **`Super + U` → Appearance → Edit bar layout…**:
   and ×. Every drag-and-drop, add/remove, pin/visibility change and style
   slider updates the **real bar live** as a draft preview while the editor is
   open; `bar.json` is not touched until you commit.
+- The editor preview mirrors the top bar itself: each widget module in
+  `core/WidgetRegistry.qml` **must** declare a `placeholder` component under
+  `layouts/bars/bar/placeholders/`; the editor loads those static placeholders
+  (no polling/processes) to draw the real widget look, spacing, icons, colours
+  and composite groups. Registry entries without a placeholder are rejected as
+  invalid, so new modules cannot be added without one.
 - **Apply** validates the draft, atomically writes `bar.json` through
   `scripts/bar-config.py`, closes dropdown panels and keeps the bar on the
   applied layout. **Cancel**, `Esc` or clicking the dimmed backdrop restores
@@ -278,6 +284,7 @@ home/.config/quickshell/mydots/
     core/                          shared QML state, theme, shell surfaces
     layouts/bars/bar/              data-driven bar, dropdown panels, editor,
                                    wallpaper picker
+    layouts/bars/bar/placeholders/ mandatory per-widget preview components
     layouts/launchers/             dial, grid
     layouts/power/                 tiles, circles, list
     layouts/menus/dock/            clipboard and keybind drawer

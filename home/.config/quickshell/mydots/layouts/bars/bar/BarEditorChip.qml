@@ -1,6 +1,7 @@
 // BarEditorChip.qml — one draggable item on the bar editor's order strip.
-// Renders a compact stand-in for a widget, separator or spacer (never the
-// live widget itself, so editing never spawns duplicate polling processes).
+// Widget items render their mandatory WidgetRegistry placeholder so the
+// preview looks like the real top bar without spawning live widget processes.
+// Separators and spacers keep editing affordances.
 import QtQuick
 import QtQuick.Layouts
 import "../../../core"
@@ -19,17 +20,19 @@ Item {
     readonly property var meta: WidgetRegistry.entry(type)
     readonly property bool isSep: type === "separator"
     readonly property bool isSpacer: type === "spacer"
+    readonly property bool isWidget: !isSep && !isSpacer && meta !== null
     readonly property bool isFlex: isSpacer && Number(itemData.flex !== undefined ? itemData.flex : 0) > 0
     readonly property int flexWeight: isFlex ? Math.max(1, Number(itemData.flex || 1)) : 0
     readonly property real fixedW: isSpacer
         ? Math.max(18, Number(itemData.width !== undefined ? itemData.width : 24)) : 0
-    readonly property string label: meta && meta.short
-        ? meta.short : (meta && meta.label ? meta.label : type)
-    readonly property string icon: meta && meta.icon ? meta.icon : "?"
     readonly property bool pinned: itemData && itemData.pin === "center"
     readonly property bool hiddenItem: itemData && itemData.visible === false
+    readonly property real placeholderW: placeholderLoader.item
+        ? Math.max(12, placeholderLoader.item.implicitWidth) : 30
+    readonly property real placeholderH: placeholderLoader.item
+        ? Math.max(12, placeholderLoader.item.implicitHeight) : 16
 
-    implicitWidth: isSep ? 22 : (isSpacer ? (isFlex ? 38 : fixedW) : pill.implicitWidth)
+    implicitWidth: isSep ? 13 : (isSpacer ? (isFlex ? 38 : fixedW) : placeholderW + 16)
     implicitHeight: barHeight
     Layout.preferredWidth: isFlex ? Math.max(34, 38 * Math.min(3, flexWeight)) : implicitWidth
     Layout.preferredHeight: barHeight
@@ -41,17 +44,65 @@ Item {
 
     HoverHandler { id: hover }
 
+    // ── widget slot: matches BandSlot (transparent, 30 high, 8px padding) ──
+    Rectangle {
+        id: slotBg
+
+        visible: chip.isWidget
+        anchors.centerIn: parent
+        width: parent.width
+        height: 30
+        radius: 15
+        color: chip.selected
+            ? Theme.alpha(Theme.accent, 0.18)
+            : (hover.hovered ? Theme.alpha(Theme.fg, 0.10) : "transparent")
+        border.width: chip.selected || hover.hovered ? 1 : 0
+        border.color: chip.selected ? Theme.accent : Theme.alpha(Theme.fg, 0.14)
+
+        Loader {
+            id: placeholderLoader
+
+            anchors.centerIn: parent
+            source: chip.meta && chip.meta.placeholder ? chip.meta.placeholder : ""
+            width: item ? item.implicitWidth : 0
+            height: item ? item.implicitHeight : 0
+        }
+    }
+
+    // pin marker only while hovered/selected; the idle preview stays clean
+    Text {
+        visible: chip.isWidget && chip.pinned && (chip.selected || hover.hovered)
+        anchors.right: parent.right
+        y: Math.max(0, Math.round((parent.height - 30) / 2) - 3)
+        anchors.rightMargin: 1
+        z: 3
+        text: "◎"
+        color: Theme.accent
+        font.family: Theme.font
+        font.pixelSize: 8
+        font.bold: true
+    }
+
     // ── separator ──────────────────────────────────────────────────────
     Rectangle {
         visible: chip.isSep
         anchors.centerIn: parent
-        width: 2
-        height: Math.max(12, Math.min(20, chip.barHeight - 14))
-        radius: 1
-        color: chip.selected ? Theme.accent : Theme.alpha(Theme.fg, 0.26)
+        width: 13
+        height: 24
+        radius: 6
+        color: chip.selected
+            ? Theme.alpha(Theme.accent, 0.16)
+            : (hover.hovered ? Theme.alpha(Theme.fg, 0.08) : "transparent")
+    }
+    Rectangle {
+        visible: chip.isSep
+        anchors.centerIn: parent
+        width: 1
+        height: 16
+        color: chip.selected ? Theme.accent : Theme.alpha(Theme.fg, 0.14)
     }
 
-    // ── spacer ─────────────────────────────────────────────────────────
+    // ── spacer (editing affordance; the real bar renders an empty gap) ──
     Rectangle {
         visible: chip.isSpacer
         anchors.verticalCenter: parent.verticalCenter
@@ -60,9 +111,9 @@ Item {
         radius: 6
         color: chip.selected
             ? Theme.alpha(Theme.accent, 0.20)
-            : (hover.hovered ? Theme.alpha(Theme.fg, 0.09) : Theme.alpha(Theme.fg, 0.03))
+            : (hover.hovered ? Theme.alpha(Theme.fg, 0.09) : Theme.alpha(Theme.fg, 0.025))
         border.width: 1
-        border.color: chip.selected ? Theme.accent : Theme.alpha(Theme.fg, 0.16)
+        border.color: chip.selected ? Theme.accent : Theme.alpha(Theme.fg, 0.14)
 
         Row {
             anchors.centerIn: parent
@@ -80,65 +131,6 @@ Item {
                 font.family: Theme.font
                 font.pixelSize: 8
                 font.bold: chip.selected
-            }
-        }
-    }
-
-    // ── widget pill ────────────────────────────────────────────────────
-    Rectangle {
-        id: pill
-
-        visible: !chip.isSep && !chip.isSpacer
-        anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        height: Math.max(22, Math.min(28, chip.barHeight - 12))
-        radius: 8
-        color: chip.selected
-            ? Theme.alpha(Theme.accent, 0.22)
-            : (hover.hovered
-                ? Theme.alpha(Theme.fg, 0.10)
-                : Theme.alpha(Theme.fg, 0.055))
-        border.width: 1
-        border.color: chip.selected
-            ? Theme.accent
-            : Theme.alpha(Theme.fg, 0.10)
-
-        implicitWidth: pillRow.implicitWidth + 14
-
-        Row {
-            id: pillRow
-
-            anchors.centerIn: parent
-            spacing: 4
-
-            Text {
-                text: chip.icon
-                color: chip.selected ? Theme.accent : Theme.fg
-                opacity: 0.9
-                font.family: Theme.font
-                font.pixelSize: 9
-            }
-            Text {
-                text: chip.label
-                color: chip.selected ? Theme.accent : Theme.fg
-                font.family: Theme.font
-                font.pixelSize: 9
-                font.bold: chip.selected
-            }
-            Text {
-                visible: chip.pinned
-                text: "◎"
-                color: Theme.accent
-                font.family: Theme.font
-                font.pixelSize: 9
-                font.bold: true
-            }
-            Text {
-                visible: chip.hiddenItem
-                text: "hide"
-                color: Theme.muted
-                font.family: Theme.font
-                font.pixelSize: 7
             }
         }
     }

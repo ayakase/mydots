@@ -11,8 +11,8 @@ QtObject {
 
     readonly property var entries: ({
         specs: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/SpecsPlaceholder.qml"),
             label: "System specs",
-            short: "Specs",
             icon: "󰍛",
             widget: root.u("../layouts/bars/bar/widgets/SpecsGroup.qml"),
             panel: root.u("../layouts/bars/bar/panels/SystemPanel.qml"),
@@ -22,8 +22,8 @@ QtObject {
             click: "panel"
         },
         network: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/NetworkPlaceholder.qml"),
             label: "Network",
-            short: "Net",
             icon: "󰖩",
             widget: root.u("../layouts/bars/bar/widgets/Network.qml"),
             panel: root.u("../layouts/bars/bar/panels/NetworkPanel.qml"),
@@ -33,8 +33,8 @@ QtObject {
             click: "panel"
         },
         opencode: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/OpenCodePlaceholder.qml"),
             label: "OpenCode",
-            short: "OpenCode",
             icon: "󰚩",
             widget: root.u("../layouts/bars/bar/widgets/OpenCode.qml"),
             panel: root.u("../layouts/bars/bar/panels/OpenCodePanel.qml"),
@@ -43,8 +43,8 @@ QtObject {
             click: "panel"
         },
         openrouter: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/OpenRouterPlaceholder.qml"),
             label: "OpenRouter",
-            short: "Router",
             icon: "󰚩",
             widget: root.u("../layouts/bars/bar/widgets/OpenRouter.qml"),
             panel: root.u("../layouts/bars/bar/panels/OpenRouterPanel.qml"),
@@ -53,8 +53,8 @@ QtObject {
             click: "panel"
         },
         workspaces: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/WorkspacesPlaceholder.qml"),
             label: "Workspaces",
-            short: "Spaces",
             icon: "▦",
             widget: root.u("../layouts/bars/bar/widgets/WorkspacePills.qml"),
             panel: root.u("../layouts/bars/bar/panels/WorkspacePanel.qml"),
@@ -63,8 +63,8 @@ QtObject {
             click: "panel"
         },
         power: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/PowerPlaceholder.qml"),
             label: "Power mode",
-            short: "Power",
             icon: "󰓅",
             widget: root.u("../layouts/bars/bar/widgets/PowerProfiles.qml"),
             panel: root.u("../layouts/bars/bar/panels/PowerPanel.qml"),
@@ -73,8 +73,8 @@ QtObject {
             click: "power"
         },
         caffeine: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/CaffeinePlaceholder.qml"),
             label: "Caffeine",
-            short: "Caff",
             icon: "󰾪",
             widget: root.u("../layouts/bars/bar/widgets/Caffeine.qml"),
             panel: root.u("../layouts/bars/bar/panels/CaffeinePanel.qml"),
@@ -83,8 +83,8 @@ QtObject {
             click: "caffeine"
         },
         media: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/MediaPlaceholder.qml"),
             label: "Media",
-            short: "Media",
             icon: "♪",
             widget: root.u("../layouts/bars/bar/widgets/MediaGroup.qml"),
             panel: root.u("../layouts/bars/bar/panels/MediaPanel.qml"),
@@ -93,15 +93,15 @@ QtObject {
             wheel: "media"
         },
         notifications: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/NotificationsPlaceholder.qml"),
             label: "Notifications",
-            short: "Notif",
             icon: "󰂚",
             widget: root.u("../layouts/bars/bar/widgets/NotifBell.qml"),
             click: "notifications"
         },
         clock: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/ClockPlaceholder.qml"),
             label: "Clock",
-            short: "Clock",
             icon: "󰥔",
             widget: root.u("../layouts/bars/bar/widgets/ClockPill.qml"),
             panel: root.u("../layouts/bars/bar/panels/ClockPanel.qml"),
@@ -110,8 +110,8 @@ QtObject {
             click: "panel"
         },
         bluetooth: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/BluetoothPlaceholder.qml"),
             label: "Bluetooth",
-            short: "BT",
             icon: "󰂯",
             widget: root.u("../layouts/bars/bar/widgets/Bluetooth.qml"),
             panel: root.u("../layouts/bars/bar/panels/BluetoothPanel.qml"),
@@ -120,8 +120,8 @@ QtObject {
             click: "bluetooth"
         },
         quick: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/QuickPlaceholder.qml"),
             label: "Quick settings",
-            short: "Quick",
             icon: "󰒓",
             widget: root.u("../layouts/bars/bar/widgets/QuickGroup.qml"),
             panel: root.u("../layouts/bars/bar/panels/QuickPanel.qml"),
@@ -130,8 +130,8 @@ QtObject {
             click: "panel"
         },
         ports: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/PortsPlaceholder.qml"),
             label: "Ports",
-            short: "Ports",
             icon: "󰒍",
             widget: root.u("../layouts/bars/bar/widgets/Ports.qml"),
             panel: root.u("../layouts/bars/bar/panels/PortsPanel.qml"),
@@ -140,8 +140,8 @@ QtObject {
             click: "panel"
         },
         privacy: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/PrivacyPlaceholder.qml"),
             label: "Privacy",
-            short: "Priv",
             icon: "󰍬",
             widget: root.u("../layouts/bars/bar/widgets/Privacy.qml"),
             visibleWhen: "active",
@@ -149,8 +149,8 @@ QtObject {
             click: "none"
         },
         tray: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/TrayPlaceholder.qml"),
             label: "Tray",
-            short: "Tray",
             icon: "▣",
             widget: root.u("../layouts/bars/bar/widgets/Tray.qml"),
             panel: root.u("../layouts/bars/bar/panels/TrayPanel.qml"),
@@ -160,28 +160,28 @@ QtObject {
             click: "panel"
         },
         updates: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/UpdatesPlaceholder.qml"),
             label: "Updates",
-            short: "Upd",
             icon: "󰚰",
             widget: root.u("../layouts/bars/bar/widgets/Updates.qml"),
             click: "updates"
         },
         keybind: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/KeybindPlaceholder.qml"),
             label: "Keybinds",
-            short: "Keys",
             icon: "󰌌",
             widget: root.u("../layouts/bars/bar/widgets/KeybindHint.qml"),
             click: "none"
         },
         separator: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/SeparatorPlaceholder.qml"),
             label: "Separator",
-            short: "Sep",
             icon: "│",
             special: "separator"
         },
         spacer: {
+            placeholder: root.u("../layouts/bars/bar/placeholders/SpacerPlaceholder.qml"),
             label: "Spacer",
-            short: "Gap",
             icon: "↔",
             special: "spacer"
         }
@@ -198,8 +198,16 @@ QtObject {
         return root.entries[String(type || "")] || null
     }
 
+    // Every module MUST declare a placeholder component: the bar editor loads
+    // it to render a side-effect-free preview that matches the real widget.
+    // Entries without a placeholder are treated as invalid (not loadable).
+    function hasPlaceholder(type) {
+        const e = root.entries[String(type || "")]
+        return !!(e && typeof e.placeholder === "string" && e.placeholder.length > 0)
+    }
+
     function isValidType(type) {
-        return !!root.entries[String(type || "")]
+        return root.hasPlaceholder(type)
     }
 
     function palette() {
@@ -207,7 +215,8 @@ QtObject {
         for (let i = 0; i < root.order.length; ++i) {
             const type = root.order[i]
             const e = root.entries[type]
-            if (e) out.push({ type: type, label: e.label, icon: e.icon || "" })
+            if (e && root.hasPlaceholder(type))
+                out.push({ type: type, label: e.label, icon: e.icon || "" })
         }
         return out
     }

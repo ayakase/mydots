@@ -95,6 +95,8 @@ PanelWindow {
     readonly property var emptyItems: []
     readonly property real previewSpacing: Math.max(2, Math.min(12,
         Number(root.curStyle.spacing || 6)))
+    readonly property real previewEdgeInset: Math.max(6, Math.min(28,
+        Math.round(Number(root.curStyle.edgeInset || 0) * 0.8)))
     // Mirror the real bar split: items before the first centre pin belong to
     // the left edge, pinned items stay centred, and the rest sit on the right.
     readonly property var previewSplit: root.computePreviewSplit(root.curItems)
@@ -557,7 +559,7 @@ PanelWindow {
             readonly property real maxW: Math.max(520, overlay.width - 56)
             readonly property real maxH: Math.max(420, overlay.height - ShellLayout.windowTop - 30)
 
-            width: Math.min(1540, card.maxW)
+            width: Math.min(1820, card.maxW)
             height: Math.min(card.maxH, Math.max(460,
                 18 * 2 + 44 + 24
                 + (root.errorText !== "" ? 34 + 12 : 0)
@@ -869,9 +871,9 @@ PanelWindow {
                                     width: parent.width
                                     height: previewStrip.height + 18
                                     radius: 10
-                                    color: Theme.alpha(Theme.fg, 0.045)
+                                    color: Theme.bg
                                     border.width: 1
-                                    border.color: Theme.alpha(Theme.fg, 0.08)
+                                    border.color: Theme.line
                                     clip: true
 
                                     // subtle centre guideline while a pin is active
@@ -891,8 +893,8 @@ PanelWindow {
 
                                         anchors.left: parent.left
                                         anchors.right: parent.right
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
+                                        anchors.leftMargin: root.previewEdgeInset
+                                        anchors.rightMargin: root.previewEdgeInset
                                         anchors.verticalCenter: parent.verticalCenter
                                         height: Math.max(28, Math.min(68,
                                             Number(root.curStyle.height || 42)))
