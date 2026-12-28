@@ -44,13 +44,13 @@ QtObject {
 
     property bool ready: false
 
-    // top bar height including its own margin, for notifications and drop
-    // panels that are positioned relative to the bar
-    readonly property int barInset: 42
-    readonly property int barHeight: 40
-    // where tiled windows begin: bar exclusive zone (42) + gaps_out (8) +
+    // Top bar metrics follow the active bar.json variant. `barInset` is the
+    // exclusive zone reserved for the bar, `barHeight` the visual band height.
+    readonly property int barInset: BarConfig.activeHeight
+    readonly property int barHeight: BarConfig.activeHeight
+    // where tiled windows begin: bar exclusive zone + gaps_out (8) +
     // border_size (2). Overlays align their top edge to this.
-    readonly property int windowTop: 52
+    readonly property int windowTop: root.barInset + 10
 
     function barLabel() { return root.labelOf(root.barOptions, root.bar) }
     function launcherLabel() { return root.labelOf(root.launcherOptions, root.launcher) }

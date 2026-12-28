@@ -1,11 +1,9 @@
-// layouts/bars/bar/Bar.qml — the top bar (single kept variant).
+// layouts/bars/bar/Bar.qml — the data-driven top bar.
 //
-// Self-contained bar family: the full-window blob surface, bar slots, dropdown
-// hosts, physics, widgets and detail panels all live in this folder so another
-// bar variant can be copy-pasted from here without sharing panel code.
-// One full-screen layer window holds one merged SDF background
-// (BlobBackdrop) for the continuous band plus its open dropdown blobs, with the
-// bar widgets and panel content layered above it.
+// The layout comes from core/BarConfig.qml (bar.json): an ordered item list
+// with widgets, separators and flexible spacers. Items marked pin:"center" are
+// kept at the true horizontal centre; the rest flow either side of it (or
+// across the whole bar when nothing is pinned).
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -38,8 +36,82 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-morph"
 
-    readonly property real bandHeight: 42
-    readonly property real edgeInset: 20
+    readonly property var style: BarConfig.activeStyle
+    readonly property real bandHeight: BarConfig.activeHeight
+    readonly property real edgeInset: Number(style.edgeInset !== undefined ? style.edgeInset : 20)
+    readonly property real itemSpacing: Number(style.spacing !== undefined ? style.spacing : 6)
+    readonly property real panelRadius: Number(style.panelRadius !== undefined ? style.panelRadius : 28)
+
+    readonly property var allItems: BarConfig.activeItems
+    readonly property var split: root.computeSplit(root.allItems)
+    readonly property var panelItems: root.computePanelItems(root.allItems)
+
+    // Only the active layout owns widget instances: hidden zones get an empty
+    // model so secondary Repeaters never instantiate duplicate widgets.
+    readonly property var emptyItems: []
+    readonly property var leftModel: root.split.hasPinned ? root.split.left : root.emptyItems
+    readonly property var pinnedModel: root.split.hasPinned ? root.split.pinned : root.emptyItems
+    readonly property var rightModel: root.split.hasPinned ? root.split.right : root.emptyItems
+    readonly property var flowModel: root.split.hasPinned ? root.emptyItems : root.split.left
+    readonly property bool hasFlexSpacer: {
+        const arr = root.split.left
+        for (let i = 0; i < arr.length; ++i) {
+            const it = arr[i]
+            if (it && it.type === "spacer" && it.width === undefined
+                    && Number(it.flex !== undefined ? it.flex : 1) > 0) return true
+        }
+        return false
+    }
+    property var slotMap: ({})
+
+    function computeSplit(list) {
+        const arr = Array.isArray(list) ? list : []
+        const pinned = []
+        const left = []
+        const right = []
+        let seenPin = false
+        let hasPin = false
+        for (let i = 0; i < arr.length; ++i) {
+            const it = arr[i]
+            if (!it || typeof it !== "object") continue
+            if (it.pin === "center") {
+                hasPin = true
+                seenPin = true
+                if (it.visible !== false) pinned.push(it)
+                continue
+            }
+            if (it.visible === false) continue
+            if (seenPin) right.push(it)
+            else left.push(it)
+        }
+        return { pinned: pinned, left: left, right: right, hasPinned: hasPin }
+    }
+
+    function computePanelItems(list) {
+        const out = []
+        const arr = Array.isArray(list) ? list : []
+        for (let i = 0; i < arr.length; ++i) {
+            const it = arr[i]
+            if (!it || it.visible === false) continue
+            const meta = WidgetRegistry.entry(it.type)
+            if (meta && meta.panel) out.push(it)
+        }
+        return out
+    }
+
+    function registerSlot(id, slot) {
+        if (!id || !slot) return
+        const m = Object.assign({}, root.slotMap)
+        m[id] = slot
+        root.slotMap = m
+    }
+
+    function unregisterSlot(id, slot) {
+        if (!id || root.slotMap[id] !== slot) return
+        const m = Object.assign({}, root.slotMap)
+        delete m[id]
+        root.slotMap = m
+    }
 
     // the open panel (or null) for the window input mask
     property Item activeDrop: null
@@ -73,15 +145,6 @@ PanelWindow {
     }
 
     readonly property var stats: SystemStats.stats
-    readonly property real vol: SystemStats.vol
-    readonly property bool volMuted: SystemStats.volMuted
-    readonly property real micLevel: SystemStats.micLevel
-    readonly property bool micMuted: SystemStats.micMuted
-
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
 
     function hoverOpen(id) {
         hoverCloseTimer.stop()
@@ -101,6 +164,7 @@ PanelWindow {
     }
 
     function togglePanel(id) {
+        if (!id) return
         if (Panels.active === id) Panels.close()
         else Panels.open(id)
     }
@@ -130,8 +194,6 @@ PanelWindow {
         }
     }
 
-
-
     // ── one merged blob background: bar + any open panel(s) ────────────
     BlobBackdrop {
         id: backdrop
@@ -143,7 +205,7 @@ PanelWindow {
         // square/flat top bar (no rounded bottom corners); dropdown blobs
         // still get their own panelRadius fillets
         barRadius: 0
-        panelRadius: 28
+        panelRadius: root.panelRadius
         smoothing: 20
         borderWidth: 1
         fillColor: Theme.bg
@@ -159,289 +221,188 @@ PanelWindow {
         anchors.right: parent.right
         height: root.bandHeight
 
-    // ── left section: specs/numbers · network · opencode ───────────────
-    RowLayout {
-        anchors.left: parent.left
-        anchors.leftMargin: root.edgeInset
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        // Pinned-centre layout (default: workspaces stay at true centre).
+        Item {
+            id: pinnedLeftZone
 
-        BandSlot {
-            id: sysSlot
-            onHovered: (active) => active ? root.hoverOpen("system") : root.hoverLeave("system")
-            onClicked: root.togglePanel("system")
-            spacing: 10
-            Battery {}
-            Cpu { stats: root.stats }
-            Memory { stats: root.stats }
-            Temps { stats: root.stats }
-            Fan { stats: root.stats }
+            visible: root.split.hasPinned
+            anchors.left: parent.left
+            anchors.leftMargin: root.edgeInset
+            anchors.verticalCenter: parent.verticalCenter
+            width: root.split.hasPinned
+                ? Math.max(0, (parent.width - centerZone.width) / 2 - root.edgeInset - root.itemSpacing)
+                : 0
+            height: parent.height
+
+            RowLayout {
+                id: leftRow
+
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: implicitWidth
+                height: implicitHeight
+                spacing: root.itemSpacing
+
+                Repeater {
+                    model: root.leftModel
+
+                    delegate: BarEntry {
+                        required property var modelData
+
+                        itemData: modelData
+                        bar: root
+                        style: root.style
+                    }
+                }
+            }
         }
 
-        Rectangle {
-            width: 1
-            height: 16
-            color: Theme.alpha(Theme.fg, 0.14)
+        Item {
+            id: centerZone
+
+            visible: root.split.hasPinned
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            width: centerRow.implicitWidth
+            height: parent.height
+
+            RowLayout {
+                id: centerRow
+
+                anchors.centerIn: parent
+                width: implicitWidth
+                height: implicitHeight
+                spacing: root.itemSpacing
+
+                Repeater {
+                    model: root.pinnedModel
+
+                    delegate: BarEntry {
+                        required property var modelData
+
+                        itemData: modelData
+                        bar: root
+                        style: root.style
+                    }
+                }
+            }
         }
 
-        BandSlot {
-            id: netSlot
-            onHovered: (active) => active ? root.hoverOpen("network") : root.hoverLeave("network")
-            onClicked: root.togglePanel("network")
-            Network { stats: root.stats }
+        Item {
+            id: pinnedRightZone
+
+            visible: root.split.hasPinned
+            anchors.right: parent.right
+            anchors.rightMargin: root.edgeInset
+            anchors.verticalCenter: parent.verticalCenter
+            width: pinnedLeftZone.width
+            height: parent.height
+
+            RowLayout {
+                id: rightRow
+
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                width: implicitWidth
+                height: implicitHeight
+                spacing: root.itemSpacing
+
+                Repeater {
+                    model: root.rightModel
+
+                    delegate: BarEntry {
+                        required property var modelData
+
+                        itemData: modelData
+                        bar: root
+                        style: root.style
+                    }
+                }
+            }
         }
 
-        BandSlot {
-            id: ocSlot
-            onHovered: (active) => active ? root.hoverOpen("opencode") : root.hoverLeave("opencode")
-            onClicked: root.togglePanel("opencode")
-            OpenCode {
-                id: ocWidget
-                onActivated: root.togglePanel("opencode")
+        // Unpinned layout: a single flow row across the bar. Use spacer items
+        // in the schema to create groups / gaps.
+        Item {
+            id: unpinnedZone
+
+            visible: !root.split.hasPinned
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.edgeInset
+            anchors.rightMargin: root.edgeInset
+            anchors.verticalCenter: parent.verticalCenter
+            height: parent.height
+
+            RowLayout {
+                id: flowRow
+
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                width: root.hasFlexSpacer ? parent.width : implicitWidth
+                height: implicitHeight
+                spacing: root.itemSpacing
+
+                Repeater {
+                    model: root.flowModel
+
+                    delegate: BarEntry {
+                        required property var modelData
+
+                        itemData: modelData
+                        bar: root
+                        style: root.style
+                    }
+                }
             }
         }
     }
 
-    // ── centre section: workspaces ─────────────────────────────────────
-    BandSlot {
-        id: wsSlot
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
-        onHovered: (active) => active ? root.hoverOpen("workspaces") : root.hoverLeave("workspaces")
-        onClicked: root.togglePanel("workspaces")
-        WorkspacePills {}
-    }
-
-    // ── right section: power · caffeine · media · status · quick ───────
-    RowLayout {
-        anchors.right: parent.right
-        anchors.rightMargin: root.edgeInset
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
-
-        BandSlot {
-            id: powerSlot
-            onHovered: (active) => active ? root.hoverOpen("power") : root.hoverLeave("power")
-            onClicked: powerWidget.cycle()
-            PowerProfiles { id: powerWidget }
-        }
-
-        BandSlot {
-            id: caffeineSlot
-            onHovered: (active) => active ? root.hoverOpen("caffeine") : root.hoverLeave("caffeine")
-            onClicked: caffeineWidget.toggle()
-            Caffeine { id: caffeineWidget }
-        }
-
-        BandSlot {
-            id: mediaSlot
-            onHovered: (active) => active ? root.hoverOpen("media") : root.hoverLeave("media")
-            onClicked: mediaWidget.toggle()
-            onWheeled: (delta) => mediaWidget.seek(delta > 0 ? 1 : -1)
-            Media { id: mediaWidget }
-            Cava { id: cavaWidget }
-        }
-
-        Rectangle {
-            width: 1
-            height: 16
-            color: Theme.alpha(Theme.fg, 0.14)
-        }
-
-        BandSlot {
-            id: notifSlot
-            onClicked: root.toggleNotifications()
-            NotifBell { id: notifWidget }
-        }
-
-        BandSlot {
-            id: clockSlot
-            onHovered: (active) => active ? root.hoverOpen("clock") : root.hoverLeave("clock")
-            onClicked: root.togglePanel("clock")
-            spacing: 6
-            Text {
-                text: Qt.formatDateTime(clock.date, "hh:mm")
-                color: Theme.fg
-                font.family: Theme.font
-                font.pixelSize: 14
-                font.bold: true
-            }
-            Text {
-                text: Qt.formatDateTime(clock.date, "ddd dd/MM")
-                color: Theme.muted
-                font.family: Theme.font
-                font.pixelSize: 12
-            }
-        }
-
-        Rectangle {
-            width: 1
-            height: 16
-            color: Theme.alpha(Theme.fg, 0.14)
-        }
-
-        BandSlot {
-            id: btSlot
-            onHovered: (active) => active ? root.hoverOpen("bluetooth") : root.hoverLeave("bluetooth")
-            onClicked: btWidget.openManager()
-            Bluetooth { id: btWidget }
-        }
-
-        BandSlot {
-            id: quickSlot
-            spacing: 8
-            onHovered: (active) => active ? root.hoverOpen("quick") : root.hoverLeave("quick")
-            onClicked: root.togglePanel("quick")
-            Backlight { stats: root.stats }
-            Volume { level: root.vol; muted: root.volMuted }
-            Mic { level: root.micLevel; muted: root.micMuted }
-        }
-
-        Rectangle {
-            width: 1
-            height: 16
-            color: Theme.alpha(Theme.fg, 0.14)
-        }
-
-        BandSlot {
-            id: portsSlot
-            onHovered: (active) => active ? root.hoverOpen("ports") : root.hoverLeave("ports")
-            onClicked: root.togglePanel("ports")
-            Ports { id: portsWidget }
-        }
-
-        BandSlot {
-            visible: privacy.active
-            highlighted: false
-            Privacy { id: privacy }
-        }
-
-        BandSlot {
-            id: traySlot
-            visible: trayWidget.implicitWidth > 0
-            highlighted: false
-            onHovered: (active) => active ? root.hoverOpen("tray") : root.hoverLeave("tray")
-            onClicked: root.togglePanel("tray")
-            Tray { id: trayWidget }
-        }
-    }
-
-    }
-
-    // ── dropdown panels (owned by this bar family) ─────────────────────
+    // ── dropdown panels generated from the schema ──────────────────────
     Item {
         id: dropLayer
 
         anchors.fill: parent
 
-    BandDrop {
-        id: ocPop
-        panelId: "opencode"
-        anchorItem: ocSlot
-        barBottom: root.bandHeight
-        panelWidth: 470
-        OpenCodePanel { widget: ocWidget }
-    }
+        Repeater {
+            model: root.panelItems
 
-    BandDrop {
-        id: sysPop
-        panelId: "system"
-        anchorItem: sysSlot
-        barBottom: root.bandHeight
-        panelWidth: 420
-        SystemPanel { stats: root.stats }
-    }
+            delegate: BandDrop {
+                id: pop
 
-    BandDrop {
-        id: clockPop
-        panelId: "clock"
-        anchorItem: clockSlot
-        barBottom: root.bandHeight
-        panelWidth: 360
-        ClockPanel {}
-    }
+                required property var modelData
+                readonly property var meta: WidgetRegistry.entry(
+                    String(modelData && modelData.type ? modelData.type : ""))
 
-    BandDrop {
-        id: mediaPop
-        panelId: "media"
-        anchorItem: mediaSlot
-        barBottom: root.bandHeight
-        panelWidth: 340
-        MediaPanel {}
-    }
+                panelId: String(modelData && modelData.id ? modelData.id : "")
+                anchorItem: root.slotMap[panelId] || null
+                barBottom: root.bandHeight
+                panelWidth: meta && meta.panelWidth ? meta.panelWidth : 420
 
-    BandDrop {
-        id: portsPop
-        panelId: "ports"
-        anchorItem: portsSlot
-        barBottom: root.bandHeight
-        panelWidth: 440
-        PortsPanel { widget: portsWidget }
-    }
+                Loader {
+                    id: panelLoader
 
-    BandDrop {
-        id: netPop
-        panelId: "network"
-        anchorItem: netSlot
-        barBottom: root.bandHeight
-        panelWidth: 420
-        NetworkPanel { stats: root.stats }
-    }
+                    width: parent ? parent.width : 0
+                    height: item ? item.implicitHeight : 0
+                    source: pop.meta && pop.meta.panel ? pop.meta.panel : ""
 
-    BandDrop {
-        id: powerPop
-        panelId: "power"
-        anchorItem: powerSlot
-        barBottom: root.bandHeight
-        panelWidth: 400
-        PowerPanel { widget: powerWidget }
-    }
-
-    BandDrop {
-        id: caffPop
-        panelId: "caffeine"
-        anchorItem: caffeineSlot
-        barBottom: root.bandHeight
-        panelWidth: 360
-        CaffeinePanel { widget: caffeineWidget }
-    }
-
-    BandDrop {
-        id: wsPop
-        panelId: "workspaces"
-        anchorItem: wsSlot
-        barBottom: root.bandHeight
-        panelWidth: 470
-        WorkspacePanel {}
-    }
-
-    BandDrop {
-        id: btPop
-        panelId: "bluetooth"
-        anchorItem: btSlot
-        barBottom: root.bandHeight
-        panelWidth: 300
-        BluetoothPanel { widget: btWidget }
-    }
-
-    BandDrop {
-        id: quickPop
-        panelId: "quick"
-        anchorItem: quickSlot
-        barBottom: root.bandHeight
-        panelWidth: 380
-        QuickPanel {}
-    }
-
-    BandDrop {
-        id: trayPop
-        panelId: "tray"
-        anchorItem: traySlot
-        barBottom: root.bandHeight
-        panelWidth: 320
-        TrayPanel {}
-    }
+                    onLoaded: {
+                        if (!item || !pop.meta) return
+                        if (pop.meta.panelWidget) {
+                            item.widget = Qt.binding(function() {
+                                const s = root.slotMap[pop.panelId]
+                                return s ? s.widget : null
+                            })
+                        }
+                        if (pop.meta.panelStats) {
+                            item.stats = Qt.binding(function() {
+                                return root.stats
+                            })
+                        }
+                    }
+                }
+            }
+        }
     }
 
     WallpaperPanel {

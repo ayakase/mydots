@@ -45,11 +45,4 @@ Text {
             if (!ocProc.running) ocProc.running = true
         }
     }
-
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
-        cursorShape: Qt.PointingHandCursor
-        onClicked: w.activated()
-    }
 }

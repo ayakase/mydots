@@ -63,6 +63,15 @@ QtObject {
         hold = false
     }
 
+    // Immediate teardown used when the bar layout itself is reloaded or a
+    // variant changes: panel hosts are about to be destroyed, so no close
+    // animation can run to unregister them.
+    function reset() {
+        active = ""
+        hold = false
+        closing = ({})
+    }
+
     function beginClose(id) {
         if (!id) return
         const c = Object.assign({}, closing)

@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "core"
+import "layouts/bars/bar"
 
 ShellRoot {
     // The bar is always visible, but its open dropdown belongs to the old
@@ -64,7 +65,14 @@ ShellRoot {
     LockScreen {}
     Notifications {}
     ImeOsd {}
-    ShellMenu { id: shellMenu }
+    ShellMenu {
+        id: shellMenu
+        onEditBar: {
+            shellMenu.dismiss()
+            barEditor.openEditor()
+        }
+    }
+    BarEditor { id: barEditor }
 
     // Central IPC routing: one handler per target no matter which layout
     // variant is mounted, so layout swaps never register duplicate handlers.
@@ -258,6 +266,36 @@ ShellRoot {
             if (isFinite(x)) SystemSettings.setMic(x)
         }
         function micmute() { SystemSettings.toggleMicMute() }
+    }
+
+    IpcHandler {
+        target: "bar"
+        function variant(id: string) { BarConfig.setActive(id) }
+        function reload() { BarConfig.reload() }
+        function editor() {
+            if (shellMenu.open) shellMenu.dismiss()
+            barEditor.toggleEditor()
+        }
+        function apply() { barEditor.applyDraft() }
+        function cancel() { barEditor.cancel() }
+        function state(): string {
+            return JSON.stringify({
+                active: BarConfig.activeId,
+                variants: BarConfig.variantList,
+                height: BarConfig.activeHeight,
+                style: BarConfig.activeStyle,
+                items: BarConfig.activeItems,
+                ready: BarConfig.ready,
+                error: BarConfig.lastError,
+                editorOpen: barEditor.open,
+                editorState: barEditor.lifeState,
+                editorVariant: barEditor.selectedVariant,
+                editorDirty: barEditor.dirty
+            })
+        }
+        function list(): string {
+            return BarConfig.variantList.map(v => v.id).join(",")
+        }
     }
 
     IpcHandler {

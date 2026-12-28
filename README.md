@@ -13,6 +13,10 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   caffeine, workspaces, bluetooth, quick settings, ports, tray, and OpenCode
   usage. The left side holds specs/numbers, network, and OpenCode; workspaces
   sit in the centre; power mode, caffeine, and media sit on the right.
+- Customizable data-driven top bar: multiple style variants in `bar.json`
+  share the same widget set, with reorderable items, separators, fixed/flex
+  spacers and optional centre-pinned items. `Super + U` → **Appearance**
+  switches variants and style, or opens the drag-and-drop bar editor.
 - Launchers: **Dial** and **Grid**.
 - Power menus: **Tiles**, **Circles**, and **List**.
 - `Super + U` panel with two tabs: **Color** and **Appearance**.
@@ -102,8 +106,8 @@ The full list is in
 
 - **Color**: palette presets, custom dark/light base with accent colour, and
   Aura keyboard lighting when available.
-- **Appearance**: Panel overlay, top bar, launcher, power menu, and wallpaper
-  style.
+- **Appearance**: Panel overlay, top bar variants and style, bar editor,
+  launcher, power menu, and wallpaper style.
 
 Hardware and pointer controls (screen brightness, keyboard backlight, output
 and microphone volume, mouse speed, touchpad speed/scroll, natural scroll, tap
@@ -116,6 +120,52 @@ Keyboard controls:
 - Arrows: move inside the focused section or adjust the focused control.
 - `Enter`: apply or toggle.
 - `Esc`: close. Clicking a tab works too.
+
+## Top bar editor and `bar.json`
+
+The top bar is one active variant at a time, rendered from
+`~/.config/quickshell/mydots/bar.json`:
+
+- `active` names the variant shown on the bar.
+- `variants.<id>` holds a `label`, `style` (`height`, `edgeInset`, `spacing`,
+  `sectionGap`, `panelRadius`) and flat ordered `items` list.
+- Items are widgets from `WidgetRegistry.qml`, `separator`, or `spacer`
+  (`flex: N` for weighted leftover space, or `width: N` for a fixed gap).
+  Widgets can set `pin: "center"` to sit at the true screen centre, and
+  `visible: false` to hide without removing them. Spacer flex and width are
+  mutually exclusive.
+- Dropdown panels are generated from the item list, so a widget added in a
+  variant gets its own panel id automatically. Only the active variant
+  instantiates widgets (no duplicate polling for hidden variants).
+
+Open the editor from **`Super + U` → Appearance → Edit bar layout…**:
+
+- Drag chips on the preview order strip to reorder them, or drag from **Add
+  items** to insert at a position. Click an item to inspect it: centre pin,
+  visibility, spacer width/flex, move left/right, or remove. Drag an item to
+  the **Remove** pill to delete it.
+- Manage variants with **New variant**, rename field, **Use** (make active)
+  and ×. Style sliders change the selected variant's tokens and update the
+  preview immediately.
+- **Apply** validates the draft, atomically writes `bar.json` through
+  `scripts/bar-config.py`, closes dropdown panels and reloads the bar.
+  **Cancel**, `Esc` or clicking the dimmed backdrop discards the draft.
+- `Ctrl+Return` / `Ctrl+S` apply. Empty variants are rejected with an inline
+  error. If the file is edited by hand, the file watcher reloads it
+  automatically; an invalid edit keeps the last good config and reports the
+  problem via `bar state`.
+
+Useful IPC commands:
+
+```bash
+qs -c mydots ipc call bar state
+qs -c mydots ipc call bar list
+qs -c mydots ipc call bar variant compact
+qs -c mydots ipc call bar variant main
+qs -c mydots ipc call bar reload
+qs -c mydots ipc call bar editor
+qs -c mydots ipc call bar cancel
+```
 
 ## Launchers, dock, and wallpaper
 
@@ -183,6 +233,8 @@ Runtime files:
   (`violet`, `cyan`, `green`, `blue`, `teal`, `lime`, `pink`, `magenta`,
   `peach`, `custom`).
 - Layout ids: `bar`, `dial` / `grid`, `tiles` / `circles` / `list`, `dock`.
+- Top bar variants/style: `.config/quickshell/mydots/bar.json` (edited by the
+  bar editor or by hand; helper `scripts/bar-config.py`).
 - Wallpaper style ids: `arc`, `slats`, `hanging`, `strip`.
 - Hyprland config: `.config/hypr/hyprland.lua`.
 - Keybind sheet source: `.config/quickshell/mydots/data/keybinds.txt`.
@@ -196,6 +248,9 @@ IPC examples:
 qs -c mydots ipc call theme menu
 qs -c mydots ipc call theme tab color
 qs -c mydots ipc call theme state
+qs -c mydots ipc call bar state
+qs -c mydots ipc call bar variant compact
+qs -c mydots ipc call bar editor
 qs -c mydots ipc call layout list
 qs -c mydots ipc call system state
 qs -c mydots ipc call panels toggle quick
@@ -215,13 +270,16 @@ home/.config/hypr/                 Hyprland, hypridle, hyprsunset config
 home/.config/kitty/                kitty config and palette
 home/.config/quickshell/mydots/
     shell.qml                      Quickshell entry point
+    bar.json                       top bar variants, style and item order
     core/                          shared QML state, theme, shell surfaces
-    layouts/bars/bar/              top bar, dropdown panels, wallpaper picker
+    layouts/bars/bar/              data-driven bar, dropdown panels, editor,
+                                   wallpaper picker
     layouts/launchers/             dial, grid
     layouts/power/                 tiles, circles, list
     layouts/menus/dock/            clipboard and keybind drawer
     palettes/palettes.json         palette presets
-    scripts/                       state.py, stats, wallpaper, aura, helpers
+    scripts/                       state.py, bar-config.py, stats, wallpaper,
+                                   aura, helpers
     data/keybinds.txt              keybind sheet data
 home/.config/zsh/                  zsh bootstrap, aliases, functions
 home/.local/bin/                   user scripts

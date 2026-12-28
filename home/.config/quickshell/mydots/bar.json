@@ -1,0 +1,128 @@
+{
+  "version": 1,
+  "active": "main",
+  "variants": {
+    "main": {
+      "label": "Main",
+      "style": {
+        "height": 42,
+        "edgeInset": 20,
+        "spacing": 6,
+        "sectionGap": 6,
+        "panelRadius": 28
+      },
+      "items": [
+        {
+          "id": "system",
+          "type": "specs"
+        },
+        {
+          "id": "sep-left",
+          "type": "separator"
+        },
+        {
+          "id": "network",
+          "type": "network"
+        },
+        {
+          "id": "opencode",
+          "type": "opencode"
+        },
+        {
+          "id": "workspaces",
+          "type": "workspaces",
+          "pin": "center"
+        },
+        {
+          "id": "power",
+          "type": "power"
+        },
+        {
+          "id": "caffeine",
+          "type": "caffeine"
+        },
+        {
+          "id": "media",
+          "type": "media"
+        },
+        {
+          "id": "sep-media",
+          "type": "separator"
+        },
+        {
+          "id": "notifications",
+          "type": "notifications"
+        },
+        {
+          "id": "clock",
+          "type": "clock"
+        },
+        {
+          "id": "sep-clock",
+          "type": "separator"
+        },
+        {
+          "id": "bluetooth",
+          "type": "bluetooth"
+        },
+        {
+          "id": "quick",
+          "type": "quick"
+        },
+        {
+          "id": "sep-quick",
+          "type": "separator"
+        },
+        {
+          "id": "ports",
+          "type": "ports"
+        },
+        {
+          "id": "privacy",
+          "type": "privacy"
+        },
+        {
+          "id": "tray",
+          "type": "tray"
+        }
+      ]
+    },
+    "compact": {
+      "label": "Compact",
+      "style": {
+        "height": 36,
+        "edgeInset": 14,
+        "spacing": 5,
+        "sectionGap": 6,
+        "panelRadius": 22
+      },
+      "items": [
+        {
+          "id": "network",
+          "type": "network"
+        },
+        {
+          "id": "opencode",
+          "type": "opencode"
+        },
+        {
+          "id": "workspaces",
+          "type": "workspaces",
+          "pin": "center"
+        },
+        {
+          "id": "notifications",
+          "type": "notifications"
+        },
+        {
+          "id": "clock",
+          "type": "clock"
+        },
+        {
+          "id": "quick",
+          "type": "quick"
+        }
+      ]
+    }
+  }
+}
