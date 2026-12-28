@@ -20,6 +20,9 @@ QtObject {
     property var config: root.defaultConfig()
     property bool ready: false
     property int generation: 0
+    // True while the bar editor is open: the real bar hides its widgets and
+    // the editor draws the editable placeholder surface in its window.
+    property bool editing: false
     // Live editor preview: `config` reflects the draft on the bar, while the
     // last committed config stays in committedConfig and on disk. Cancel
     // restores it; Apply commits and writes it.

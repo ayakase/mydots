@@ -13,6 +13,7 @@ Item {
     property var itemData: ({})
     property int itemIndex: -1
     property real barHeight: 42
+    property real sepExtra: 0
     property bool selected: false
 
     readonly property string type: String(itemData && itemData.type ? itemData.type : "")
@@ -39,6 +40,8 @@ Item {
     Layout.fillWidth: isFlex
     Layout.maximumWidth: isFlex ? Number.POSITIVE_INFINITY : implicitWidth
     Layout.minimumWidth: isFlex ? 34 : implicitWidth
+    Layout.leftMargin: isSep ? sepExtra : 0
+    Layout.rightMargin: isSep ? sepExtra : 0
     Layout.alignment: Qt.AlignVCenter
     opacity: hiddenItem ? 0.42 : 1
 

@@ -140,28 +140,35 @@ The top bar is one active variant at a time, rendered from
 
 Open the editor from **`Super + U` → Appearance → Edit bar layout…**:
 
-- Drag chips on the preview order strip to reorder them, or drag from **Add
-  items** to insert at a position. Click an item to inspect it: centre pin,
-  visibility, spacer width/flex, move left/right, or remove. Drag an item to
-  the **Remove** pill to delete it. The strip mirrors the real bar: pinned
-  items are drawn at the true centre (with a guideline) and the rest split
-  left/right; if a side is too wide the preview scales it down.
+- Edit mode turns the **top bar itself** into the drag-and-drop surface: the
+  real widgets are replaced with placeholder components (no polling/processes)
+  and the rest of the editor panel drops down below the bar. There is no
+  duplicate preview strip.
+- Drag items along the top bar to reorder them, or drag from **Add items** in
+  the panel up onto the bar to insert at a position. Click an item to inspect
+  it: centre pin, visibility, spacer width/flex, move left/right, or remove.
+  Drag an item down to **Drop to remove** in the panel header to delete it.
+  Pinned items stay at the true screen centre (with a guideline) and the rest
+  split left/right; if the layout is wider than the screen the panel warns
+  that items may clip.
 - Manage variants with **New variant**, rename field, **Use** (make active)
-  and ×. Every drag-and-drop, add/remove, pin/visibility change and style
-  slider updates the **real bar live** as a draft preview while the editor is
-  open; `bar.json` is not touched until you commit.
-- The editor preview mirrors the top bar itself: each widget module in
-  `core/WidgetRegistry.qml` **must** declare a `placeholder` component under
-  `layouts/bars/bar/placeholders/`; the editor loads those static placeholders
-  (no polling/processes) to draw the real widget look, spacing, icons, colours
-  and composite groups. Registry entries without a placeholder are rejected as
-  invalid, so new modules cannot be added without one.
+  and ×; selecting a variant also makes it the active bar shown on top.
+  Every drag-and-drop, add/remove, pin/visibility change and style slider
+  updates the top bar draft live; `bar.json` is not touched until you commit.
+- **Reset** restores the layout and positions from when the editor was opened
+  (staying in edit mode); **Cancel**, `Esc` or clicking the dimmed backdrop
+  restores the previous config and closes the editor without writing the
+  file.
+- Each widget module in `core/WidgetRegistry.qml` **must** declare a
+  `placeholder` component under `layouts/bars/bar/placeholders/`. Edit mode
+  loads those static placeholders to draw the real widget look, spacing,
+  icons, colours and composite groups. Registry entries without a placeholder
+  are rejected as invalid, so new modules cannot be added without one.
 - **Apply** validates the draft, atomically writes `bar.json` through
-  `scripts/bar-config.py`, closes dropdown panels and keeps the bar on the
-  applied layout. **Cancel**, `Esc` or clicking the dimmed backdrop restores
-  the previous config without writing the file.
+  `scripts/bar-config.py`, closes the editor and returns the top bar to its
+  live widgets with the applied layout.
 - `Ctrl+Return` / `Ctrl+S` apply. Empty variants are rejected with an inline
-  error (the live preview stays active so you can fix it). If the file is
+  error (the live draft stays active so you can fix it). If the file is
   edited by hand, the file watcher reloads it automatically; an invalid edit
   keeps the last good config and reports the problem via `bar state`.
 

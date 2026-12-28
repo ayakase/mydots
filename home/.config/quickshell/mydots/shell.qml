@@ -291,7 +291,8 @@ ShellRoot {
                 editorState: barEditor.lifeState,
                 editorVariant: barEditor.selectedVariant,
                 editorDirty: barEditor.dirty,
-                previewing: BarConfig.previewing
+                previewing: BarConfig.previewing,
+                editing: BarConfig.editing
             })
         }
         function list(): string {

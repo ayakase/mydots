@@ -40,6 +40,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     property var draft: null
+    property var originalDraft: null
     property string selectedVariant: ""
     property string selectedItemId: ""
     property bool dirty: false
@@ -93,10 +94,15 @@ PanelWindow {
         return false
     }
     readonly property var emptyItems: []
-    readonly property real previewSpacing: Math.max(2, Math.min(12,
-        Number(root.curStyle.spacing || 6)))
-    readonly property real previewEdgeInset: Math.max(6, Math.min(28,
-        Math.round(Number(root.curStyle.edgeInset || 0) * 0.8)))
+    readonly property real displayHeight: Math.max(24, Math.min(96,
+        Math.round(Number(root.curStyle.height !== undefined ? root.curStyle.height : 42))))
+    readonly property real previewSpacing: Math.max(0, Math.min(40,
+        Number(root.curStyle.spacing !== undefined ? root.curStyle.spacing : 6)))
+    readonly property real previewEdgeInset: Math.max(0, Math.min(160,
+        Math.round(Number(root.curStyle.edgeInset !== undefined ? root.curStyle.edgeInset : 20))))
+    readonly property real separatorExtra: Math.max(0,
+        Number(root.curStyle.sectionGap !== undefined ? root.curStyle.sectionGap : 6)
+        - Number(root.curStyle.spacing !== undefined ? root.curStyle.spacing : 6))
     // Mirror the real bar split: items before the first centre pin belong to
     // the left edge, pinned items stay centred, and the rest sit on the right.
     readonly property var previewSplit: root.computePreviewSplit(root.curItems)
@@ -106,19 +112,15 @@ PanelWindow {
     readonly property var previewRight: root.previewSplit.right
     readonly property var previewFlow: root.previewHasPinned ? root.emptyItems : root.curItems
     readonly property bool previewOverflow: {
-        if (!root.previewHasPinned)
-            return stripRow.implicitWidth > previewStrip.width + 1
+        if (!root.previewHasPinned) {
+            const avail = Math.max(0, overlay.width - 2 * root.previewEdgeInset)
+            return stripRow.implicitWidth > avail + 1
+        }
         const centerW = centerRow.implicitWidth
-        const half = Math.max(0, (previewStrip.width - centerW) / 2 - root.previewSpacing)
+        const half = Math.max(0, (overlay.width - centerW) / 2
+            - root.previewEdgeInset - root.previewSpacing)
         return leftRow.implicitWidth > half || rightRow.implicitWidth > half
-            || centerW > previewStrip.width
-    }
-    readonly property real previewSideScale: {
-        if (!root.previewHasPinned) return 1
-        const centerW = centerRow.implicitWidth
-        const half = Math.max(1, (previewStrip.width - centerW) / 2 - root.previewSpacing)
-        const need = Math.max(leftRow.implicitWidth, rightRow.implicitWidth)
-        return need > half ? Math.max(0.45, half / need) : 1
+            || centerW > overlay.width
     }
 
     SurfaceState {
@@ -130,6 +132,7 @@ PanelWindow {
         onClosed: {
             root.cancelDrag()
             if (BarConfig.previewing) BarConfig.cancelPreview()
+            BarConfig.editing = false
             root.selectedItemId = ""
             root.errorText = ""
         }
@@ -139,6 +142,7 @@ PanelWindow {
     function openEditor() {
         if (life.open) return
         const base = BarConfig.clone(BarConfig.config)
+        root.originalDraft = root.clone(base)
         root.draft = base
         const active = base && base.variants && base.variants[base.active]
             ? base.active : (base && base.variants ? Object.keys(base.variants)[0] : "")
@@ -148,6 +152,7 @@ PanelWindow {
         root.dirty = false
         root.resetDrag()
         Panels.reset()
+        BarConfig.editing = true
         root.syncRename()
         life.show()
         Qt.callLater(root.syncRename)
@@ -255,12 +260,29 @@ PanelWindow {
             ? String(root.curVariant.label || "") : ""
     }
 
+    // Restore the layout positions (and all draft edits) from when the editor
+    // was opened, while keeping the editor open for further edits.
+    function resetDraft() {
+        if (!root.originalDraft) return
+        const keep = root.selectedVariant
+        root.resetDrag()
+        root.draft = root.clone(root.originalDraft)
+        const keys = Object.keys(root.draft.variants)
+        root.selectedVariant = root.draft.variants[root.draft.active]
+            ? root.draft.active : (keys.length ? keys[0] : "")
+        root.selectedItemId = ""
+        root.errorText = ""
+        root.dirty = false
+        BarConfig.cancelPreview()
+        root.syncRename()
+    }
+
     function touch(next) {
         root.draft = next
         root.dirty = true
         root.errorText = ""
-        // Reflect every drag/drop, add/remove and style change on the real bar
-        // immediately, while keeping the file untouched until Apply.
+        // Reflect every drag/drop, add/remove and style change on the top-bar
+        // edit surface immediately, while keeping the file untouched until Apply.
         BarConfig.setPreview(next)
     }
 
@@ -273,11 +295,17 @@ PanelWindow {
     }
 
     function selectVariant(id) {
-        if (!id || !root.variants[id] || root.selectedVariant === id) return
+        if (!id || !root.variants[id]) return
+        if (root.selectedVariant === id && root.draft.active === id) return
+        const next = root.clone(root.draft)
+        const activeChanged = next.active !== id
+        next.active = id
         root.selectedVariant = id
         root.selectedItemId = ""
         root.cancelDrag()
         root.errorText = ""
+        if (activeChanged) root.touch(next)
+        else root.draft = next
         root.syncRename()
     }
 
@@ -296,8 +324,9 @@ PanelWindow {
             ? root.clone(src)
             : { label: label, style: BarConfig.defaultStyle(), items: [] }
         next.variants[key].label = label
-        root.touch(next)
+        next.active = key
         root.selectedVariant = key
+        root.touch(next)
         root.selectedItemId = ""
         root.syncRename()
     }
@@ -322,10 +351,7 @@ PanelWindow {
     }
 
     function useVariant(id) {
-        if (!root.draft || !root.variants[id] || root.draft.active === id) return
-        const next = root.clone(root.draft)
-        next.active = id
-        root.touch(next)
+        root.selectVariant(id)
     }
 
     function setVariantLabel(text) {
@@ -467,9 +493,9 @@ PanelWindow {
         }
         root.overTrash = false
 
-        const sp = previewStrip.mapToItem(overlay, 0, 0)
-        const inside = gx >= sp.x - 12 && gx <= sp.x + previewStrip.width + 12
-            && gy >= sp.y - 20 && gy <= sp.y + previewStrip.height + 20
+        // Drop target is the editable top bar itself
+        const inside = gx >= 0 && gx <= overlay.width
+            && gy >= -6 && gy <= root.displayHeight + 10
         if (!inside) {
             root.dropValid = false
             root.dropIndex = -1
@@ -489,7 +515,7 @@ PanelWindow {
         }
         root.dropIndex = idx
         root.dropValid = true
-        let ix = sp.x + 10
+        let ix = root.previewEdgeInset + 10
         if (arr.length > 0) {
             if (idx < arr.length) {
                 const ch = root.chipRefs[arr[idx].id]
@@ -499,9 +525,9 @@ PanelWindow {
                 if (ch) ix = ch.mapToItem(overlay, ch.width, 0).x + 3
             }
         }
-        root.indicatorX = Math.max(sp.x, Math.min(sp.x + previewStrip.width - 3, ix))
-        root.indicatorY = sp.y + 2
-        root.indicatorH = previewStrip.height - 4
+        root.indicatorX = Math.max(3, Math.min(overlay.width - 3, ix))
+        root.indicatorY = 2
+        root.indicatorH = Math.max(8, root.displayHeight - 4)
     }
 
     function endDrag() {
@@ -550,22 +576,193 @@ PanelWindow {
 
         MouseArea {
             anchors.fill: parent
+            anchors.topMargin: root.displayHeight
             onClicked: root.cancel()
+        }
+
+        // ── the real top bar area is the editable placeholder surface ──
+        Rectangle {
+            id: editBar
+
+            x: 0
+            y: 0
+            width: overlay.width
+            height: root.displayHeight
+            color: Theme.bg
+            clip: true
+
+            Rectangle {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 1
+                color: Theme.line
+            }
+
+            // subtle centre guideline when a centre pin is active
+            Rectangle {
+                visible: root.previewHasPinned
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.topMargin: 4
+                anchors.bottomMargin: 4
+                width: 1
+                color: Theme.alpha(Theme.accent, 0.20)
+            }
+
+            // unpinned flow (left-packed, flex spacers)
+            Item {
+                id: editUnpinnedZone
+
+                visible: !root.previewHasPinned
+                x: root.previewEdgeInset
+                width: Math.max(0, parent.width - 2 * root.previewEdgeInset)
+                height: parent.height
+
+                RowLayout {
+                    id: stripRow
+
+                    visible: !root.previewHasPinned
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(
+                        root.hasFlexSpacer || root.curItems.length === 0
+                            ? parent.width : 0,
+                        implicitWidth)
+                    height: implicitHeight
+                    spacing: root.previewSpacing
+
+                    Repeater {
+                        model: root.previewFlow
+
+                        delegate: BarEditorChip {
+                            required property var modelData
+
+                            editor: root
+                            itemData: modelData
+                            itemIndex: root.itemIndexById(modelData.id)
+                            barHeight: root.displayHeight
+                            sepExtra: root.separatorExtra
+                            selected: root.selectedItemId === modelData.id
+                        }
+                    }
+                }
+            }
+
+            // pinned layout: left · true centre · right
+            Item {
+                id: editPinnedZone
+
+                visible: root.previewHasPinned
+                anchors.fill: parent
+
+                RowLayout {
+                    id: leftRow
+
+                    visible: root.previewLeft.length > 0
+                    anchors.left: parent.left
+                    anchors.leftMargin: root.previewEdgeInset
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: implicitWidth
+                    height: implicitHeight
+                    spacing: root.previewSpacing
+
+                    Repeater {
+                        model: root.previewHasPinned ? root.previewLeft : root.emptyItems
+
+                        delegate: BarEditorChip {
+                            required property var modelData
+
+                            editor: root
+                            itemData: modelData
+                            itemIndex: root.itemIndexById(modelData.id)
+                            barHeight: root.displayHeight
+                            sepExtra: root.separatorExtra
+                            selected: root.selectedItemId === modelData.id
+                        }
+                    }
+                }
+
+                RowLayout {
+                    id: centerRow
+
+                    visible: root.previewPinned.length > 0
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: implicitWidth
+                    height: implicitHeight
+                    spacing: root.previewSpacing
+
+                    Repeater {
+                        model: root.previewHasPinned ? root.previewPinned : root.emptyItems
+
+                        delegate: BarEditorChip {
+                            required property var modelData
+
+                            editor: root
+                            itemData: modelData
+                            itemIndex: root.itemIndexById(modelData.id)
+                            barHeight: root.displayHeight
+                            sepExtra: root.separatorExtra
+                            selected: root.selectedItemId === modelData.id
+                        }
+                    }
+                }
+
+                RowLayout {
+                    id: rightRow
+
+                    visible: root.previewRight.length > 0
+                    anchors.right: parent.right
+                    anchors.rightMargin: root.previewEdgeInset
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: implicitWidth
+                    height: implicitHeight
+                    spacing: root.previewSpacing
+
+                    Repeater {
+                        model: root.previewHasPinned ? root.previewRight : root.emptyItems
+
+                        delegate: BarEditorChip {
+                            required property var modelData
+
+                            editor: root
+                            itemData: modelData
+                            itemIndex: root.itemIndexById(modelData.id)
+                            barHeight: root.displayHeight
+                            sepExtra: root.separatorExtra
+                            selected: root.selectedItemId === modelData.id
+                        }
+                    }
+                }
+            }
+
+            Text {
+                visible: root.curItems.length === 0
+                anchors.centerIn: parent
+                z: 10
+                text: "Empty bar — drag widgets here from Add items below"
+                color: Theme.muted
+                font.family: Theme.font
+                font.pixelSize: 11
+            }
         }
 
         Rectangle {
             id: card
 
             readonly property real maxW: Math.max(520, overlay.width - 56)
-            readonly property real maxH: Math.max(420, overlay.height - ShellLayout.windowTop - 30)
+            readonly property real maxH: Math.max(320,
+                overlay.height - (root.displayHeight + 14) - 14)
 
             width: Math.min(1820, card.maxW)
-            height: Math.min(card.maxH, Math.max(460,
+            height: Math.min(card.maxH, Math.max(300,
                 18 * 2 + 44 + 24
                 + (root.errorText !== "" ? 34 + 12 : 0)
                 + bodyCol.implicitHeight))
             x: Math.round((overlay.width - width) / 2)
-            y: Math.min(overlay.height - height - 14, ShellLayout.windowTop + 30)
+            y: root.displayHeight + 14
             radius: 16
             color: Theme.bg
             border.width: 1
@@ -638,7 +835,7 @@ PanelWindow {
                             }
                         }
                         Text {
-                            text: "Drag items to arrange · bar previews live · Apply saves changes"
+                            text: "Drag items on the bar above · Reset restores old positions · Apply saves"
                             color: Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 10
@@ -648,6 +845,49 @@ PanelWindow {
                     Item { Layout.fillWidth: true }
 
                     Text {
+                        visible: root.previewOverflow
+                        text: "Layout wider than bar — items may clip"
+                        color: Theme.yellow
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                        font.bold: true
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+
+                    Rectangle {
+                        id: trashPill
+
+                        visible: root.dragActive && root.dragKind === "item"
+                        Layout.preferredWidth: 118
+                        Layout.preferredHeight: 30
+                        radius: 8
+                        color: root.overTrash
+                            ? Theme.alpha(Theme.red, 0.32)
+                            : Theme.alpha(Theme.fg, 0.055)
+                        border.width: 1
+                        border.color: root.overTrash ? Theme.red : Theme.line
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 4
+                            Text {
+                                text: "×"
+                                color: root.overTrash ? Theme.red : Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 13
+                                font.bold: true
+                            }
+                            Text {
+                                text: root.overTrash ? "Release to remove" : "Drop to remove"
+                                color: root.overTrash ? Theme.red : Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 9
+                                font.bold: root.overTrash
+                            }
+                        }
+                    }
+
+                    Text {
                         visible: root.dirty
                         text: "● Live preview · unsaved"
                         color: Theme.yellow
@@ -655,6 +895,47 @@ PanelWindow {
                         font.pixelSize: 10
                         font.bold: true
                         Layout.alignment: Qt.AlignVCenter
+                    }
+
+                    // Reset to the layout from when the editor was opened
+                    Rectangle {
+                        readonly property bool hot: resetMouse.containsMouse && root.dirty
+                        Layout.preferredWidth: resetRow.implicitWidth + 26
+                        Layout.preferredHeight: 34
+                        radius: 10
+                        opacity: root.dirty ? 1 : 0.42
+                        color: resetMouse.containsMouse && root.dirty
+                            ? Theme.alpha(Theme.accent, 0.18) : Theme.alpha(Theme.fg, 0.045)
+                        border.width: 1
+                        border.color: resetMouse.containsMouse && root.dirty
+                            ? Theme.accent : Theme.line
+
+                        Row {
+                            id: resetRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Text {
+                                text: "↺"
+                                color: root.dirty ? Theme.accent : Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: 12
+                                font.bold: true
+                            }
+                            Text {
+                                text: "Reset"
+                                color: Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                        MouseArea {
+                            id: resetMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: if (root.dirty) root.resetDraft()
+                        }
                     }
 
                     // Cancel
@@ -781,318 +1062,6 @@ PanelWindow {
 
                         width: bodyFlick.width
                         spacing: 12
-
-                        // ── preview / order strip ──────────────────────
-                        Rectangle {
-                            width: parent.width
-                            height: previewCol.implicitHeight + 22
-                            radius: 13
-                            color: Theme.alpha(Theme.fg, 0.028)
-                            border.width: 1
-                            border.color: Theme.line
-
-                            Column {
-                                id: previewCol
-
-                                x: 14
-                                y: 11
-                                width: parent.width - 28
-                                spacing: 8
-
-                                RowLayout {
-                                    width: parent.width
-                                    height: 24
-                                    spacing: 8
-
-                                    Text {
-                                        text: "PREVIEW"
-                                        color: Theme.muted
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                        font.letterSpacing: 1.4
-                                    }
-                                    Text {
-                                        text: "drag to reorder · ◎ = centred · drop from Add items below"
-                                        color: Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        Layout.fillWidth: true
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        visible: root.previewOverflow
-                                        text: root.previewHasPinned
-                                            ? "Too wide — preview scaled to fit"
-                                            : "Too wide — scroll the strip"
-                                        color: Theme.yellow
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                        font.bold: true
-                                    }
-
-                                    Rectangle {
-                                        id: trashPill
-
-                                        visible: root.dragActive && root.dragKind === "item"
-                                        width: 92
-                                        height: 24
-                                        radius: 7
-                                        color: root.overTrash
-                                            ? Theme.alpha(Theme.red, 0.32)
-                                            : Theme.alpha(Theme.fg, 0.055)
-                                        border.width: 1
-                                        border.color: root.overTrash ? Theme.red : Theme.line
-
-                                        Row {
-                                            anchors.centerIn: parent
-                                            spacing: 4
-                                            Text {
-                                                text: "×"
-                                                color: root.overTrash ? Theme.red : Theme.muted
-                                                font.family: Theme.font
-                                                font.pixelSize: 12
-                                                font.bold: true
-                                            }
-                                            Text {
-                                                text: root.overTrash ? "Release" : "Remove"
-                                                color: root.overTrash ? Theme.red : Theme.muted
-                                                font.family: Theme.font
-                                                font.pixelSize: 9
-                                                font.bold: root.overTrash
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Rectangle {
-                                    id: previewBand
-
-                                    width: parent.width
-                                    height: previewStrip.height + 18
-                                    radius: 10
-                                    color: Theme.bg
-                                    border.width: 1
-                                    border.color: Theme.line
-                                    clip: true
-
-                                    // subtle centre guideline while a pin is active
-                                    Rectangle {
-                                        visible: root.previewHasPinned
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        anchors.top: parent.top
-                                        anchors.bottom: parent.bottom
-                                        anchors.topMargin: 5
-                                        anchors.bottomMargin: 5
-                                        width: 1
-                                        color: Theme.alpha(Theme.accent, 0.22)
-                                    }
-
-                                    Flickable {
-                                        id: previewStrip
-
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.leftMargin: root.previewEdgeInset
-                                        anchors.rightMargin: root.previewEdgeInset
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        height: Math.max(28, Math.min(68,
-                                            Number(root.curStyle.height || 42)))
-                                        contentWidth: root.previewHasPinned
-                                            ? previewStrip.width : stripRow.width
-                                        contentHeight: height
-                                        interactive: false
-                                        clip: true
-                                        boundsBehavior: Flickable.StopAtBounds
-
-                                        WheelHandler {
-                                            onWheel: (event) => {
-                                                const maxX = Math.max(0,
-                                                    previewStrip.contentWidth - previewStrip.width)
-                                                previewStrip.contentX = Math.max(0, Math.min(maxX,
-                                                    previewStrip.contentX - event.angleDelta.y * 0.6))
-                                                event.accepted = true
-                                            }
-                                        }
-
-                                        Item {
-                                            id: stripHost
-
-                                            width: previewStrip.contentWidth
-                                            height: previewStrip.height
-
-                                            // ── unpinned flow (left-packed, flex spacers) ──
-                                            RowLayout {
-                                                id: stripRow
-
-                                                visible: !root.previewHasPinned
-                                                anchors.left: parent.left
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                height: previewStrip.height
-                                                width: Math.max(
-                                                    root.hasFlexSpacer || root.curItems.length === 0
-                                                        ? previewStrip.width : 0,
-                                                    implicitWidth)
-                                                spacing: root.previewSpacing
-
-                                                Repeater {
-                                                    model: root.previewFlow
-
-                                                    delegate: BarEditorChip {
-                                                        required property var modelData
-
-                                                        editor: root
-                                                        itemData: modelData
-                                                        itemIndex: root.itemIndexById(modelData.id)
-                                                        barHeight: stripRow.height
-                                                        selected: root.selectedItemId === modelData.id
-                                                    }
-                                                }
-                                            }
-
-                                            // ── pinned layout: left · centre · right ──
-                                            Item {
-                                                id: pinnedStrip
-
-                                                visible: root.previewHasPinned
-                                                anchors.fill: parent
-
-                                                RowLayout {
-                                                    id: leftRow
-
-                                                    visible: root.previewLeft.length > 0
-                                                    anchors.left: parent.left
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: implicitWidth
-                                                    height: implicitHeight
-                                                    spacing: root.previewSpacing
-                                                    scale: root.previewSideScale
-                                                    transformOrigin: Item.Left
-
-                                                    Repeater {
-                                                        model: root.previewHasPinned
-                                                            ? root.previewLeft : root.emptyItems
-
-                                                        delegate: BarEditorChip {
-                                                            required property var modelData
-
-                                                            editor: root
-                                                            itemData: modelData
-                                                            itemIndex: root.itemIndexById(modelData.id)
-                                                            barHeight: previewStrip.height
-                                                            selected: root.selectedItemId === modelData.id
-                                                        }
-                                                    }
-                                                }
-
-                                                RowLayout {
-                                                    id: centerRow
-
-                                                    visible: root.previewPinned.length > 0
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: implicitWidth
-                                                    height: implicitHeight
-                                                    spacing: root.previewSpacing
-
-                                                    Repeater {
-                                                        model: root.previewHasPinned
-                                                            ? root.previewPinned : root.emptyItems
-
-                                                        delegate: BarEditorChip {
-                                                            required property var modelData
-
-                                                            editor: root
-                                                            itemData: modelData
-                                                            itemIndex: root.itemIndexById(modelData.id)
-                                                            barHeight: previewStrip.height
-                                                            selected: root.selectedItemId === modelData.id
-                                                        }
-                                                    }
-                                                }
-
-                                                RowLayout {
-                                                    id: rightRow
-
-                                                    visible: root.previewRight.length > 0
-                                                    anchors.right: parent.right
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    width: implicitWidth
-                                                    height: implicitHeight
-                                                    spacing: root.previewSpacing
-                                                    scale: root.previewSideScale
-                                                    transformOrigin: Item.Right
-
-                                                    Repeater {
-                                                        model: root.previewHasPinned
-                                                            ? root.previewRight : root.emptyItems
-
-                                                        delegate: BarEditorChip {
-                                                            required property var modelData
-
-                                                            editor: root
-                                                            itemData: modelData
-                                                            itemIndex: root.itemIndexById(modelData.id)
-                                                            barHeight: previewStrip.height
-                                                            selected: root.selectedItemId === modelData.id
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        Text {
-                                            visible: root.curItems.length === 0
-                                            x: Math.round((previewStrip.width - implicitWidth) / 2)
-                                            y: Math.round((previewStrip.height - height) / 2)
-                                            text: "Empty strip — drag a widget here or click Add items"
-                                            color: Theme.muted
-                                            font.family: Theme.font
-                                            font.pixelSize: 10
-                                        }
-
-                                    }
-                                }
-
-                                RowLayout {
-                                    width: parent.width
-                                    height: 16
-                                    spacing: 10
-                                    Text {
-                                        text: (root.curVariant && root.curVariant.items ? root.curVariant.items.length : 0)
-                                            + " items"
-                                        color: Theme.muted
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                    }
-                                    Text {
-                                        text: "height " + Number(root.curStyle.height || 42) + "px"
-                                        color: Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                    }
-                                    Text {
-                                        text: "spacing " + Number(root.curStyle.spacing || 0) + "px"
-                                        color: Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                    }
-                                    Text {
-                                        text: "panels r" + Number(root.curStyle.panelRadius || 0) + "px"
-                                        color: Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                    }
-                                    Item { Layout.fillWidth: true }
-                                    Text {
-                                        text: "pin ◎ keeps an item at the true screen centre"
-                                        color: Theme.dim
-                                        font.family: Theme.font
-                                        font.pixelSize: 9
-                                    }
-                                }
-                            }
-                        }
 
                         // ── body: left config · right add + inspector ──
                         RowLayout {
@@ -1459,7 +1428,7 @@ PanelWindow {
                                             }
                                             Item { Layout.fillWidth: true }
                                             Text {
-                                                text: "click to add at the end · drag onto the strip"
+                                                text: "click to add at the end · drag up onto the bar"
                                                 color: Theme.dim
                                                 font.family: Theme.font
                                                 font.pixelSize: 9

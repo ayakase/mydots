@@ -198,6 +198,7 @@ PanelWindow {
     BlobBackdrop {
         id: backdrop
 
+        visible: !BarConfig.editing
         anchors.fill: parent
         dropLayer: dropLayer
         busy: Panels.busy
@@ -216,6 +217,7 @@ PanelWindow {
     Item {
         id: barContent
 
+        visible: !BarConfig.editing
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -362,6 +364,7 @@ PanelWindow {
     Item {
         id: dropLayer
 
+        visible: !BarConfig.editing
         anchors.fill: parent
 
         Repeater {
