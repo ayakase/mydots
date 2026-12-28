@@ -125,10 +125,15 @@ PanelWindow {
 
     SurfaceState {
         id: life
-        openDuration: Motion.normal
-        closeDuration: Motion.fast
+        openDuration: Motion.card
+        closeDuration: Motion.normal
         openEasing: Motion.enter
         closeEasing: Motion.exit
+        onOpened: {
+            // keep the live bar visible until the placeholder bar is mapped
+            // and fully covering it, then hide the live widgets behind it
+            BarConfig.editing = true
+        }
         onClosed: {
             root.cancelDrag()
             if (BarConfig.previewing) BarConfig.cancelPreview()
@@ -152,7 +157,6 @@ PanelWindow {
         root.dirty = false
         root.resetDrag()
         Panels.reset()
-        BarConfig.editing = true
         root.syncRename()
         life.show()
         Qt.callLater(root.syncRename)
@@ -162,6 +166,7 @@ PanelWindow {
         if (!life.open && !life.shown) return
         root.resetDrag()
         BarConfig.cancelPreview()
+        BarConfig.editing = false
         life.hide()
     }
 
@@ -180,6 +185,7 @@ PanelWindow {
         const next = root.prepareDraft()
         root.errorText = ""
         BarConfig.commitPreview(next)
+        BarConfig.editing = false
         root.dirty = false
         root.resetDrag()
         life.hide()
@@ -569,9 +575,13 @@ PanelWindow {
         anchors.fill: parent
 
         Rectangle {
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.top: parent.top
+            anchors.topMargin: root.displayHeight
             color: Theme.overlay
-            opacity: OverlayPrefs.enabled ? life.progress : 0
+            opacity: OverlayPrefs.enabled ? Math.min(1, life.progress * 1.25) : 0
         }
 
         MouseArea {
@@ -584,6 +594,7 @@ PanelWindow {
         Rectangle {
             id: editBar
 
+            visible: life.open
             x: 0
             y: 0
             width: overlay.width
@@ -749,28 +760,34 @@ PanelWindow {
             }
         }
 
-        Rectangle {
-            id: card
+        // ── editor panel: clipped under the bar, slides down from above ──
+        Item {
+            id: panelDrop
 
-            readonly property real maxW: Math.max(520, overlay.width - 56)
-            readonly property real maxH: Math.max(320,
-                overlay.height - (root.displayHeight + 14) - 14)
-
-            width: Math.min(1820, card.maxW)
-            height: Math.min(card.maxH, Math.max(300,
-                18 * 2 + 44 + 24
-                + (root.errorText !== "" ? 34 + 12 : 0)
-                + bodyCol.implicitHeight))
-            x: Math.round((overlay.width - width) / 2)
-            y: root.displayHeight + 14
-            radius: 16
-            color: Theme.bg
-            border.width: 1
-            border.color: Theme.line
+            x: 0
+            y: root.displayHeight
+            width: overlay.width
+            height: Math.max(0, overlay.height - root.displayHeight)
             clip: true
-            opacity: Math.min(1, life.progress * 1.7)
-            scale: 0.97 + 0.03 * life.progress
-            transformOrigin: Item.Center
+
+            Rectangle {
+                id: card
+
+                readonly property real maxW: Math.max(520, overlay.width - 56)
+                readonly property real maxH: Math.max(300, panelDrop.height - 28)
+
+                width: Math.min(1820, card.maxW)
+                height: Math.min(card.maxH, Math.max(280,
+                    18 * 2 + 44 + 24
+                    + (root.errorText !== "" ? 34 + 12 : 0)
+                    + bodyCol.implicitHeight))
+                x: Math.round((overlay.width - width) / 2)
+                y: Math.round(Motion.lerp(-(height + 12), 14, life.progress))
+                radius: 16
+                color: Theme.bg
+                border.width: 1
+                border.color: Theme.line
+                clip: true
 
             MouseArea { anchors.fill: parent }
 
@@ -1987,6 +2004,7 @@ PanelWindow {
                         }
                     }
                 }
+            }
             }
         }
 
