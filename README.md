@@ -143,7 +143,9 @@ Open the editor from **`Super + U` → Appearance → Edit bar layout…**:
 - Drag chips on the preview order strip to reorder them, or drag from **Add
   items** to insert at a position. Click an item to inspect it: centre pin,
   visibility, spacer width/flex, move left/right, or remove. Drag an item to
-  the **Remove** pill to delete it.
+  the **Remove** pill to delete it. The strip mirrors the real bar: pinned
+  items are drawn at the true centre (with a guideline) and the rest split
+  left/right; if a side is too wide the preview scales it down.
 - Manage variants with **New variant**, rename field, **Use** (make active)
   and ×. Every drag-and-drop, add/remove, pin/visibility change and style
   slider updates the **real bar live** as a draft preview while the editor is

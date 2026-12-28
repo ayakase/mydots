@@ -12,6 +12,7 @@ QtObject {
     readonly property var entries: ({
         specs: {
             label: "System specs",
+            short: "Specs",
             icon: "󰍛",
             widget: root.u("../layouts/bars/bar/widgets/SpecsGroup.qml"),
             panel: root.u("../layouts/bars/bar/panels/SystemPanel.qml"),
@@ -22,6 +23,7 @@ QtObject {
         },
         network: {
             label: "Network",
+            short: "Net",
             icon: "󰖩",
             widget: root.u("../layouts/bars/bar/widgets/Network.qml"),
             panel: root.u("../layouts/bars/bar/panels/NetworkPanel.qml"),
@@ -32,6 +34,7 @@ QtObject {
         },
         opencode: {
             label: "OpenCode",
+            short: "OpenCode",
             icon: "󰚩",
             widget: root.u("../layouts/bars/bar/widgets/OpenCode.qml"),
             panel: root.u("../layouts/bars/bar/panels/OpenCodePanel.qml"),
@@ -41,6 +44,7 @@ QtObject {
         },
         openrouter: {
             label: "OpenRouter",
+            short: "Router",
             icon: "󰚩",
             widget: root.u("../layouts/bars/bar/widgets/OpenRouter.qml"),
             panel: root.u("../layouts/bars/bar/panels/OpenRouterPanel.qml"),
@@ -50,6 +54,7 @@ QtObject {
         },
         workspaces: {
             label: "Workspaces",
+            short: "Spaces",
             icon: "▦",
             widget: root.u("../layouts/bars/bar/widgets/WorkspacePills.qml"),
             panel: root.u("../layouts/bars/bar/panels/WorkspacePanel.qml"),
@@ -59,6 +64,7 @@ QtObject {
         },
         power: {
             label: "Power mode",
+            short: "Power",
             icon: "󰓅",
             widget: root.u("../layouts/bars/bar/widgets/PowerProfiles.qml"),
             panel: root.u("../layouts/bars/bar/panels/PowerPanel.qml"),
@@ -68,6 +74,7 @@ QtObject {
         },
         caffeine: {
             label: "Caffeine",
+            short: "Caff",
             icon: "󰾪",
             widget: root.u("../layouts/bars/bar/widgets/Caffeine.qml"),
             panel: root.u("../layouts/bars/bar/panels/CaffeinePanel.qml"),
@@ -77,6 +84,7 @@ QtObject {
         },
         media: {
             label: "Media",
+            short: "Media",
             icon: "♪",
             widget: root.u("../layouts/bars/bar/widgets/MediaGroup.qml"),
             panel: root.u("../layouts/bars/bar/panels/MediaPanel.qml"),
@@ -86,12 +94,14 @@ QtObject {
         },
         notifications: {
             label: "Notifications",
+            short: "Notif",
             icon: "󰂚",
             widget: root.u("../layouts/bars/bar/widgets/NotifBell.qml"),
             click: "notifications"
         },
         clock: {
             label: "Clock",
+            short: "Clock",
             icon: "󰥔",
             widget: root.u("../layouts/bars/bar/widgets/ClockPill.qml"),
             panel: root.u("../layouts/bars/bar/panels/ClockPanel.qml"),
@@ -101,6 +111,7 @@ QtObject {
         },
         bluetooth: {
             label: "Bluetooth",
+            short: "BT",
             icon: "󰂯",
             widget: root.u("../layouts/bars/bar/widgets/Bluetooth.qml"),
             panel: root.u("../layouts/bars/bar/panels/BluetoothPanel.qml"),
@@ -110,6 +121,7 @@ QtObject {
         },
         quick: {
             label: "Quick settings",
+            short: "Quick",
             icon: "󰒓",
             widget: root.u("../layouts/bars/bar/widgets/QuickGroup.qml"),
             panel: root.u("../layouts/bars/bar/panels/QuickPanel.qml"),
@@ -119,6 +131,7 @@ QtObject {
         },
         ports: {
             label: "Ports",
+            short: "Ports",
             icon: "󰒍",
             widget: root.u("../layouts/bars/bar/widgets/Ports.qml"),
             panel: root.u("../layouts/bars/bar/panels/PortsPanel.qml"),
@@ -128,6 +141,7 @@ QtObject {
         },
         privacy: {
             label: "Privacy",
+            short: "Priv",
             icon: "󰍬",
             widget: root.u("../layouts/bars/bar/widgets/Privacy.qml"),
             visibleWhen: "active",
@@ -136,6 +150,7 @@ QtObject {
         },
         tray: {
             label: "Tray",
+            short: "Tray",
             icon: "▣",
             widget: root.u("../layouts/bars/bar/widgets/Tray.qml"),
             panel: root.u("../layouts/bars/bar/panels/TrayPanel.qml"),
@@ -146,23 +161,27 @@ QtObject {
         },
         updates: {
             label: "Updates",
+            short: "Upd",
             icon: "󰚰",
             widget: root.u("../layouts/bars/bar/widgets/Updates.qml"),
             click: "updates"
         },
         keybind: {
             label: "Keybinds",
+            short: "Keys",
             icon: "󰌌",
             widget: root.u("../layouts/bars/bar/widgets/KeybindHint.qml"),
             click: "none"
         },
         separator: {
             label: "Separator",
+            short: "Sep",
             icon: "│",
             special: "separator"
         },
         spacer: {
             label: "Spacer",
+            short: "Gap",
             icon: "↔",
             special: "spacer"
         }

@@ -92,7 +92,32 @@ PanelWindow {
         }
         return false
     }
-    readonly property bool previewOverflow: stripRow.implicitWidth > previewStrip.width + 1
+    readonly property var emptyItems: []
+    readonly property real previewSpacing: Math.max(2, Math.min(12,
+        Number(root.curStyle.spacing || 6)))
+    // Mirror the real bar split: items before the first centre pin belong to
+    // the left edge, pinned items stay centred, and the rest sit on the right.
+    readonly property var previewSplit: root.computePreviewSplit(root.curItems)
+    readonly property bool previewHasPinned: root.previewSplit.hasPinned
+    readonly property var previewLeft: root.previewSplit.left
+    readonly property var previewPinned: root.previewSplit.pinned
+    readonly property var previewRight: root.previewSplit.right
+    readonly property var previewFlow: root.previewHasPinned ? root.emptyItems : root.curItems
+    readonly property bool previewOverflow: {
+        if (!root.previewHasPinned)
+            return stripRow.implicitWidth > previewStrip.width + 1
+        const centerW = centerRow.implicitWidth
+        const half = Math.max(0, (previewStrip.width - centerW) / 2 - root.previewSpacing)
+        return leftRow.implicitWidth > half || rightRow.implicitWidth > half
+            || centerW > previewStrip.width
+    }
+    readonly property real previewSideScale: {
+        if (!root.previewHasPinned) return 1
+        const centerW = centerRow.implicitWidth
+        const half = Math.max(1, (previewStrip.width - centerW) / 2 - root.previewSpacing)
+        const need = Math.max(leftRow.implicitWidth, rightRow.implicitWidth)
+        return need > half ? Math.max(0.45, half / need) : 1
+    }
 
     SurfaceState {
         id: life
@@ -193,6 +218,35 @@ PanelWindow {
     }
 
     function clone(v) { return JSON.parse(JSON.stringify(v)) }
+
+    function computePreviewSplit(list) {
+        const src = Array.isArray(list) ? list : []
+        const left = []
+        const pinned = []
+        const right = []
+        let seenPin = false
+        let hasPin = false
+        for (let i = 0; i < src.length; ++i) {
+            const it = src[i]
+            if (!it) continue
+            if (it.pin === "center" && it.type !== "separator" && it.type !== "spacer") {
+                hasPin = true
+                seenPin = true
+                pinned.push(it)
+                continue
+            }
+            if (seenPin) right.push(it)
+            else left.push(it)
+        }
+        return { left: left, pinned: pinned, right: right, hasPinned: hasPin }
+    }
+
+    function itemIndexById(id) {
+        const arr = root.curItems
+        for (let i = 0; i < arr.length; ++i)
+            if (arr[i] && arr[i].id === id) return i
+        return -1
+    }
 
     function syncRename() {
         if (renameField) renameField.text = root.curVariant
@@ -425,8 +479,8 @@ PanelWindow {
         for (let i = 0; i < arr.length; ++i) {
             const ch = root.chipRefs[arr[i].id]
             if (!ch) continue
-            const p = ch.mapToItem(overlay, 0, 0)
-            if (gx < p.x + ch.width / 2) {
+            const pc = ch.mapToItem(overlay, ch.width / 2, 0)
+            if (gx < pc.x) {
                 idx = i
                 break
             }
@@ -440,10 +494,7 @@ PanelWindow {
                 if (ch) ix = ch.mapToItem(overlay, 0, 0).x - 3
             } else {
                 const ch = root.chipRefs[arr[arr.length - 1].id]
-                if (ch) {
-                    const p = ch.mapToItem(overlay, 0, 0)
-                    ix = p.x + ch.width + 3
-                }
+                if (ch) ix = ch.mapToItem(overlay, ch.width, 0).x + 3
             }
         }
         root.indicatorX = Math.max(sp.x, Math.min(sp.x + previewStrip.width - 3, ix))
@@ -769,7 +820,9 @@ PanelWindow {
                                     }
                                     Text {
                                         visible: root.previewOverflow
-                                        text: "Too wide — scroll the strip"
+                                        text: root.previewHasPinned
+                                            ? "Too wide — preview scaled to fit"
+                                            : "Too wide — scroll the strip"
                                         color: Theme.yellow
                                         font.family: Theme.font
                                         font.pixelSize: 9
@@ -821,6 +874,18 @@ PanelWindow {
                                     border.color: Theme.alpha(Theme.fg, 0.08)
                                     clip: true
 
+                                    // subtle centre guideline while a pin is active
+                                    Rectangle {
+                                        visible: root.previewHasPinned
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.topMargin: 5
+                                        anchors.bottomMargin: 5
+                                        width: 1
+                                        color: Theme.alpha(Theme.accent, 0.22)
+                                    }
+
                                     Flickable {
                                         id: previewStrip
 
@@ -831,7 +896,8 @@ PanelWindow {
                                         anchors.verticalCenter: parent.verticalCenter
                                         height: Math.max(28, Math.min(68,
                                             Number(root.curStyle.height || 42)))
-                                        contentWidth: stripRow.width
+                                        contentWidth: root.previewHasPinned
+                                            ? previewStrip.width : stripRow.width
                                         contentHeight: height
                                         interactive: false
                                         clip: true
@@ -847,27 +913,128 @@ PanelWindow {
                                             }
                                         }
 
-                                        RowLayout {
-                                            id: stripRow
+                                        Item {
+                                            id: stripHost
 
+                                            width: previewStrip.contentWidth
                                             height: previewStrip.height
-                                            width: Math.max(root.hasFlexSpacer ? previewStrip.width : 0,
-                                                implicitWidth)
-                                            spacing: Math.max(2, Math.min(12,
-                                                Number(root.curStyle.spacing || 6)))
 
-                                            Repeater {
-                                                model: root.curItems
+                                            // ── unpinned flow (left-packed, flex spacers) ──
+                                            RowLayout {
+                                                id: stripRow
 
-                                                delegate: BarEditorChip {
-                                                    required property var modelData
-                                                    required property int index
+                                                visible: !root.previewHasPinned
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                height: previewStrip.height
+                                                width: Math.max(
+                                                    root.hasFlexSpacer || root.curItems.length === 0
+                                                        ? previewStrip.width : 0,
+                                                    implicitWidth)
+                                                spacing: root.previewSpacing
 
-                                                    editor: root
-                                                    itemData: modelData
-                                                    itemIndex: index
-                                                    barHeight: stripRow.height
-                                                    selected: root.selectedItemId === modelData.id
+                                                Repeater {
+                                                    model: root.previewFlow
+
+                                                    delegate: BarEditorChip {
+                                                        required property var modelData
+
+                                                        editor: root
+                                                        itemData: modelData
+                                                        itemIndex: root.itemIndexById(modelData.id)
+                                                        barHeight: stripRow.height
+                                                        selected: root.selectedItemId === modelData.id
+                                                    }
+                                                }
+                                            }
+
+                                            // ── pinned layout: left · centre · right ──
+                                            Item {
+                                                id: pinnedStrip
+
+                                                visible: root.previewHasPinned
+                                                anchors.fill: parent
+
+                                                RowLayout {
+                                                    id: leftRow
+
+                                                    visible: root.previewLeft.length > 0
+                                                    anchors.left: parent.left
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: implicitWidth
+                                                    height: implicitHeight
+                                                    spacing: root.previewSpacing
+                                                    scale: root.previewSideScale
+                                                    transformOrigin: Item.Left
+
+                                                    Repeater {
+                                                        model: root.previewHasPinned
+                                                            ? root.previewLeft : root.emptyItems
+
+                                                        delegate: BarEditorChip {
+                                                            required property var modelData
+
+                                                            editor: root
+                                                            itemData: modelData
+                                                            itemIndex: root.itemIndexById(modelData.id)
+                                                            barHeight: previewStrip.height
+                                                            selected: root.selectedItemId === modelData.id
+                                                        }
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    id: centerRow
+
+                                                    visible: root.previewPinned.length > 0
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: implicitWidth
+                                                    height: implicitHeight
+                                                    spacing: root.previewSpacing
+
+                                                    Repeater {
+                                                        model: root.previewHasPinned
+                                                            ? root.previewPinned : root.emptyItems
+
+                                                        delegate: BarEditorChip {
+                                                            required property var modelData
+
+                                                            editor: root
+                                                            itemData: modelData
+                                                            itemIndex: root.itemIndexById(modelData.id)
+                                                            barHeight: previewStrip.height
+                                                            selected: root.selectedItemId === modelData.id
+                                                        }
+                                                    }
+                                                }
+
+                                                RowLayout {
+                                                    id: rightRow
+
+                                                    visible: root.previewRight.length > 0
+                                                    anchors.right: parent.right
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    width: implicitWidth
+                                                    height: implicitHeight
+                                                    spacing: root.previewSpacing
+                                                    scale: root.previewSideScale
+                                                    transformOrigin: Item.Right
+
+                                                    Repeater {
+                                                        model: root.previewHasPinned
+                                                            ? root.previewRight : root.emptyItems
+
+                                                        delegate: BarEditorChip {
+                                                            required property var modelData
+
+                                                            editor: root
+                                                            itemData: modelData
+                                                            itemIndex: root.itemIndexById(modelData.id)
+                                                            barHeight: previewStrip.height
+                                                            selected: root.selectedItemId === modelData.id
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }

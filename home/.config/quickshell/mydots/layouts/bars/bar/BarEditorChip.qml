@@ -23,7 +23,8 @@ Item {
     readonly property int flexWeight: isFlex ? Math.max(1, Number(itemData.flex || 1)) : 0
     readonly property real fixedW: isSpacer
         ? Math.max(18, Number(itemData.width !== undefined ? itemData.width : 24)) : 0
-    readonly property string label: meta && meta.label ? meta.label : type
+    readonly property string label: meta && meta.short
+        ? meta.short : (meta && meta.label ? meta.label : type)
     readonly property string icon: meta && meta.icon ? meta.icon : "?"
     readonly property bool pinned: itemData && itemData.pin === "center"
     readonly property bool hiddenItem: itemData && itemData.visible === false
