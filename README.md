@@ -94,6 +94,7 @@ The full list is in
 | `Super + /` | keybind sheet |
 | `Super + U` | shell settings panel |
 | `Super + Shift + U` | next shell settings tab (while open) |
+| `Super + Shift + T` | edit the top bar layout |
 | `Super + Shift + W` | wallpaper picker |
 | `Super + Return` / `Super + T` | terminal |
 | `Super + L` | lock screen |
@@ -138,12 +139,13 @@ The top bar is one active variant at a time, rendered from
   variant gets its own panel id automatically. Only the active variant
   instantiates widgets (no duplicate polling for hidden variants).
 
-Open the editor from **`Super + U` → Appearance → Edit bar layout…**:
+Open the editor with **`Super + Shift + T`** or from **`Super + U` →
+Appearance → Edit bar layout…**:
 
-- Edit mode edits the **real top bar in place** with no overlay copy, no
-  placeholders and no animation: the bar stays exactly as it was, its widget
+- Edit mode edits the **real top bar in place** with no overlay copy and no
+  placeholders: the bar stays exactly as it was (no animation), its widget
   hover/click actions are suspended, and transparent drag handles/highlights
-  are laid over its items. The editor panel appears instantly below the bar.
+  are laid over its items. The editor panel slides down from under the bar.
 - Drag items directly along the top bar to reorder them, or drag from **Add
   items** in the panel up onto the bar to insert at a position. Click an item
   to inspect it: centre pin, visibility, spacer width/flex, move left/right,

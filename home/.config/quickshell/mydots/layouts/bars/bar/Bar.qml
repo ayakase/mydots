@@ -45,8 +45,9 @@ PanelWindow {
     readonly property var allItems: BarConfig.activeItems
     readonly property var split: root.computeSplit(root.allItems)
     readonly property var panelItems: root.computePanelItems(root.allItems)
-    readonly property bool isEditTarget: BarEdit.open && (BarEdit.targetScreen === ""
-        || (screen && String(screen.name) === BarEdit.targetScreen))
+    readonly property bool isEditScreen: BarEdit.targetScreen === ""
+        || (screen && String(screen.name) === BarEdit.targetScreen)
+    readonly property bool isEditTarget: BarEdit.open && root.isEditScreen
     readonly property bool layoutOverflow: {
         if (root.split.hasPinned) {
             const centerW = centerRow.implicitWidth
@@ -440,7 +441,7 @@ PanelWindow {
 
     BarEditor {
         id: barEditor
-        active: root.isEditTarget
+        active: root.isEditScreen
     }
 
     WallpaperPanel {

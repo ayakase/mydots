@@ -12,8 +12,46 @@ Item {
     id: root
 
     property bool active: true
-    visible: BarEdit.open && root.active
+    property real slide: 0
+    readonly property bool wantOpen: BarEdit.open && root.active
+    visible: root.active && (root.wantOpen || root.slide > 0.001)
     anchors.fill: parent
+
+    onWantOpenChanged: {
+        if (root.wantOpen) root.animateSlide(1)
+        else if (root.active) root.animateSlide(0)
+    }
+    onActiveChanged: {
+        if (!root.active) {
+            slideAnim.stop()
+            root.slide = 0
+        } else {
+            BarEdit.trashTarget = trashPill
+            if (root.wantOpen) root.slide = 1
+        }
+    }
+
+    function animateSlide(target) {
+        slideAnim.stop()
+        if (Motion.reduced) {
+            root.slide = target
+            return
+        }
+        slideAnim.to = target
+        slideAnim.duration = target > 0 ? Motion.card : Motion.normal
+        slideAnim.easing.type = target > 0 ? Motion.enter : Motion.exit
+        slideAnim.start()
+    }
+
+    NumberAnimation {
+        id: slideAnim
+        target: root
+        property: "slide"
+        duration: Motion.card
+        onFinished: {
+            if (!root.wantOpen && root.slide <= 0.001) root.slide = 0
+        }
+    }
 
     readonly property var variants: BarEdit.variants
     readonly property var variantKeys: BarEdit.variantKeys
@@ -59,14 +97,9 @@ Item {
     }
 
     onVisibleChanged: if (visible) root.syncRename()
-    onActiveChanged: {
-        if (root.active) {
-            BarEdit.trashTarget = trashPill
-            if (BarEdit.open) root.syncRename()
-        }
-    }
     Component.onCompleted: {
         if (root.active) BarEdit.trashTarget = trashPill
+        if (root.wantOpen) root.slide = 1
         root.syncRename()
     }
     Component.onDestruction: {
@@ -84,15 +117,25 @@ Item {
         width: parent.width
         height: Math.max(0, parent.height - BarConfig.activeHeight)
         color: Theme.overlay
-        opacity: OverlayPrefs.enabled ? 1 : 0
+        opacity: OverlayPrefs.enabled ? root.slide : 0
     }
 
     MouseArea {
         y: BarConfig.activeHeight
         width: parent.width
         height: Math.max(0, parent.height - BarConfig.activeHeight)
+        enabled: root.wantOpen
         onClicked: root.cancel()
     }
+
+    Item {
+        id: panelClip
+
+        y: BarConfig.activeHeight
+        width: parent.width
+        height: Math.max(0, parent.height - BarConfig.activeHeight)
+        clip: true
+        enabled: root.wantOpen
 
             Rectangle {
                 id: card
@@ -107,7 +150,7 @@ Item {
                     + (root.errorText !== "" ? 34 + 12 : 0)
                     + bodyCol.implicitHeight))
                 x: Math.round((root.width - width) / 2)
-                y: BarConfig.activeHeight + 14
+                y: Math.round(Motion.lerp(-(height + 6), 14, root.slide))
                 radius: 16
                 color: Theme.bg
                 border.width: 1
@@ -1335,6 +1378,7 @@ Item {
                 }
             }
             }
+    }
 
     // drop insertion indicator on the bar
     Rectangle {
