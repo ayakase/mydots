@@ -102,6 +102,7 @@ PanelWindow {
         closeEasing: Motion.exit
         onClosed: {
             root.cancelDrag()
+            if (BarConfig.previewing) BarConfig.cancelPreview()
             root.selectedItemId = ""
             root.errorText = ""
         }
@@ -128,6 +129,7 @@ PanelWindow {
     function cancel() {
         if (!life.open && !life.shown) return
         root.resetDrag()
+        BarConfig.cancelPreview()
         life.hide()
     }
 
@@ -145,7 +147,7 @@ PanelWindow {
         }
         const next = root.prepareDraft()
         root.errorText = ""
-        BarConfig.applyConfig(next)
+        BarConfig.commitPreview(next)
         root.dirty = false
         root.resetDrag()
         life.hide()
@@ -201,6 +203,9 @@ PanelWindow {
         root.draft = next
         root.dirty = true
         root.errorText = ""
+        // Reflect every drag/drop, add/remove and style change on the real bar
+        // immediately, while keeping the file untouched until Apply.
+        BarConfig.setPreview(next)
     }
 
     function updateVariant(fn) {
@@ -580,7 +585,7 @@ PanelWindow {
                             }
                         }
                         Text {
-                            text: "Drag items to arrange · edits apply only when you press Apply"
+                            text: "Drag items to arrange · bar previews live · Apply saves changes"
                             color: Theme.muted
                             font.family: Theme.font
                             font.pixelSize: 10
@@ -591,7 +596,7 @@ PanelWindow {
 
                     Text {
                         visible: root.dirty
-                        text: "● Unsaved changes"
+                        text: "● Live preview · unsaved"
                         color: Theme.yellow
                         font.family: Theme.font
                         font.pixelSize: 10

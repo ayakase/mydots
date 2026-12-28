@@ -20,6 +20,11 @@ QtObject {
     property var config: root.defaultConfig()
     property bool ready: false
     property int generation: 0
+    // Live editor preview: `config` reflects the draft on the bar, while the
+    // last committed config stays in committedConfig and on disk. Cancel
+    // restores it; Apply commits and writes it.
+    property bool previewing: false
+    property var committedConfig: null
     property bool saveQueued: false
     property bool reloadQueued: false
     property string lastError: ""
@@ -258,6 +263,7 @@ QtObject {
     }
 
     function reload() {
+        if (root.previewing) return
         if (loadProc.running) {
             root.reloadQueued = true
             return
@@ -268,8 +274,40 @@ QtObject {
     function applyConfig(next) {
         const normalized = root.normalizeConfig(next)
         const changed = JSON.stringify(normalized) !== JSON.stringify(root.config)
+        root.previewing = false
+        root.committedConfig = null
         root._install(normalized, true)
         if (changed) root.save()
+        return normalized
+    }
+
+    // Apply a draft to the live bar without touching bar.json.
+    function setPreview(next) {
+        if (!root.previewing) {
+            root.committedConfig = root.clone(root.config)
+            root.previewing = true
+        }
+        const normalized = root.normalizeConfig(next)
+        root._install(normalized, true)
+        return normalized
+    }
+
+    function cancelPreview() {
+        if (!root.previewing) return
+        const back = root.committedConfig
+        root.previewing = false
+        root.committedConfig = null
+        if (back) root._install(back, true)
+    }
+
+    function commitPreview(next) {
+        const wasPreview = root.previewing
+        root.previewing = false
+        root.committedConfig = null
+        const normalized = root.normalizeConfig(next)
+        const changed = JSON.stringify(normalized) !== JSON.stringify(root.config)
+        root._install(normalized, true)
+        if (changed || wasPreview) root.save()
         return normalized
     }
 

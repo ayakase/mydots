@@ -290,7 +290,8 @@ ShellRoot {
                 editorOpen: barEditor.open,
                 editorState: barEditor.lifeState,
                 editorVariant: barEditor.selectedVariant,
-                editorDirty: barEditor.dirty
+                editorDirty: barEditor.dirty,
+                previewing: BarConfig.previewing
             })
         }
         function list(): string {

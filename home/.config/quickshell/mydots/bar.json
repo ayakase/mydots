@@ -5,11 +5,11 @@
     "main": {
       "label": "Main",
       "style": {
-        "height": 42,
+        "height": 43,
         "edgeInset": 20,
         "spacing": 6,
         "sectionGap": 6,
-        "panelRadius": 28
+        "panelRadius": 32
       },
       "items": [
         {
