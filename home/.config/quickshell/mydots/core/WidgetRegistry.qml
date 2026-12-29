@@ -90,6 +90,15 @@ QtObject {
             widget: root.u("../layouts/bars/bar/widgets/NotifBell.qml"),
             click: "notifications"
         },
+        mail: {
+            label: "Mail",
+            icon: "󰇮",
+            widget: root.u("../layouts/bars/bar/widgets/Mail.qml"),
+            panel: root.u("../layouts/bars/bar/panels/MailPanel.qml"),
+            panelWidth: 480,
+            panelGetsId: true,
+            click: "panel"
+        },
         clock: {
             label: "Clock",
             icon: "󰥔",
@@ -171,7 +180,7 @@ QtObject {
     readonly property var order: [
         "specs", "network", "opencode", "openrouter", "workspaces", "clock",
         "media", "power", "caffeine", "bluetooth", "quick", "ports",
-        "notifications", "privacy", "tray", "updates", "keybind",
+        "notifications", "mail", "privacy", "tray", "updates", "keybind",
         "separator", "spacer"
     ]
 

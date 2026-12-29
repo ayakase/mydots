@@ -267,6 +267,28 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "mail"
+        function event() { MailState.refresh() }
+        function refresh() { MailState.refresh() }
+        function seen() { MailState.markSeen() }
+        function mark(id: string) { MailState.markRead(id) }
+        function open(id: string) { MailState.openItem(id) }
+        function state(): string {
+            return JSON.stringify({
+                ready: MailState.ready,
+                error: MailState.errorText,
+                configured: MailState.configured,
+                unread: MailState.unread,
+                fresh: MailState.fresh,
+                freshOtp: MailState.freshOtp,
+                total: MailState.total,
+                items: MailState.items.length,
+                accounts: MailState.accounts
+            })
+        }
+    }
+
+    IpcHandler {
         target: "bar"
         function variant(id: string) { BarConfig.setActive(id) }
         function reload() { BarConfig.reload() }

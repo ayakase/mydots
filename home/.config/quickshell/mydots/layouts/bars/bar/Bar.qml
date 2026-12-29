@@ -433,6 +433,7 @@ PanelWindow {
                                 return root.stats
                             })
                         }
+                        if (pop.meta.panelGetsId) item.panelId = pop.panelId
                     }
                 }
             }

@@ -10,9 +10,10 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 
 - Hyprland config with Lua-based bindings and window rules.
 - Quickshell bar with dropdown panels: system, clock, media, network, power,
-  caffeine, workspaces, bluetooth, quick settings, ports, tray, and OpenCode
-  usage. The left side holds specs/numbers, network, and OpenCode; workspaces
-  sit in the centre; power mode, caffeine, and media sit on the right.
+  caffeine, workspaces, bluetooth, quick settings, ports, tray, OpenCode
+  usage, and multi-account Gmail. The left side holds specs/numbers, network,
+  and OpenCode; workspaces sit in the centre; power mode, caffeine, media,
+  notifications, mail, and the clock sit on the right.
 - Customizable data-driven top bar: multiple style variants in `bar.json`
   share the same widget set, with reorderable items, separators, fixed/flex
   spacers and optional centre-pinned items. `Super + U` → **Appearance**
@@ -181,6 +182,60 @@ qs -c mydots ipc call bar editor
 qs -c mydots ipc call bar cancel
 ```
 
+## Mail (Gmail IMAP)
+
+A **Mail** pill (`󰇮`) on the bar shows the number of fresh (not yet viewed)
+mails across all configured Gmail accounts; it turns yellow when one of them
+contains an OTP code. Click it for a dropdown with recent inbox mail from
+every account merged into one list:
+
+- Account filter chips (All + one per account).
+- Each row shows account, sender, time, subject, snippet and unread state.
+  Click a row or **↗** to open the message in Gmail; **✓** marks it read
+  (updates Gmail via IMAP too).
+- Mail with an OTP gets a highlighted bar; click it to copy the code
+  (`wl-copy`). Opening the panel clears the fresh badge; unread counts stay.
+- New mail is also appended to the notification history (`Super + N`), with
+  OTP codes surfaced in the summary and marked critical.
+
+Setup, per Gmail account:
+
+1. Enable 2-Step Verification, then create an **App Password** (Google
+   Account → Security → App passwords).
+2. Enable IMAP in Gmail settings (Forwarding and POP/IMAP → Enable IMAP).
+3. Put the credentials **outside the repo** in
+   `~/.config/mydots/mail-accounts.json` with mode `600`:
+
+```json
+{
+  "accounts": [
+    {"email": "you@gmail.com", "password": "16charapppassword", "label": "Main"}
+  ]
+}
+```
+
+The shell starts `scripts/maild.py` automatically and stops it when the shell
+exits. It keeps one IMAP IDLE connection per account, caches the latest
+25–80 inbox messages per account in `mydots.db`, extracts OTP codes, pushes
+new-mail notifications, and pings the bar through `mail event`. Because
+Gmail can batch IMAP IDLE updates by ~20 s, maild uses short IDLE slices and
+checks for new UIDs roughly every 5 s, so new mail shows up within a few
+seconds of Gmail's INBOX updating — fine for OTP (which usually lives for
+minutes). True 1–2 s push would require the Gmail API + Pub/Sub instead.
+
+Useful commands:
+
+```bash
+python3 ~/.config/quickshell/mydots/scripts/mail.py summary
+python3 ~/.config/quickshell/mydots/scripts/mail.py mark <id> seen
+python3 ~/.config/quickshell/mydots/scripts/mail.py open <id>
+python3 ~/.config/quickshell/mydots/scripts/maild.py   # run manually (debug)
+qs -c mydots ipc call mail state
+qs -c mydots ipc call mail refresh
+```
+
+Daemon log: `~/.local/state/mydots/maild.log`.
+
 ## Launchers, dock, and wallpaper
 
 - `Super + A` opens the app launcher. `Super + Tab` opens the window switcher.
@@ -224,6 +279,8 @@ Durable state is stored in `~/.local/state/mydots/mydots.db`:
   `launcher_usage`, `caffeine`, `cava`.
 - `clipboard`: clipboard history and trash.
 - `notifications`: notification history captured by the daemon.
+- `mail_messages`: cached recent Gmail inbox mail, OTP codes and read/fresh
+  state (`mail_accounts_state` holds per-account IMAP sync state).
 
 Useful commands:
 
@@ -236,6 +293,9 @@ python3 ~/.config/quickshell/mydots/scripts/state.py keys
 Runtime files:
 
 - Config: `~/.config/{hypr,kitty,quickshell,zsh}`
+- Mail accounts (private, not in the repo):
+  `~/.config/mydots/mail-accounts.json` (`chmod 600`)
+- Mail daemon log: `~/.local/state/mydots/maild.log`
 - Scripts and session helpers: `~/.local/share/mydots`
 - Cache: `~/.cache/mydots` (wallpaper and clipboard thumbnails)
 - PIDs: `$XDG_RUNTIME_DIR/mydots/pids`

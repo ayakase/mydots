@@ -21,6 +21,9 @@ Tables (notifications is created and managed by scripts/notifications.py):
                 text, blob, width, height, trashed_at
   notifications  notification history captured by the Quickshell daemon:
                 id, ts, app_name, app_icon, summary, body, critical, read_at
+  mail_messages / mail_accounts_state
+                recent Gmail inbox cache + extracted OTP codes and IMAP sync
+                state, managed by scripts/maild.py and scripts/mail.py
 
 Clipboard entries are deduplicated by sha256 (copying the same content again
 bumps its timestamp and revives a trashed entry) and pruned to 300 entries /

@@ -5,6 +5,7 @@ singleton ShellLayout 1.0 ShellLayout.qml
 singleton BarConfig 1.0 BarConfig.qml
 singleton WidgetRegistry 1.0 WidgetRegistry.qml
 singleton BarEdit 1.0 BarEdit.qml
+singleton MailState 1.0 MailState.qml
 singleton OverlayPrefs 1.0 OverlayPrefs.qml
 singleton WallpaperStyle 1.0 WallpaperStyle.qml
 singleton Panels 1.0 Panels.qml
