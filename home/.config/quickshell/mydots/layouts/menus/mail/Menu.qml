@@ -1,0 +1,1161 @@
+// layouts/menus/mail/Menu.qml — right-side mail drawer (list + preview).
+//
+// Same surface language as the clipboard drawer: a wide, full-height panel
+// sliding in from the right edge over a dim backdrop, with keyboard focus.
+// Left side lists recent mail from every Gmail account (search + account
+// filter chips); right side previews the selected message's plain-text body,
+// with OTP copy, read/unread toggle and open-in-Gmail actions.
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import "../../../core"
+
+Scope {
+    id: root
+
+    readonly property int panelW: 900
+    readonly property int edge: 16
+    readonly property int listW: 340
+    readonly property string script: Qt.resolvedUrl("../../../scripts/mail.py")
+        .toString().replace("file://", "")
+
+    property string mode: "mail"
+    property bool hosted: true
+
+    readonly property alias open: life.open
+    readonly property alias shown: life.shown
+    readonly property alias lifeState: life.state
+    readonly property alias lifeProgress: life.progress
+
+    signal surfaceIdle()
+
+    property string query: ""
+    property string filter: ""
+    property string selectedId: ""
+    property string copiedId: ""
+    property string previewId: ""
+    property string previewText: ""
+    property string previewKind: "none"   // none | loading | text | error
+    property string previewError: ""
+    property var bodyCache: ({})
+
+    readonly property var targetScreen: {
+        const fm = Hyprland.focusedMonitor
+        const name = fm ? fm.name : ""
+        return Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0]
+    }
+
+    readonly property var filtered: {
+        const q = root.query.trim().toLowerCase()
+        const out = []
+        const list = MailState.items || []
+        for (let i = 0; i < list.length; ++i) {
+            const it = list[i]
+            if (!it) continue
+            if (root.filter !== "" && it.account !== root.filter) continue
+            if (q !== "") {
+                const hay = ((it.sender_name || "") + " " + (it.sender || "") + " "
+                    + (it.subject || "") + " " + (it.snippet || "") + " "
+                    + (it.otp || "") + " " + (it.label || "")).toLowerCase()
+                if (!hay.includes(q)) continue
+            }
+            out.push(it)
+        }
+        return out
+    }
+
+    readonly property var currentItem: {
+        const list = root.filtered
+        if (!list || list.length === 0) return null
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && String(list[i].id) === root.selectedId) return list[i]
+        }
+        return list[0]
+    }
+
+    readonly property int selectedIndex: {
+        const list = root.filtered
+        if (!list || list.length === 0) return -1
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && String(list[i].id) === root.selectedId) return i
+        }
+        return 0
+    }
+
+    readonly property var problems: {
+        const out = []
+        const list = MailState.accounts || []
+        for (let i = 0; i < list.length; ++i) {
+            const a = list[i]
+            if (!a) continue
+            if (a.status === "auth_error" || a.status === "error" || a.error !== "")
+                out.push(a)
+        }
+        return out
+    }
+
+    function accountColor(email) {
+        const list = MailState.accounts || []
+        const palette = [Theme.teal, Theme.accent, Theme.yellow, Theme.green]
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].email === email)
+                return palette[i % palette.length] || Theme.teal
+        }
+        return Theme.teal
+    }
+
+    function accountLabel(email) {
+        const list = MailState.accounts || []
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && list[i].email === email)
+                return list[i].label || email
+        }
+        return email ? String(email) : ""
+    }
+
+    function timeText(ts) {
+        const d = new Date(Number(ts) * 1000)
+        const now = new Date()
+        const hm = Qt.formatDateTime(d, "hh:mm")
+        if (d.toDateString() === now.toDateString()) return hm
+        const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
+        if (d.toDateString() === y.toDateString()) return "Yesterday " + hm
+        return Qt.formatDateTime(d, "dd/MM") + " " + hm
+    }
+
+    function fullTime(ts) {
+        const d = new Date(Number(ts) * 1000)
+        return Qt.formatDateTime(d, "ddd, dd MMM yyyy · hh:mm")
+    }
+
+    function reconcileSelection() {
+        const list = root.filtered
+        if (!list || list.length === 0) {
+            if (root.selectedId !== "") root.selectedId = ""
+            return
+        }
+        let found = false
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i] && String(list[i].id) === root.selectedId) {
+                found = true
+                break
+            }
+        }
+        if (!found) root.selectedId = String(list[0].id)
+        else if (life.open && root.previewId !== root.selectedId) root.schedulePreview()
+    }
+
+    function moveSelection(delta) {
+        const list = root.filtered
+        if (!list || list.length === 0) return
+        let idx = root.selectedIndex
+        if (idx < 0) idx = 0
+        idx = Math.max(0, Math.min(list.length - 1, idx + delta))
+        const it = list[idx]
+        if (it) {
+            root.selectedId = String(it.id)
+            listView.positionViewAtIndex(idx, ListView.Contain)
+        }
+    }
+
+    function selectId(id) {
+        root.selectedId = String(id)
+    }
+
+    function openSelected() {
+        const it = root.currentItem
+        if (!it) return
+        MailState.openItem(it.id)
+        root.dismiss()
+    }
+
+    function toggleReadSelected() {
+        const it = root.currentItem
+        if (!it) return
+        if (it.unread) MailState.setRead(it.id, true)
+        else MailState.setRead(it.id, false)
+    }
+
+    function copyOtp(item) {
+        if (!item || !item.otp) return
+        MailState.copyText(item.otp)
+        root.copiedId = String(item.id)
+        copiedTimer.restart()
+    }
+
+    function clearPreview() {
+        root.previewKind = "none"
+        root.previewText = ""
+        root.previewError = ""
+        root.previewId = ""
+    }
+
+    function schedulePreview() {
+        previewTimer.restart()
+    }
+
+    function loadPreview() {
+        const it = root.currentItem
+        if (!it) {
+            root.clearPreview()
+            return
+        }
+        const id = String(it.id)
+        const cache = root.bodyCache
+        if (cache[id] !== undefined) {
+            root.previewId = id
+            root.previewText = cache[id]
+            root.previewError = ""
+            root.previewKind = "text"
+            return
+        }
+        if (previewProc.running) {
+            previewTimer.restart()
+            return
+        }
+        root.previewId = id
+        root.previewText = ""
+        root.previewError = ""
+        root.previewKind = "loading"
+        previewProc.targetId = id
+        previewProc.command = ["python3", root.script, "message", id]
+        previewProc.running = true
+    }
+
+    function openWith(m) {
+        root.mode = "mail"
+        root.query = ""
+        root.filter = ""
+        root.selectedId = ""
+        root.copiedId = ""
+        inp.text = ""
+        root.clearPreview()
+        life.show()
+        root.reconcileSelection()
+        root.schedulePreview()
+        inp.forceActiveFocus()
+        Qt.inputMethod.reset()
+        if (MailState.fresh > 0) MailState.markSeen()
+        else MailState.refresh()
+    }
+
+    function dismiss() {
+        if (!life.open && !life.shown) return
+        life.hide()
+    }
+
+    function surfaceClosed() {
+        root.query = ""
+        root.filter = ""
+        root.selectedId = ""
+        root.copiedId = ""
+        inp.text = ""
+        root.clearPreview()
+        root.bodyCache = ({})
+        root.surfaceIdle()
+    }
+
+    onSelectedIdChanged: {
+        if (bodyFlick) bodyFlick.contentY = 0
+        if (life.open) root.schedulePreview()
+    }
+    onFilteredChanged: Qt.callLater(root.reconcileSelection)
+    onHostedChanged: {
+        if (!root.hosted) root.dismiss()
+        else if (life.shown) root.openWith(root.mode)
+    }
+
+    Timer {
+        id: previewTimer
+        interval: 70
+        onTriggered: root.loadPreview()
+    }
+
+    Timer {
+        id: copiedTimer
+        interval: 1500
+        onTriggered: root.copiedId = ""
+    }
+
+    Process {
+        id: previewProc
+
+        property string targetId: ""
+        command: []
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let payload = null
+                try {
+                    payload = JSON.parse(this.text || "{}")
+                } catch (e) {
+                    payload = null
+                }
+                if (!payload || payload.ok !== true) {
+                    if (String(root.previewId) === String(previewProc.targetId)) {
+                        root.previewKind = "error"
+                        root.previewError = payload && payload.error
+                            ? String(payload.error) : "could not load preview"
+                    }
+                    return
+                }
+                const item = payload.item || {}
+                const body = String(item.body || "")
+                const cache = Object.assign({}, root.bodyCache)
+                cache[previewProc.targetId] = body
+                root.bodyCache = cache
+                const cur = root.currentItem
+                if (cur && String(cur.id) === String(previewProc.targetId)) {
+                    root.previewId = previewProc.targetId
+                    root.previewText = body
+                    root.previewError = ""
+                    root.previewKind = "text"
+                    if (bodyFlick) bodyFlick.contentY = 0
+                } else if (life.open) {
+                    root.schedulePreview()
+                }
+            }
+        }
+    }
+
+    SurfaceState {
+        id: life
+        openDuration: Motion.slide
+        closeDuration: Motion.card
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
+        onClosed: root.surfaceClosed()
+    }
+
+    PanelWindow {
+        id: win
+
+        visible: life.shown
+        screen: root.targetScreen
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+        color: "transparent"
+        exclusionMode: ExclusionMode.Ignore
+        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.namespace: "quickshell-mail"
+        WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        // dim backdrop, same as the clipboard drawer
+        Rectangle {
+            anchors.fill: parent
+            color: Theme.overlay
+            opacity: OverlayPrefs.enabled ? life.progress : 0
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: root.dismiss()
+            }
+        }
+
+        Rectangle {
+            id: panel
+
+            width: root.panelW
+            height: parent.height - ShellLayout.windowTop - root.edge
+            y: ShellLayout.windowTop
+            x: parent.width - root.panelW - root.edge
+                + (root.panelW + root.edge + 8) * (1 - life.progress)
+            radius: 10
+            clip: true
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.96) }
+                GradientStop { position: 0.55; color: Theme.alpha(Theme.bg, 0.93) }
+                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.92) }
+            }
+            border.width: 1
+            border.color: Theme.alpha(Theme.accent, 0.40)
+            opacity: Math.min(1, life.progress * 1.6)
+
+            MouseArea { anchors.fill: parent }
+
+            ColumnLayout {
+                id: body
+
+                anchors.fill: parent
+                anchors.margins: 20
+                spacing: 10
+
+                // ── header ─────────────────────────────────────────────
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 9
+
+                    Text {
+                        text: "󰇮"
+                        color: Theme.accent
+                        font.family: Theme.font
+                        font.pixelSize: 16
+                    }
+                    Text {
+                        text: "Mail"
+                        color: Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    // account filter chips
+                    Rectangle {
+                        readonly property bool active: root.filter === ""
+
+                        Layout.preferredWidth: allChip.implicitWidth + 16
+                        Layout.preferredHeight: 24
+                        radius: 8
+                        color: active ? Theme.alpha(Theme.accent, 0.22)
+                            : (allHover.hovered ? Theme.alpha(Theme.fg, 0.09)
+                                : Theme.alpha(Theme.fg, 0.045))
+                        border.width: 1
+                        border.color: active ? Theme.alpha(Theme.accent, 0.55) : Theme.line
+
+                        Row {
+                            id: allChip
+                            anchors.centerIn: parent
+                            spacing: 4
+
+                            Text {
+                                text: "All"
+                                color: parent.parent.active ? Theme.accent : Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 10
+                                font.bold: parent.parent.active
+                            }
+                            Text {
+                                visible: MailState.unread > 0
+                                text: String(MailState.unread)
+                                color: parent.parent.active ? Theme.accent : Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 9
+                                font.bold: true
+                            }
+                        }
+                        HoverHandler { id: allHover; cursorShape: Qt.PointingHandCursor }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: root.filter = ""
+                        }
+                    }
+
+                    Repeater {
+                        model: MailState.accounts
+
+                        delegate: Rectangle {
+                            id: acctChip
+
+                            required property var modelData
+                            readonly property bool active: root.filter === acctChip.modelData.email
+                            readonly property color hue: root.accountColor(acctChip.modelData.email)
+
+                            Layout.preferredWidth: acctChipRow.implicitWidth + 16
+                            Layout.preferredHeight: 24
+                            radius: 8
+                            color: active ? Theme.alpha(hue, 0.22)
+                                : (acctHover.hovered ? Theme.alpha(Theme.fg, 0.09)
+                                    : Theme.alpha(Theme.fg, 0.045))
+                            border.width: 1
+                            border.color: active ? Theme.alpha(hue, 0.6) : Theme.line
+
+                            Row {
+                                id: acctChipRow
+                                anchors.centerIn: parent
+                                spacing: 4
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 5
+                                    height: 5
+                                    radius: 3
+                                    color: acctChip.hue
+                                }
+                                Text {
+                                    text: acctChip.modelData.label || acctChip.modelData.email
+                                    color: acctChip.active ? acctChip.hue : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                    font.bold: acctChip.active
+                                }
+                                Text {
+                                    visible: Number(acctChip.modelData.unread) > 0
+                                    text: String(acctChip.modelData.unread || 0)
+                                    color: acctChip.active ? acctChip.hue : Theme.dim
+                                    font.family: Theme.font
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                }
+                            }
+                            HoverHandler { id: acctHover; cursorShape: Qt.PointingHandCursor }
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: {
+                                    root.filter = root.filter === acctChip.modelData.email
+                                        ? "" : acctChip.modelData.email
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        visible: MailState.ready
+                        Layout.preferredWidth: countLabel.implicitWidth + 14
+                        Layout.preferredHeight: 22
+                        radius: 8
+                        color: Theme.alpha(Theme.teal, 0.14)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.teal, 0.30)
+
+                        Text {
+                            id: countLabel
+                            anchors.centerIn: parent
+                            text: root.filtered.length
+                                + (root.filtered.length === (MailState.items || []).length
+                                    ? " mails"
+                                    : " / " + (MailState.items || []).length)
+                            color: Theme.teal
+                            font.family: Theme.font
+                            font.pixelSize: 9
+                            font.bold: true
+                        }
+                    }
+                }
+
+                // account error banners
+                Repeater {
+                    model: root.problems
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        implicitHeight: problemText.implicitHeight + 12
+                        radius: 8
+                        color: modelData.status === "offline"
+                            ? Theme.alpha(Theme.yellow, 0.10)
+                            : Theme.alpha(Theme.red, 0.12)
+                        border.width: 1
+                        border.color: modelData.status === "offline"
+                            ? Theme.alpha(Theme.yellow, 0.35)
+                            : Theme.alpha(Theme.red, 0.4)
+
+                        Text {
+                            id: problemText
+                            x: 9
+                            y: 6
+                            width: parent.width - 18
+                            text: (modelData.label || modelData.email) + ": "
+                                + (modelData.error || modelData.status)
+                            color: modelData.status === "offline" ? Theme.yellow : Theme.red
+                            font.family: Theme.font
+                            font.pixelSize: 10
+                            wrapMode: Text.Wrap
+                            textFormat: Text.PlainText
+                        }
+                    }
+                }
+
+                // ── search ────────────────────────────────────────────
+                Rectangle {
+                    id: searchBox
+
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 38
+                    radius: 12
+                    color: Theme.alpha(Theme.bg, 0.74)
+                    border.width: 1
+                    border.color: inp.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.14)
+
+                    Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 9
+
+                        Text {
+                            text: "󰍉"
+                            color: Theme.accent
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                        }
+
+                        TextInput {
+                            id: inp
+
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            verticalAlignment: TextInput.AlignVCenter
+                            color: Theme.fg
+                            font.family: Theme.font
+                            font.pixelSize: 14
+                            selectionColor: Theme.accentSoft
+                            selectedTextColor: Theme.on
+                            clip: true
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: inp.text.length === 0
+                                text: "search sender, subject, snippet…"
+                                color: Theme.dim
+                                font: inp.font
+                            }
+
+                            onTextChanged: root.query = text
+
+                            Keys.onPressed: (event) => {
+                                if (event.key === Qt.Key_Escape) {
+                                    root.dismiss()
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_Down) {
+                                    root.moveSelection(1)
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_Up) {
+                                    root.moveSelection(-1)
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_PageDown) {
+                                    root.moveSelection(8)
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_PageUp) {
+                                    root.moveSelection(-8)
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                    root.openSelected()
+                                    event.accepted = true
+                                } else if (event.key === Qt.Key_R
+                                        && (event.modifiers & Qt.ControlModifier)) {
+                                    root.toggleReadSelected()
+                                    event.accepted = true
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Theme.alpha(Theme.fg, 0.10)
+                }
+
+                // ── list + preview ────────────────────────────────────
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: 14
+
+                    // left: message list
+                    Rectangle {
+                        id: listPane
+
+                        Layout.preferredWidth: root.listW
+                        Layout.fillHeight: true
+                        radius: 16
+                        color: Theme.alpha(Theme.bg, 0.56)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.fg, 0.08)
+                        clip: true
+
+                        ListView {
+                            id: listView
+
+                            anchors.fill: parent
+                            anchors.margins: 6
+                            clip: true
+                            spacing: 4
+                            model: root.filtered
+                            currentIndex: root.selectedIndex
+                            boundsBehavior: Flickable.StopAtBounds
+
+                            delegate: Rectangle {
+                                id: row
+
+                                required property int index
+                                required property var modelData
+
+                                readonly property bool current: row.index === root.selectedIndex
+                                readonly property color hue: root.accountColor(row.modelData.account)
+
+                                width: listView.width
+                                height: 64
+                                radius: 11
+                                color: row.current
+                                    ? Theme.alpha(Theme.accent, 0.24)
+                                    : (rowHover.hovered ? Theme.alpha(Theme.fg, 0.06)
+                                        : (row.modelData.fresh
+                                            ? Theme.alpha(Theme.teal, 0.07) : "transparent"))
+                                border.width: row.current ? 1 : 0
+                                border.color: Theme.alpha(Theme.accent, 0.50)
+
+                                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                                HoverHandler { id: rowHover }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.selectId(row.modelData.id)
+                                    onDoubleClicked: {
+                                        root.selectId(row.modelData.id)
+                                        root.openSelected()
+                                    }
+                                }
+
+                                Column {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    anchors.topMargin: 8
+                                    anchors.bottomMargin: 7
+                                    spacing: 2
+
+                                    RowLayout {
+                                        width: parent.width
+                                        spacing: 5
+
+                                        Rectangle {
+                                            Layout.alignment: Qt.AlignVCenter
+                                            width: 5
+                                            height: 5
+                                            radius: 3
+                                            color: row.modelData.unread ? row.hue : "transparent"
+                                            border.width: row.modelData.unread ? 0 : 1
+                                            border.color: Theme.alpha(Theme.fg, 0.18)
+                                        }
+                                        Rectangle {
+                                            visible: root.filter === ""
+                                            Layout.alignment: Qt.AlignVCenter
+                                            width: acctText.implicitWidth + 8
+                                            height: 15
+                                            radius: 5
+                                            color: Theme.alpha(row.hue, 0.15)
+                                            Text {
+                                                id: acctText
+                                                anchors.centerIn: parent
+                                                text: row.modelData.label
+                                                    || root.accountLabel(row.modelData.account)
+                                                color: row.hue
+                                                font.family: Theme.font
+                                                font.pixelSize: 8
+                                                font.bold: true
+                                            }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: row.modelData.sender_name
+                                                || row.modelData.sender || "(unknown)"
+                                            color: row.modelData.unread ? Theme.fg : Theme.muted
+                                            font.family: Theme.font
+                                            font.pixelSize: 10
+                                            font.bold: row.modelData.unread
+                                            elide: Text.ElideRight
+                                            maximumLineCount: 1
+                                            textFormat: Text.PlainText
+                                        }
+                                        Rectangle {
+                                            visible: (row.modelData.otp || "") !== ""
+                                            Layout.alignment: Qt.AlignVCenter
+                                            width: otpTag.implicitWidth + 7
+                                            height: 14
+                                            radius: 4
+                                            color: Theme.alpha(Theme.yellow, 0.15)
+                                            Text {
+                                                id: otpTag
+                                                anchors.centerIn: parent
+                                                text: "OTP"
+                                                color: Theme.yellow
+                                                font.family: Theme.font
+                                                font.pixelSize: 7
+                                                font.bold: true
+                                            }
+                                        }
+                                        Text {
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: root.timeText(row.modelData.received_at)
+                                            color: Theme.dim
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                        }
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        text: row.modelData.subject || "(no subject)"
+                                        color: Theme.fg
+                                        font.family: Theme.font
+                                        font.pixelSize: 11
+                                        font.bold: row.modelData.unread || row.modelData.fresh
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                        textFormat: Text.PlainText
+                                    }
+
+                                    Text {
+                                        width: parent.width
+                                        text: row.modelData.snippet || ""
+                                        color: Theme.muted
+                                        font.family: Theme.font
+                                        font.pixelSize: 10
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                        textFormat: Text.PlainText
+                                    }
+                                }
+                            }
+                        }
+
+                        // empty / loading state
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 8
+                            visible: root.filtered.length === 0
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: MailState.ready ? "󰇮" : "󰇙"
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 28
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: !MailState.ready ? "loading mail…"
+                                    : (root.query.trim() !== "" || root.filter !== ""
+                                        ? "no matching mail"
+                                        : "no recent mail")
+                                color: Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                            }
+                        }
+                    }
+
+                    // right: preview pane
+                    Rectangle {
+                        id: previewPane
+
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: 16
+                        color: Theme.alpha(Theme.bg, 0.52)
+                        border.width: 1
+                        border.color: Theme.alpha(Theme.fg, 0.08)
+                        clip: true
+
+                        ColumnLayout {
+                            id: previewBody
+
+                            anchors.fill: parent
+                            anchors.margins: 16
+                            spacing: 10
+                            visible: root.currentItem !== null
+
+                            readonly property var item: root.currentItem || ({})
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 7
+
+                                Rectangle {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    width: prevAcct.implicitWidth + 10
+                                    height: 18
+                                    radius: 6
+                                    color: Theme.alpha(
+                                        root.accountColor(previewBody.item.account), 0.16)
+                                    Text {
+                                        id: prevAcct
+                                        anchors.centerIn: parent
+                                        text: (previewBody.item.label
+                                            || root.accountLabel(previewBody.item.account) || "")
+                                        color: root.accountColor(previewBody.item.account)
+                                        font.family: Theme.font
+                                        font.pixelSize: 9
+                                        font.bold: true
+                                    }
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: (previewBody.item.sender_name || "")
+                                        + (previewBody.item.sender
+                                            && previewBody.item.sender !== previewBody.item.sender_name
+                                            ? " <" + previewBody.item.sender + ">" : "")
+                                    color: Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    textFormat: Text.PlainText
+                                }
+                                Text {
+                                    text: root.timeText(previewBody.item.received_at)
+                                    color: Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: previewBody.item.subject || "(no subject)"
+                                color: Theme.fg
+                                font.family: Theme.font
+                                font.pixelSize: 17
+                                font.bold: true
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 3
+                                elide: Text.ElideRight
+                                textFormat: Text.PlainText
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: root.fullTime(previewBody.item.received_at)
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 10
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 8
+
+                                // OTP copy
+                                Rectangle {
+                                    visible: (previewBody.item.otp || "") !== ""
+                                    readonly property bool copied:
+                                        root.copiedId === String(previewBody.item.id)
+                                    width: otpRow.implicitWidth + 22
+                                    height: 32
+                                    radius: 9
+                                    color: copied
+                                        ? Theme.alpha(Theme.teal, 0.20)
+                                        : Theme.alpha(Theme.yellow, 0.13)
+                                    border.width: 1
+                                    border.color: copied
+                                        ? Theme.alpha(Theme.teal, 0.6)
+                                        : Theme.alpha(Theme.yellow, 0.38)
+
+                                    Row {
+                                        id: otpRow
+                                        anchors.centerIn: parent
+                                        spacing: 6
+
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: parent.parent.copied ? "COPIED" : "OTP"
+                                            color: parent.parent.copied ? Theme.teal : Theme.yellow
+                                            font.family: Theme.font
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: previewBody.item.otp || ""
+                                            color: Theme.fg
+                                            font.family: Theme.font
+                                            font.pixelSize: 15
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: parent.parent.copied ? "✓" : "copy"
+                                            color: parent.parent.copied ? Theme.teal : Theme.muted
+                                            font.family: Theme.font
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.copyOtp(previewBody.item)
+                                    }
+                                }
+
+                                // mark read / unread
+                                Rectangle {
+                                    width: readRow.implicitWidth + 20
+                                    height: 32
+                                    radius: 9
+                                    color: readHover.hovered
+                                        ? Theme.alpha(Theme.teal, 0.16)
+                                        : Theme.alpha(Theme.fg, 0.055)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.fg, 0.14)
+
+                                    Row {
+                                        id: readRow
+                                        anchors.centerIn: parent
+                                        spacing: 5
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: previewBody.item.unread ? "✓" : "↺"
+                                            color: Theme.teal
+                                            font.family: Theme.font
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: previewBody.item.unread ? "Mark read" : "Mark unread"
+                                            color: Theme.fg
+                                            font.family: Theme.font
+                                            font.pixelSize: 10
+                                        }
+                                    }
+                                    HoverHandler { id: readHover; cursorShape: Qt.PointingHandCursor }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.toggleReadSelected()
+                                    }
+                                }
+
+                                // open in Gmail
+                                Rectangle {
+                                    width: openRow.implicitWidth + 20
+                                    height: 32
+                                    radius: 9
+                                    color: openHover.hovered
+                                        ? Theme.alpha(Theme.accent, 0.22)
+                                        : Theme.alpha(Theme.accent, 0.12)
+                                    border.width: 1
+                                    border.color: Theme.alpha(Theme.accent, 0.35)
+
+                                    Row {
+                                        id: openRow
+                                        anchors.centerIn: parent
+                                        spacing: 5
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "↗"
+                                            color: Theme.accent
+                                            font.family: Theme.font
+                                            font.pixelSize: 12
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "Open in Gmail"
+                                            color: Theme.accent
+                                            font.family: Theme.font
+                                            font.pixelSize: 10
+                                            font.bold: true
+                                        }
+                                    }
+                                    HoverHandler { id: openHover; cursorShape: Qt.PointingHandCursor }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.openSelected()
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 1
+                                color: Theme.alpha(Theme.fg, 0.10)
+                            }
+
+                            Flickable {
+                                id: bodyFlick
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                contentWidth: width
+                                contentHeight: bodyText.implicitHeight
+                                boundsBehavior: Flickable.StopAtBounds
+
+                                Text {
+                                    id: bodyText
+
+                                    width: bodyFlick.width
+                                    text: root.previewKind === "loading"
+                                        ? "loading…"
+                                        : (root.previewKind === "error"
+                                            ? (root.previewError || "could not load preview")
+                                            : (root.previewKind === "text"
+                                                ? (root.previewText !== ""
+                                                    ? root.previewText
+                                                    : "(no text preview)")
+                                                : ""))
+                                    color: root.previewKind === "error"
+                                        ? Theme.red
+                                        : (root.previewKind === "text" && root.previewText !== ""
+                                            ? Theme.fg : Theme.muted)
+                                    font.family: Theme.font
+                                    font.pixelSize: 12
+                                    lineHeight: 1.35
+                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                    textFormat: Text.PlainText
+                                }
+                            }
+                        }
+
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 8
+                            visible: root.currentItem === null
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: "󰇮"
+                                color: Theme.dim
+                                font.family: Theme.font
+                                font.pixelSize: 30
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: !MailState.ready
+                                    ? "starting mail sync…"
+                                    : (root.query.trim() !== "" || root.filter !== ""
+                                        ? "no mail matches the current filter"
+                                        : "select a mail to preview")
+                                color: Theme.muted
+                                font.family: Theme.font
+                                font.pixelSize: 11
+                            }
+                        }
+                    }
+                }
+
+                // ── footer ────────────────────────────────────────────
+                RowLayout {
+                    Layout.fillWidth: true
+                    height: 18
+                    spacing: 12
+
+                    Text {
+                        text: "↑↓ select · Enter open in Gmail · Ctrl+R read/unread · Esc close"
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                    Text {
+                        visible: root.filtered.length > 0
+                        text: (root.selectedIndex + 1) + " / " + root.filtered.length
+                        color: Theme.dim
+                        font.family: Theme.font
+                        font.pixelSize: 9
+                    }
+                }
+            }
+        }
+    }
+}

@@ -516,6 +516,7 @@ hl.bind(MOD .. " + slash", hl.dsp.exec_cmd("qs -c mydots ipc call keys open"), {
 hl.bind(MOD .. " + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard history" })
 hl.bind(MOD .. " + SHIFT + V", hl.dsp.exec_cmd("qs -c mydots ipc call clipboard open"), { description = "[Launcher] clipboard manager" })
 hl.bind(MOD .. " + N", hl.dsp.exec_cmd("qs -c mydots ipc call notifications history"), { description = "[Launcher] notification history" })
+hl.bind(MOD .. " + M", hl.dsp.exec_cmd("qs -c mydots ipc call mail toggle"), { description = "[Launcher] mail panel" })
 hl.bind(MOD .. " + U", hl.dsp.exec_cmd("qs -c mydots ipc call theme menu"), { description = "[Theme] shell menu (UI: color + appearance)" })
 hl.bind(MOD .. " + SHIFT + W", hl.dsp.exec_cmd("qs -c mydots ipc call panels toggle wallpaper"), { description = "[Launcher] wallpaper picker" })
 hl.bind(MOD .. " + T", hl.dsp.exec_cmd("kitty"), { description = "[Launcher|Apps] terminal emulator (alt)" })

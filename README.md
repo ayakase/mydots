@@ -10,10 +10,13 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 
 - Hyprland config with Lua-based bindings and window rules.
 - Quickshell bar with dropdown panels: system, clock, media, network, power,
-  caffeine, workspaces, bluetooth, quick settings, ports, tray, OpenCode
-  usage, and multi-account Gmail. The left side holds specs/numbers, network,
-  and OpenCode; workspaces sit in the centre; power mode, caffeine, media,
-  notifications, mail, and the clock sit on the right.
+  caffeine, workspaces, bluetooth, quick settings, ports, tray, and OpenCode
+  usage. The left side holds specs/numbers, network, and OpenCode; workspaces
+  sit in the centre; power mode, caffeine, media, notifications, mail, and
+  the clock sit on the right.
+- Right-side **Mail** drawer (like the clipboard drawer): merged recent mail
+  from every Gmail account with search, account filters and a full message
+  preview, OTP copy, mark read/unread, and open-in-Gmail.
 - Customizable data-driven top bar: multiple style variants in `bar.json`
   share the same widget set, with reorderable items, separators, fixed/flex
   spacers and optional centre-pinned items. `Super + U` → **Appearance**
@@ -23,7 +26,7 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 - `Super + U` panel with two tabs: **Color** and **Appearance**.
 - Quick settings dropdown with display, keyboard backlight, sound, and pointer
   controls (the former System tab).
-- Right-side **Dock** for clipboard history and the keybind sheet.
+- Right-side drawers for clipboard history, the keybind sheet, and mail.
 - Wallpaper picker with **Arc**, **Slats**, **Hanging**, and **Strip** styles.
 - Lock screen using PAM; desktop notifications are stored in history without
   popups and shown in a right-edge drawer.
@@ -93,6 +96,7 @@ The full list is in
 | `Super + V` | clipboard history |
 | `Super + N` | notification history |
 | `Super + /` | keybind sheet |
+| `Super + M` | mail drawer |
 | `Super + U` | shell settings panel |
 | `Super + Shift + U` | next shell settings tab (while open) |
 | `Super + Shift + T` | edit the top bar layout |
@@ -186,15 +190,22 @@ qs -c mydots ipc call bar cancel
 
 A **Mail** pill (`󰇮`) on the bar shows the number of fresh (not yet viewed)
 mails across all configured Gmail accounts; it turns yellow when one of them
-contains an OTP code. Click it for a dropdown with recent inbox mail from
-every account merged into one list:
+contains an OTP code. Click the pill or press **`Super + M`** to open the
+right-side mail drawer — the same wide, full-height surface as the clipboard
+drawer, with a dim backdrop and keyboard focus:
 
-- Account filter chips (All + one per account).
-- Each row shows account, sender, time, subject, snippet and unread state.
-  Click a row or **↗** to open the message in Gmail; **✓** marks it read
-  (updates Gmail via IMAP too).
-- Mail with an OTP gets a highlighted bar; click it to copy the code
-  (`wl-copy`). Opening the panel clears the fresh badge; unread counts stay.
+- **Left pane**: recent inbox mail from every account merged into one list,
+  with account filter chips (`All`, one per account), a search box (sender,
+  subject, snippet, OTP), unread dots and an `OTP` tag. Click/arrows select;
+  double-click or `Enter` opens the message in Gmail.
+- **Right pane**: the selected mail's preview — account, sender, subject,
+  date, action buttons and the cached plain-text body (scrollable). For mail
+  with an OTP, a highlighted pill copies the code (`wl-copy`). `Mark read` /
+  `Mark unread` updates Gmail via IMAP and the local badge; `Open in Gmail`
+  launches the web message. Opening the drawer clears the fresh badge;
+  unread counts stay.
+- Keyboard: `↑`/`↓`/`PgUp`/`PgDn` select, `Enter` opens in Gmail, `Ctrl+R`
+  toggles read/unread, `Esc` or clicking the backdrop closes.
 - New mail is also appended to the notification history (`Super + N`), with
   OTP codes surfaced in the summary and marked critical.
 
@@ -227,9 +238,12 @@ Useful commands:
 
 ```bash
 python3 ~/.config/quickshell/mydots/scripts/mail.py summary
+python3 ~/.config/quickshell/mydots/scripts/mail.py message <id>   # preview body
 python3 ~/.config/quickshell/mydots/scripts/mail.py mark <id> seen
+python3 ~/.config/quickshell/mydots/scripts/mail.py mark <id> unread
 python3 ~/.config/quickshell/mydots/scripts/mail.py open <id>
 python3 ~/.config/quickshell/mydots/scripts/maild.py   # run manually (debug)
+qs -c mydots ipc call mail toggle                       # open/close drawer
 qs -c mydots ipc call mail state
 qs -c mydots ipc call mail refresh
 ```

@@ -50,6 +50,7 @@ BandSlot {
         else if (action === "media") { if (w && w.toggle) w.toggle() }
         else if (action === "bluetooth") { if (w && w.openManager) w.openManager() }
         else if (action === "notifications") slot.bar.toggleNotifications()
+        else if (action === "mail") slot.bar.openMail()
         else if (action === "updates") { if (w && w.openUpdater) w.openUpdater() }
     }
 

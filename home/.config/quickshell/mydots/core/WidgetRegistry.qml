@@ -94,10 +94,7 @@ QtObject {
             label: "Mail",
             icon: "󰇮",
             widget: root.u("../layouts/bars/bar/widgets/Mail.qml"),
-            panel: root.u("../layouts/bars/bar/panels/MailPanel.qml"),
-            panelWidth: 480,
-            panelGetsId: true,
-            click: "panel"
+            click: "mail"
         },
         clock: {
             label: "Clock",

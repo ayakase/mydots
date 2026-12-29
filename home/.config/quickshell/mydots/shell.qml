@@ -60,6 +60,13 @@ ShellRoot {
         ready: ShellLayout.ready
         target: ShellLayout.activeMenu
     }
+    SurfaceHost {
+        id: mailHost
+        kind: "mail"
+        folder: "menus"
+        ready: ShellLayout.ready
+        target: "mail"
+    }
 
     LockScreen {}
     Notifications {}
@@ -273,7 +280,19 @@ ShellRoot {
         function seen() { MailState.markSeen() }
         function mark(id: string) { MailState.markRead(id) }
         function open(id: string) { MailState.openItem(id) }
+        function toggle() {
+            const s = mailHost.surface
+            if (!s || !s.hosted) return
+            if (s.open && s.mode === "mail") s.dismiss()
+            else s.openWith("mail")
+        }
+        function panel() {
+            const s = mailHost.surface
+            if (s && s.hosted) s.openWith("mail")
+        }
+        function close() { const s = mailHost.surface; if (s) s.dismiss() }
         function state(): string {
+            const ms = mailHost.surface
             return JSON.stringify({
                 ready: MailState.ready,
                 error: MailState.errorText,
@@ -283,7 +302,9 @@ ShellRoot {
                 freshOtp: MailState.freshOtp,
                 total: MailState.total,
                 items: MailState.items.length,
-                accounts: MailState.accounts
+                accounts: MailState.accounts,
+                panelOpen: !!(ms && ms.open),
+                panelShown: !!(ms && ms.shown)
             })
         }
     }

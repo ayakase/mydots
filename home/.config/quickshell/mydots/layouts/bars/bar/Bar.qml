@@ -206,9 +206,19 @@ PanelWindow {
         if (!notifHistoryProc.running) notifHistoryProc.running = true
     }
 
+    function openMail() {
+        if (BarEdit.open) return
+        if (!mailToggleProc.running) mailToggleProc.running = true
+    }
+
     Process {
         id: notifHistoryProc
         command: ["qs", "-c", "mydots", "ipc", "call", "notifications", "bell"]
+    }
+
+    Process {
+        id: mailToggleProc
+        command: ["qs", "-c", "mydots", "ipc", "call", "mail", "toggle"]
     }
 
     Timer {

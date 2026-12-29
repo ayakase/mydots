@@ -99,7 +99,7 @@ QtObject {
         seenProc.running = true
     }
 
-    function markRead(id) {
+    function setRead(id, read) {
         if (markProc.running) return
         root.actingId = String(id)
         // optimistic until the IMAP STORE finishes (~1s)
@@ -115,14 +115,28 @@ QtObject {
                 break
             }
         }
-        root._patchItem(id, { unread: false, fresh: false })
-        if (wasUnread && root.unread > 0) root.unread -= 1
-        if (wasFresh) {
-            root.fresh = Math.max(0, root.fresh - 1)
-            if (wasFreshOtp && root.freshOtp > 0) root.freshOtp -= 1
+        if (read) {
+            root._patchItem(id, { unread: false, fresh: false })
+            if (wasUnread && root.unread > 0) root.unread -= 1
+            if (wasFresh) {
+                root.fresh = Math.max(0, root.fresh - 1)
+                if (wasFreshOtp && root.freshOtp > 0) root.freshOtp -= 1
+            }
+        } else {
+            root._patchItem(id, { unread: true })
+            if (!wasUnread) root.unread += 1
         }
-        markProc.command = ["python3", root.scriptPath, "mark", String(id), "seen"]
+        markProc.command = ["python3", root.scriptPath, "mark", String(id),
+            read ? "seen" : "unread"]
         markProc.running = true
+    }
+
+    function markRead(id) {
+        root.setRead(id, true)
+    }
+
+    function markUnread(id) {
+        root.setRead(id, false)
     }
 
     function openItem(id) {
@@ -163,7 +177,7 @@ QtObject {
     // ── summary polling (IPC "mail event" triggers an immediate refresh) ──
     property Process summaryProc: Process {
 
-        command: ["python3", root.scriptPath, "summary", "--limit", "60"]
+        command: ["python3", root.scriptPath, "summary", "--limit", "100"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

@@ -5,6 +5,7 @@ All commands print one JSON object and exit 0 (errors: {"ok": false, ...}).
 
   mail.py summary [--limit N]   counts, account states + recent mail items
   mail.py list [--limit N] [--account EMAIL]
+  mail.py message <id>          full cached body for the preview pane
   mail.py seen                  clear the "fresh" badge on all accounts
   mail.py mark <id> seen|unread update one message (IMAP + local DB)
   mail.py open <id>             open the message in Gmail (xdg-open)
@@ -150,6 +151,25 @@ def cmd_list(args):
     return cmd_summary(args)
 
 
+def cmd_message(args):
+    if not args:
+        return err("usage: mail.py message <id>")
+    try:
+        mid = int(args[0])
+    except ValueError:
+        return err("invalid message id")
+    con = ml.connect()
+    ml.ensure_schema(con)
+    row = con.execute("SELECT * FROM mail_messages WHERE id = ?", (mid,)).fetchone()
+    labels = ml.account_labels()
+    con.close()
+    if row is None:
+        return err("message not found")
+    item = ml.row_to_item(row, labels)
+    item["body"] = row["body"] or ""
+    return {"ok": True, "item": item}
+
+
 def cmd_seen(args):
     con = ml.connect()
     ml.ensure_schema(con)
@@ -270,6 +290,7 @@ def cmd_open(args):
 COMMANDS = {
     "summary": cmd_summary,
     "list": cmd_list,
+    "message": cmd_message,
     "config": cmd_config,
     "seen": cmd_seen,
     "mark": cmd_mark,
