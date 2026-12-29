@@ -16,9 +16,9 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: 900
+    readonly property int panelW: 980
     readonly property int edge: 16
-    readonly property int listW: 340
+    readonly property int listW: 390
     readonly property string script: Qt.resolvedUrl("../../../scripts/mail.py")
         .toString().replace("file://", "")
 
@@ -52,6 +52,8 @@ Scope {
         const q = root.query.trim().toLowerCase()
         const out = []
         const list = MailState.items || []
+        const now = new Date()
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
         for (let i = 0; i < list.length; ++i) {
             const it = list[i]
             if (!it) continue
@@ -62,7 +64,15 @@ Scope {
                     + (it.otp || "") + " " + (it.label || "")).toLowerCase()
                 if (!hay.includes(q)) continue
             }
-            out.push(it)
+            const d = new Date(Number(it.received_at) * 1000)
+            const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+            const diffDays = Math.round((todayStart - dayStart) / 86400000)
+            let sectionLabel = Qt.formatDateTime(d, "ddd dd/MM/yyyy")
+            if (diffDays <= 0) sectionLabel = "Today"
+            else if (diffDays === 1) sectionLabel = "Yesterday"
+            out.push(Object.assign({}, it, {
+                sectionLabel: sectionLabel
+            }))
         }
         return out
     }
@@ -129,6 +139,10 @@ Scope {
     function fullTime(ts) {
         const d = new Date(Number(ts) * 1000)
         return Qt.formatDateTime(d, "ddd, dd MMM yyyy · hh:mm")
+    }
+
+    function clockText(ts) {
+        return Qt.formatDateTime(new Date(Number(ts) * 1000), "hh:mm")
     }
 
     function reconcileSelection() {
@@ -383,8 +397,8 @@ Scope {
                 id: body
 
                 anchors.fill: parent
-                anchors.margins: 20
-                spacing: 10
+                anchors.margins: 22
+                spacing: 12
 
                 // ── header ─────────────────────────────────────────────
                 RowLayout {
@@ -395,13 +409,13 @@ Scope {
                         text: "󰇮"
                         color: Theme.accent
                         font.family: Theme.font
-                        font.pixelSize: 16
+                        font.pixelSize: 18
                     }
                     Text {
                         text: "Mail"
                         color: Theme.fg
                         font.family: Theme.font
-                        font.pixelSize: 14
+                        font.pixelSize: 16
                         font.bold: true
                     }
 
@@ -411,9 +425,9 @@ Scope {
                     Rectangle {
                         readonly property bool active: root.filter === ""
 
-                        Layout.preferredWidth: allChip.implicitWidth + 16
-                        Layout.preferredHeight: 24
-                        radius: 8
+                        Layout.preferredWidth: allChip.implicitWidth + 20
+                        Layout.preferredHeight: 28
+                        radius: 9
                         color: active ? Theme.alpha(Theme.accent, 0.22)
                             : (allHover.hovered ? Theme.alpha(Theme.fg, 0.09)
                                 : Theme.alpha(Theme.fg, 0.045))
@@ -429,15 +443,15 @@ Scope {
                                 text: "All"
                                 color: parent.parent.active ? Theme.accent : Theme.muted
                                 font.family: Theme.font
-                                font.pixelSize: 10
+                                font.pixelSize: 11
                                 font.bold: parent.parent.active
                             }
                             Text {
                                 visible: MailState.unread > 0
                                 text: String(MailState.unread)
-                                color: parent.parent.active ? Theme.accent : Theme.dim
+                                color: parent.parent.active ? Theme.accent : Theme.muted
                                 font.family: Theme.font
-                                font.pixelSize: 9
+                                font.pixelSize: 10
                                 font.bold: true
                             }
                         }
@@ -458,9 +472,9 @@ Scope {
                             readonly property bool active: root.filter === acctChip.modelData.email
                             readonly property color hue: root.accountColor(acctChip.modelData.email)
 
-                            Layout.preferredWidth: acctChipRow.implicitWidth + 16
-                            Layout.preferredHeight: 24
-                            radius: 8
+                            Layout.preferredWidth: acctChipRow.implicitWidth + 20
+                            Layout.preferredHeight: 28
+                            radius: 9
                             color: active ? Theme.alpha(hue, 0.22)
                                 : (acctHover.hovered ? Theme.alpha(Theme.fg, 0.09)
                                     : Theme.alpha(Theme.fg, 0.045))
@@ -483,15 +497,15 @@ Scope {
                                     text: acctChip.modelData.label || acctChip.modelData.email
                                     color: acctChip.active ? acctChip.hue : Theme.muted
                                     font.family: Theme.font
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                     font.bold: acctChip.active
                                 }
                                 Text {
                                     visible: Number(acctChip.modelData.unread) > 0
                                     text: String(acctChip.modelData.unread || 0)
-                                    color: acctChip.active ? acctChip.hue : Theme.dim
+                                    color: acctChip.active ? acctChip.hue : Theme.muted
                                     font.family: Theme.font
-                                    font.pixelSize: 9
+                                    font.pixelSize: 10
                                     font.bold: true
                                 }
                             }
@@ -508,9 +522,9 @@ Scope {
 
                     Rectangle {
                         visible: MailState.ready
-                        Layout.preferredWidth: countLabel.implicitWidth + 14
-                        Layout.preferredHeight: 22
-                        radius: 8
+                        Layout.preferredWidth: countLabel.implicitWidth + 18
+                        Layout.preferredHeight: 26
+                        radius: 9
                         color: Theme.alpha(Theme.teal, 0.14)
                         border.width: 1
                         border.color: Theme.alpha(Theme.teal, 0.30)
@@ -524,7 +538,7 @@ Scope {
                                     : " / " + (MailState.items || []).length)
                             color: Theme.teal
                             font.family: Theme.font
-                            font.pixelSize: 9
+                            font.pixelSize: 10
                             font.bold: true
                         }
                     }
@@ -569,8 +583,8 @@ Scope {
                     id: searchBox
 
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 38
-                    radius: 12
+                    Layout.preferredHeight: 44
+                    radius: 13
                     color: Theme.alpha(Theme.bg, 0.74)
                     border.width: 1
                     border.color: inp.activeFocus ? Theme.accent : Theme.alpha(Theme.fg, 0.14)
@@ -579,26 +593,26 @@ Scope {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
-                        spacing: 9
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        spacing: 10
 
                         Text {
                             text: "󰍉"
                             color: Theme.accent
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 15
                         }
 
                         TextInput {
                             id: inp
 
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 32
+                            Layout.preferredHeight: 38
                             verticalAlignment: TextInput.AlignVCenter
                             color: Theme.fg
                             font.family: Theme.font
-                            font.pixelSize: 14
+                            font.pixelSize: 15
                             selectionColor: Theme.accentSoft
                             selectedTextColor: Theme.on
                             clip: true
@@ -670,12 +684,29 @@ Scope {
                             id: listView
 
                             anchors.fill: parent
-                            anchors.margins: 6
+                            anchors.margins: 8
                             clip: true
-                            spacing: 4
+                            spacing: 6
                             model: root.filtered
                             currentIndex: root.selectedIndex
                             boundsBehavior: Flickable.StopAtBounds
+                            section.property: "sectionLabel"
+                            section.delegate: Item {
+                                width: listView.width
+                                height: 32
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: section
+                                    color: section === "Today" ? Theme.accent : Theme.muted
+                                    font.family: Theme.font
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                    font.letterSpacing: 0.8
+                                }
+                            }
 
                             delegate: Rectangle {
                                 id: row
@@ -687,10 +718,10 @@ Scope {
                                 readonly property color hue: root.accountColor(row.modelData.account)
 
                                 width: listView.width
-                                height: 64
-                                radius: 11
+                                height: 84
+                                radius: 12
                                 color: row.current
-                                    ? Theme.alpha(Theme.accent, 0.24)
+                                    ? Theme.alpha(Theme.accent, 0.22)
                                     : (rowHover.hovered ? Theme.alpha(Theme.fg, 0.06)
                                         : (row.modelData.fresh
                                             ? Theme.alpha(Theme.teal, 0.07) : "transparent"))
@@ -712,20 +743,20 @@ Scope {
 
                                 Column {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    anchors.topMargin: 8
-                                    anchors.bottomMargin: 7
-                                    spacing: 2
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    anchors.topMargin: 10
+                                    anchors.bottomMargin: 9
+                                    spacing: 4
 
                                     RowLayout {
                                         width: parent.width
-                                        spacing: 5
+                                        spacing: 6
 
                                         Rectangle {
                                             Layout.alignment: Qt.AlignVCenter
-                                            width: 5
-                                            height: 5
+                                            width: 6
+                                            height: 6
                                             radius: 3
                                             color: row.modelData.unread ? row.hue : "transparent"
                                             border.width: row.modelData.unread ? 0 : 1
@@ -734,8 +765,8 @@ Scope {
                                         Rectangle {
                                             visible: root.filter === ""
                                             Layout.alignment: Qt.AlignVCenter
-                                            width: acctText.implicitWidth + 8
-                                            height: 15
+                                            width: acctText.implicitWidth + 10
+                                            height: 17
                                             radius: 5
                                             color: Theme.alpha(row.hue, 0.15)
                                             Text {
@@ -745,7 +776,7 @@ Scope {
                                                     || root.accountLabel(row.modelData.account)
                                                 color: row.hue
                                                 font.family: Theme.font
-                                                font.pixelSize: 8
+                                                font.pixelSize: 9
                                                 font.bold: true
                                             }
                                         }
@@ -756,7 +787,7 @@ Scope {
                                                 || row.modelData.sender || "(unknown)"
                                             color: row.modelData.unread ? Theme.fg : Theme.muted
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 12
                                             font.bold: row.modelData.unread
                                             elide: Text.ElideRight
                                             maximumLineCount: 1
@@ -765,9 +796,9 @@ Scope {
                                         Rectangle {
                                             visible: (row.modelData.otp || "") !== ""
                                             Layout.alignment: Qt.AlignVCenter
-                                            width: otpTag.implicitWidth + 7
-                                            height: 14
-                                            radius: 4
+                                            width: otpTag.implicitWidth + 8
+                                            height: 16
+                                            radius: 5
                                             color: Theme.alpha(Theme.yellow, 0.15)
                                             Text {
                                                 id: otpTag
@@ -775,16 +806,16 @@ Scope {
                                                 text: "OTP"
                                                 color: Theme.yellow
                                                 font.family: Theme.font
-                                                font.pixelSize: 7
+                                                font.pixelSize: 8
                                                 font.bold: true
                                             }
                                         }
                                         Text {
                                             Layout.alignment: Qt.AlignVCenter
-                                            text: root.timeText(row.modelData.received_at)
-                                            color: Theme.dim
+                                            text: root.clockText(row.modelData.received_at)
+                                            color: Theme.muted
                                             font.family: Theme.font
-                                            font.pixelSize: 9
+                                            font.pixelSize: 10
                                         }
                                     }
 
@@ -793,7 +824,7 @@ Scope {
                                         text: row.modelData.subject || "(no subject)"
                                         color: Theme.fg
                                         font.family: Theme.font
-                                        font.pixelSize: 11
+                                        font.pixelSize: 12
                                         font.bold: row.modelData.unread || row.modelData.fresh
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
@@ -805,7 +836,7 @@ Scope {
                                         text: row.modelData.snippet || ""
                                         color: Theme.muted
                                         font.family: Theme.font
-                                        font.pixelSize: 10
+                                        font.pixelSize: 11
                                         elide: Text.ElideRight
                                         maximumLineCount: 1
                                         textFormat: Text.PlainText
@@ -825,7 +856,7 @@ Scope {
                                 text: MailState.ready ? "󰇮" : "󰇙"
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 28
+                                font.pixelSize: 30
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -835,7 +866,7 @@ Scope {
                                         : "no recent mail")
                                 color: Theme.muted
                                 font.family: Theme.font
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                     }
@@ -856,8 +887,8 @@ Scope {
                             id: previewBody
 
                             anchors.fill: parent
-                            anchors.margins: 16
-                            spacing: 10
+                            anchors.margins: 22
+                            spacing: 12
                             visible: root.currentItem !== null
 
                             readonly property var item: root.currentItem || ({})
@@ -868,8 +899,8 @@ Scope {
 
                                 Rectangle {
                                     Layout.alignment: Qt.AlignVCenter
-                                    width: prevAcct.implicitWidth + 10
-                                    height: 18
+                                    width: prevAcct.implicitWidth + 12
+                                    height: 21
                                     radius: 6
                                     color: Theme.alpha(
                                         root.accountColor(previewBody.item.account), 0.16)
@@ -880,7 +911,7 @@ Scope {
                                             || root.accountLabel(previewBody.item.account) || "")
                                         color: root.accountColor(previewBody.item.account)
                                         font.family: Theme.font
-                                        font.pixelSize: 9
+                                        font.pixelSize: 10
                                         font.bold: true
                                     }
                                 }
@@ -892,17 +923,17 @@ Scope {
                                             ? " <" + previewBody.item.sender + ">" : "")
                                     color: Theme.fg
                                     font.family: Theme.font
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                     font.bold: true
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
                                     textFormat: Text.PlainText
                                 }
                                 Text {
-                                    text: root.timeText(previewBody.item.received_at)
+                                    text: root.clockText(previewBody.item.received_at)
                                     color: Theme.muted
                                     font.family: Theme.font
-                                    font.pixelSize: 10
+                                    font.pixelSize: 11
                                 }
                             }
 
@@ -911,7 +942,7 @@ Scope {
                                 text: previewBody.item.subject || "(no subject)"
                                 color: Theme.fg
                                 font.family: Theme.font
-                                font.pixelSize: 17
+                                font.pixelSize: 19
                                 font.bold: true
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 3
@@ -922,7 +953,7 @@ Scope {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.fullTime(previewBody.item.received_at)
-                                color: Theme.dim
+                                color: Theme.muted
                                 font.family: Theme.font
                                 font.pixelSize: 10
                             }
@@ -936,9 +967,9 @@ Scope {
                                     visible: (previewBody.item.otp || "") !== ""
                                     readonly property bool copied:
                                         root.copiedId === String(previewBody.item.id)
-                                    width: otpRow.implicitWidth + 22
-                                    height: 32
-                                    radius: 9
+                                    width: otpRow.implicitWidth + 26
+                                    height: 36
+                                    radius: 10
                                     color: copied
                                         ? Theme.alpha(Theme.teal, 0.20)
                                         : Theme.alpha(Theme.yellow, 0.13)
@@ -950,14 +981,14 @@ Scope {
                                     Row {
                                         id: otpRow
                                         anchors.centerIn: parent
-                                        spacing: 6
+                                        spacing: 7
 
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: parent.parent.copied ? "COPIED" : "OTP"
                                             color: parent.parent.copied ? Theme.teal : Theme.yellow
                                             font.family: Theme.font
-                                            font.pixelSize: 9
+                                            font.pixelSize: 10
                                             font.bold: true
                                         }
                                         Text {
@@ -965,7 +996,7 @@ Scope {
                                             text: previewBody.item.otp || ""
                                             color: Theme.fg
                                             font.family: Theme.font
-                                            font.pixelSize: 15
+                                            font.pixelSize: 17
                                             font.bold: true
                                         }
                                         Text {
@@ -973,7 +1004,7 @@ Scope {
                                             text: parent.parent.copied ? "✓" : "copy"
                                             color: parent.parent.copied ? Theme.teal : Theme.muted
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                         }
                                     }
                                     HoverHandler { cursorShape: Qt.PointingHandCursor }
@@ -986,9 +1017,9 @@ Scope {
 
                                 // mark read / unread
                                 Rectangle {
-                                    width: readRow.implicitWidth + 20
-                                    height: 32
-                                    radius: 9
+                                    width: readRow.implicitWidth + 24
+                                    height: 36
+                                    radius: 10
                                     color: readHover.hovered
                                         ? Theme.alpha(Theme.teal, 0.16)
                                         : Theme.alpha(Theme.fg, 0.055)
@@ -1004,7 +1035,7 @@ Scope {
                                             text: previewBody.item.unread ? "✓" : "↺"
                                             color: Theme.teal
                                             font.family: Theme.font
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.bold: true
                                         }
                                         Text {
@@ -1012,7 +1043,7 @@ Scope {
                                             text: previewBody.item.unread ? "Mark read" : "Mark unread"
                                             color: Theme.fg
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                         }
                                     }
                                     HoverHandler { id: readHover; cursorShape: Qt.PointingHandCursor }
@@ -1025,9 +1056,9 @@ Scope {
 
                                 // open in Gmail
                                 Rectangle {
-                                    width: openRow.implicitWidth + 20
-                                    height: 32
-                                    radius: 9
+                                    width: openRow.implicitWidth + 24
+                                    height: 36
+                                    radius: 10
                                     color: openHover.hovered
                                         ? Theme.alpha(Theme.accent, 0.22)
                                         : Theme.alpha(Theme.accent, 0.12)
@@ -1043,7 +1074,7 @@ Scope {
                                             text: "↗"
                                             color: Theme.accent
                                             font.family: Theme.font
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             font.bold: true
                                         }
                                         Text {
@@ -1051,7 +1082,7 @@ Scope {
                                             text: "Open in Gmail"
                                             color: Theme.accent
                                             font.family: Theme.font
-                                            font.pixelSize: 10
+                                            font.pixelSize: 11
                                             font.bold: true
                                         }
                                     }
@@ -1098,8 +1129,8 @@ Scope {
                                         : (root.previewKind === "text" && root.previewText !== ""
                                             ? Theme.fg : Theme.muted)
                                     font.family: Theme.font
-                                    font.pixelSize: 12
-                                    lineHeight: 1.35
+                                    font.pixelSize: 14
+                                    lineHeight: 1.5
                                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                     textFormat: Text.PlainText
                                 }
@@ -1116,7 +1147,7 @@ Scope {
                                 text: "󰇮"
                                 color: Theme.dim
                                 font.family: Theme.font
-                                font.pixelSize: 30
+                                font.pixelSize: 32
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -1127,7 +1158,7 @@ Scope {
                                         : "select a mail to preview")
                                 color: Theme.muted
                                 font.family: Theme.font
-                                font.pixelSize: 11
+                                font.pixelSize: 12
                             }
                         }
                     }
@@ -1136,23 +1167,23 @@ Scope {
                 // ── footer ────────────────────────────────────────────
                 RowLayout {
                     Layout.fillWidth: true
-                    height: 18
+                    height: 20
                     spacing: 12
 
                     Text {
                         text: "↑↓ select · Enter open in Gmail · Ctrl+R read/unread · Esc close"
-                        color: Theme.dim
+                        color: Theme.muted
                         font.family: Theme.font
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
                     Text {
                         visible: root.filtered.length > 0
                         text: (root.selectedIndex + 1) + " / " + root.filtered.length
-                        color: Theme.dim
+                        color: Theme.muted
                         font.family: Theme.font
-                        font.pixelSize: 9
+                        font.pixelSize: 10
                     }
                 }
             }

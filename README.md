@@ -195,7 +195,8 @@ right-side mail drawer — the same wide, full-height surface as the clipboard
 drawer, with a dim backdrop and keyboard focus:
 
 - **Left pane**: recent inbox mail from every account merged into one list,
-  with account filter chips (`All`, one per account), a search box (sender,
+  grouped under **Today**, **Yesterday** and older date headings, with
+  account filter chips (`All`, one per account), a search box (sender,
   subject, snippet, OTP), unread dots and an `OTP` tag. Click/arrows select;
   double-click or `Enter` opens the message in Gmail.
 - **Right pane**: the selected mail's preview — account, sender, subject,
