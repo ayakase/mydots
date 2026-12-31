@@ -43,6 +43,13 @@ QtObject {
     readonly property int spatial: 500
     readonly property var spatialCurve: [0.38, 1.21, 0.22, 1, 1, 1]
 
+    // Expressive spatial family (used by the side rail panels for the
+    // Caelestia-style springy reveal).
+    readonly property int expressiveFastSpatial: 350
+    readonly property int expressiveDefaultSpatial: 500
+    readonly property int expressiveSlowSpatial: 650
+    readonly property var emphasizedCurve: [0.2, 0.0, 0.0, 1.0, 1, 1]
+
     // ── reduced motion ────────────────────────────────────────────────
     // Opt-in via MYDOTS_REDUCED_MOTION=1|true|yes|on in the session env.
     readonly property bool reduced: {

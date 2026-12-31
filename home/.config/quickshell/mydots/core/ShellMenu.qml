@@ -32,10 +32,12 @@ Scope {
 
     SurfaceState {
         id: life
-        openDuration: Motion.slow
-        closeDuration: Motion.normal
-        openEasing: Motion.enter
-        closeEasing: Motion.exit
+        openDuration: Motion.expressiveDefaultSpatial
+        closeDuration: Motion.expressiveFastSpatial
+        openEasing: Motion.spatialSpline
+        closeEasing: Motion.spatialSpline
+        openCurve: Motion.spatialCurve
+        closeCurve: Motion.spatialCurve
         onOpened: root.applyScroll()
         onClosed: { root.cursor = root.committedIndex() }
     }
@@ -521,18 +523,22 @@ Scope {
         }
 
         Rectangle {
+            x: card.x
+            y: card.y
+            width: ShellLayout.railCorner + 4
+            height: card.height
+            color: Theme.bg
+        }
+
+        Rectangle {
             id: card
 
             width: root.cardW
-            height: Math.min(parent.height - ShellLayout.windowTop - 12,
-                contentColumn.implicitHeight + root.pad * 2)
-            x: Motion.lerp(ShellLayout.railContentX - (root.cardW + 16), ShellLayout.railContentX, life.progress)
-            y: ShellLayout.windowTop
-            radius: 10
+            height: parent.height - ShellLayout.barInset - ShellLayout.railBorder
+            x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
+            y: ShellLayout.barInset
+            radius: ShellLayout.railCorner
             color: Theme.bg
-            border.width: 1
-            border.color: Theme.line
-            opacity: Math.min(1, life.progress * 1.8)
 
             MouseArea { anchors.fill: parent }
 

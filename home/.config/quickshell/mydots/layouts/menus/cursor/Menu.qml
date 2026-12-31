@@ -311,10 +311,12 @@ Scope {
 
     SurfaceState {
         id: life
-        openDuration: Motion.slide
-        closeDuration: Motion.card
-        openEasing: Motion.enter
-        closeEasing: Motion.exit
+        openDuration: Motion.expressiveDefaultSpatial
+        closeDuration: Motion.expressiveFastSpatial
+        openEasing: Motion.spatialSpline
+        closeEasing: Motion.spatialSpline
+        openCurve: Motion.spatialCurve
+        closeCurve: Motion.spatialCurve
         onClosed: root.surfaceClosed()
     }
 
@@ -357,22 +359,23 @@ Scope {
         }
 
         Rectangle {
+            x: panel.x
+            y: panel.y
+            width: ShellLayout.railCorner + 4
+            height: panel.height
+            color: Theme.bg
+        }
+
+        Rectangle {
             id: panel
 
             width: root.panelW
-            height: parent.height - ShellLayout.windowTop - root.edge
-            y: ShellLayout.windowTop
+            height: parent.height - ShellLayout.barInset - ShellLayout.railBorder
+            y: ShellLayout.barInset
             x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
-            radius: 10
+            radius: ShellLayout.railCorner
             clip: true
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.alpha(Theme.cardTop, 0.96) }
-                GradientStop { position: 0.55; color: Theme.alpha(Theme.bg, 0.93) }
-                GradientStop { position: 1.0; color: Theme.alpha(Theme.bg, 0.92) }
-            }
-            border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.40)
-            opacity: Math.min(1, life.progress * 1.6)
+            color: Theme.bg
 
             MouseArea { anchors.fill: parent }
 
