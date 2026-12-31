@@ -371,7 +371,7 @@ Scope {
         Rectangle {
             id: panel
 
-            width: root.panelW
+            width: ShellLayout.railPanelWidth
 
 
             height: Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder) * 2 / 3)
@@ -382,7 +382,7 @@ Scope {
             y: Math.max(ShellLayout.barInset,
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
-            x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
+            x: ShellLayout.railContentX - (width + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
             color: "transparent"

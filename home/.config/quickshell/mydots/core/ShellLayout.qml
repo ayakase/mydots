@@ -90,6 +90,33 @@ QtObject {
         root.railAnchorAnim.restart()
     }
 
+    // Shared displayed panel width. Every rail panel card binds to this so
+    // switching between panels of different widths morphs smoothly instead of
+    // snapping, just like Caelestia's popout wrapper implicit size Behavior.
+    property real railPanelWidth: 980
+
+    property NumberAnimation railPanelWidthAnim: NumberAnimation {
+        target: root
+        property: "railPanelWidth"
+        duration: 500
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.2, 0.0, 0.0, 1.0, 1, 1]
+    }
+
+    function setRailPanelWidth(w, instant) {
+        const n = Number(w)
+        if (!isFinite(n) || n <= 0) return
+        root.railPanelWidthAnim.stop()
+        if (instant === true || Motion.reduced) {
+            root.railPanelWidth = n
+            return
+        }
+        if (Math.abs(root.railPanelWidth - n) < 0.001) return
+        root.railPanelWidthAnim.from = root.railPanelWidth
+        root.railPanelWidthAnim.to = n
+        root.railPanelWidthAnim.restart()
+    }
+
     // true when the active bar paints an opaque full-width top surface; the
     // frame joins that top edge seamlessly and draws the border on the rest.
     property bool barSurface: true

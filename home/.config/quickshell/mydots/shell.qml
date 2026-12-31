@@ -151,6 +151,24 @@ ShellRoot {
             || id === "clipboard" || id === "keys" || id === "cursor"
     }
 
+    function railPanelWidthFor(id) {
+        if (id === "settings") return shellMenu.cardW
+        if (id === "notifications") return notifRoot.drawerPanelW
+        if (id === "mail") {
+            const s = mailHost.surface
+            return s ? s.panelW : 0
+        }
+        if (id === "cursor") {
+            const s = cursorHost.surface
+            return s ? s.panelW : 0
+        }
+        if (id === "clipboard" || id === "keys") {
+            const s = menuHost.surface
+            return s ? s.panelW : 0
+        }
+        return 0
+    }
+
     function openRailPanel(id, instant) {
         if (id === "settings") {
             shellMenu.show("", instant)
@@ -181,14 +199,17 @@ ShellRoot {
         }
         const switching = active !== "" && shellRoot.isSidePanel(active)
             && shellRoot.isSidePanel(id)
+        const targetW = shellRoot.railPanelWidthFor(id)
         shellRoot.closeSidePanels(id, true)
         if (switching) {
             // Hand the open panel over to the new target at its current
-            // vertical position, then glide it to the new icon.
+            // position/size, then glide and resize it to the new icon.
             shellRoot.openRailPanel(id, true)
             if (hasY) ShellLayout.setRailAnchor(y, false)
+            if (targetW > 0) ShellLayout.setRailPanelWidth(targetW, false)
         } else {
             if (hasY) ShellLayout.setRailAnchor(y, true)
+            if (targetW > 0) ShellLayout.setRailPanelWidth(targetW, true)
             shellRoot.openRailPanel(id, false)
         }
     }

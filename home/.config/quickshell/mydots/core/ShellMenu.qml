@@ -61,7 +61,9 @@ Scope {
 
     readonly property int cardW: 440
     readonly property int pad: 18
-    readonly property int contentW: root.cardW - root.pad * 2
+    // Follow the shared animated panel width so layout reflows during the
+    // size morph between rail panels (settles at cardW - padding).
+    readonly property real contentW: Math.max(0, ShellLayout.railPanelWidth - root.pad * 2)
 
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
@@ -535,7 +537,7 @@ Scope {
         Rectangle {
             id: card
 
-            width: root.cardW
+            width: ShellLayout.railPanelWidth
 
 
             height: Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder) * 2 / 3)
@@ -546,7 +548,7 @@ Scope {
             y: Math.max(ShellLayout.barInset,
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
-            x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
+            x: ShellLayout.railContentX - (width + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
             color: "transparent"

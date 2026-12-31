@@ -22,9 +22,10 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   CachyOS logo in the top-left corner. The rail is 80% of its old width
   (48px). Side panels keep their own widths, are 2/3 screen height, and
   track the currently hovered rail icon vertically (like Caelestia's
-  currentCenter popouts). Switching hover targets keeps the panel open and
-  glides it to the new icon while swapping content, with no close/reopen.
-  Panels slide left-to-right out of the rail with the blob
+  currentCenter popouts). Switching hover targets keeps the panel open,
+  glides it to the new icon and morphs its width between panel sizes
+  (Caelestia-style shared width Behavior) while swapping content, with no
+  close/reopen. Panels slide left-to-right out of the rail with the blob
   SDF fillet (bar blob shader rotated -90°, `LeftPanelBackdrop`) and a uniform
   500ms emphasized slide (no overshoot). Hovering a rail icon opens its panel
   automatically; switching panels closes the previous one instantly and the
