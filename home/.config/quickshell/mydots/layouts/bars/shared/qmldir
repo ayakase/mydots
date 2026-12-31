@@ -8,3 +8,4 @@ BarWidget 1.0 BarWidget.qml
 BarScaffold 1.0 BarScaffold.qml
 BarSpace 1.0 BarSpace.qml
 WallpaperPanel 1.0 WallpaperPanel.qml
+SimpleDrop 1.0 SimpleDrop.qml

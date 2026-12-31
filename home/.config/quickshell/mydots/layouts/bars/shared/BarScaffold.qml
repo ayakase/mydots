@@ -171,21 +171,25 @@ PanelWindow {
         }
     }
 
-    // ── merged blob backdrop: bar + open dropdown panels ────────────────
-    BlobBackdrop {
-        id: backdrop
+    // ── merged blob backdrop (opaque-bar layouts only) ──────────────────
+    Loader {
+        id: backdropLoader
 
-        visible: root.barSurface
         anchors.fill: parent
-        dropLayer: dropLayer
-        busy: Panels.busy
-        barHeight: root.bandHeight
-        barRadius: 0
-        panelRadius: root.panelRadius
-        smoothing: 20
-        borderWidth: 1
-        fillColor: root.fillColor
-        borderColor: root.borderColor
+        active: root.barSurface
+        sourceComponent: Component {
+            BlobBackdrop {
+                dropLayer: dropLayer
+                busy: Panels.busy
+                barHeight: root.bandHeight
+                barRadius: 0
+                panelRadius: root.panelRadius
+                smoothing: 20
+                borderWidth: 1
+                fillColor: root.fillColor
+                borderColor: root.borderColor
+            }
+        }
     }
 
     // ── bar content band (filled by each bar layout) ────────────────────
@@ -205,7 +209,7 @@ PanelWindow {
         anchors.fill: parent
 
         Repeater {
-            model: root.panelList
+            model: root.barSurface ? root.panelList : []
 
             delegate: BandDrop {
                 id: pop
@@ -217,13 +221,52 @@ PanelWindow {
                 anchorItem: pop.modelData ? pop.modelData.anchor : null
                 barBottom: root.bandHeight
                 panelWidth: pop.meta && pop.meta.panelWidth ? pop.meta.panelWidth : 420
-                floating: !root.barSurface
-                fillColor: root.fillColor
-                borderColor: root.borderColor
-                panelRadius: root.panelRadius
 
                 Loader {
                     id: panelLoader
+
+                    width: parent ? parent.width : 0
+                    height: item ? item.implicitHeight : 0
+                    source: pop.meta && pop.meta.panel ? pop.meta.panel : ""
+
+                    onLoaded: {
+                        if (!item || !pop.meta) return
+                        if (pop.meta.panelWidget) {
+                            item.widget = Qt.binding(function() {
+                                return pop.anchorItem ? pop.anchorItem.widget : null
+                            })
+                        }
+                        if (pop.meta.panelStats) {
+                            item.stats = Qt.binding(function() {
+                                return root.stats
+                            })
+                        }
+                        if (pop.meta.panelGetsId) item.panelId = pop.panelId
+                    }
+                }
+            }
+        }
+
+        Repeater {
+            model: root.barSurface ? [] : root.panelList
+
+            delegate: SimpleDrop {
+                id: pop
+
+                required property var modelData
+                readonly property var meta: pop.modelData ? pop.modelData.meta : null
+
+                panelId: String(pop.modelData && pop.modelData.id ? pop.modelData.id : "")
+                anchorItem: pop.modelData ? pop.modelData.anchor : null
+                barBottom: root.bandHeight
+                panelWidth: pop.meta && pop.meta.panelWidth ? pop.meta.panelWidth : 420
+                fillColor: root.fillColor
+                borderColor: root.borderColor
+                panelRadius: root.panelRadius
+                contentHeight: bodyLoader.item ? bodyLoader.item.implicitHeight : 0
+
+                Loader {
+                    id: bodyLoader
 
                     width: parent ? parent.width : 0
                     height: item ? item.implicitHeight : 0
