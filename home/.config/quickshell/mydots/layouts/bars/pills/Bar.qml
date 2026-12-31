@@ -12,19 +12,20 @@ import "../../../core"
 BarScaffold {
     id: bar
 
-    bandHeight: 46
-    edgeInset: 14
-    itemSpacing: 8
-    sectionGap: 8
+    bandHeight: 42
+    edgeInset: 10
+    itemSpacing: 6
+    sectionGap: 6
     panelRadius: 24
     barSurface: false
 
     component Pill: BarPill {
         fillColor: Theme.alpha(Theme.mix(Theme.bg, Theme.fg, 0.055), 0.94)
         borderColor: Theme.alpha(Theme.fg, 0.11)
-        pillRadius: 14
-        paddingX: 10
-        itemGap: 7
+        pillRadius: 15
+        paddingX: 12
+        paddingY: 3
+        itemGap: 8
     }
 
     Item {

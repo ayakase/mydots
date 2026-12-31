@@ -23,8 +23,8 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   `.cur`/`.ani` cursor sets.
 - Code-defined top bar layouts: each bar is its own small modular QML file
   under `layouts/bars/<id>/` sharing `BarScaffold`, `BarWidget`, `BarPill`,
-  separators and the widget/panel registry. Ships with `main`, `compact` and
-  a multi-pill `pills` example. `Super + U` → **Appearance** switches the
+  separators and the widget/panel registry. Ships with `main` and a
+  transparent multi-pill `pills` bar. `Super + U` → **Appearance** switches the
   active bar (only the active bar is instantiated).
 - Launchers: **Dial** and **Grid**.
 - Power menus: **Tiles**, **Circles**, and **List**.
@@ -141,12 +141,11 @@ is mounted only while active; `ShellLayout.bar` (persisted via
 
 - `main` — default 43px flat band, specs/network/opencode on the left,
   workspaces centred, quick controls and tray on the right.
-- `compact` — slimmer 36px bar with only network/opencode, workspaces, mail
-  and quick controls.
-- `pills` — multi-pill layout mirroring the original Waybar groups: left
+- `pills` — transparent multi-pill layout mirroring the original Waybar groups: left
   `[battery cpu memory temps fan] [power profile] [caffeine clock] [media
   cava]`, centre `[workspaces]`, right `[openrouter] [bluetooth] [backlight
-  volume mic updates keybinds] [network] [privacy tray]`.
+  volume mic updates keybinds] [network] [privacy tray]`. Its dropdowns use
+  `SimpleDrop` cards instead of the blob/morph backdrop used by `main`.
 
 Shared building blocks live in `layouts/bars/shared/`:
 
@@ -168,7 +167,7 @@ Useful IPC commands:
 ```bash
 qs -c mydots ipc call bar state
 qs -c mydots ipc call bar list
-qs -c mydots ipc call bar variant compact
+qs -c mydots ipc call bar variant pills
 qs -c mydots ipc call bar variant main
 ```
 
@@ -345,8 +344,8 @@ Runtime files:
 - Palettes: `.config/quickshell/mydots/palettes/palettes.json`
   (`violet`, `cyan`, `green`, `blue`, `teal`, `lime`, `pink`, `magenta`,
   `peach`, `custom`).
-- Layout ids: `main` / `compact` / `pills` bars, `dial` / `grid`, `tiles` /
-  `circles` / `list`, `dock`.
+- Layout ids: `main` / `pills` bars, `dial` / `grid`, `tiles` / `circles` /
+  `list`, `dock`.
 - Top bar layouts: `.config/quickshell/mydots/layouts/bars/<id>/`.
 - Wallpaper style ids: `arc`, `slats`, `hanging`, `strip`.
 - Hyprland config: `.config/hypr/hyprland.lua`.
@@ -362,7 +361,7 @@ qs -c mydots ipc call theme menu
 qs -c mydots ipc call theme tab color
 qs -c mydots ipc call theme state
 qs -c mydots ipc call bar state
-qs -c mydots ipc call bar variant compact
+qs -c mydots ipc call bar variant pills
 qs -c mydots ipc call layout list
 qs -c mydots ipc call system state
 qs -c mydots ipc call panels toggle quick
@@ -383,7 +382,7 @@ home/.config/kitty/                kitty config and palette
 home/.config/quickshell/mydots/
     shell.qml                      Quickshell entry point
     core/                          shared QML state, theme, shell surfaces
-    layouts/bars/<id>/             code-defined top bars (main, compact, pills)
+    layouts/bars/<id>/             code-defined top bars (main, pills)
     layouts/bars/shared/           BarScaffold, BarPill, BarWidget, widgets,
                                    dropdown panels and wallpaper picker
     layouts/launchers/             dial, grid

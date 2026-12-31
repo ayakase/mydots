@@ -78,7 +78,7 @@ PanelWindow {
     }
 
     function refreshActiveDrop() {
-        const list = dropLayer ? dropLayer.children : []
+        const list = dropHost ? dropHost.children : []
         root.activeDrop = null
         for (let i = 0; i < list.length; ++i) {
             if (list[i] && list[i].panelId === Panels.active) {
@@ -179,7 +179,8 @@ PanelWindow {
         active: root.barSurface
         sourceComponent: Component {
             BlobBackdrop {
-                dropLayer: dropLayer
+                anchors.fill: parent
+                dropLayer: dropHost
                 busy: Panels.busy
                 barHeight: root.bandHeight
                 barRadius: 0
@@ -204,7 +205,7 @@ PanelWindow {
 
     // ── dropdown panels registered by BarWidget children ────────────────
     Item {
-        id: dropLayer
+        id: dropHost
 
         anchors.fill: parent
 

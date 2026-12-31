@@ -15,7 +15,6 @@ QtObject {
 
     readonly property var barOptions: [
         { id: "main", label: "Main" },
-        { id: "compact", label: "Compact" },
         { id: "pills", label: "Pills" }
     ]
 
