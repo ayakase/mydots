@@ -36,8 +36,8 @@ Scope {
         closeDuration: Motion.expressiveFastSpatial
         openEasing: Motion.spatialSpline
         closeEasing: Motion.spatialSpline
-        openCurve: Motion.spatialCurve
-        closeCurve: Motion.spatialCurve
+        openCurve: Motion.emphasizedCurve
+        closeCurve: Motion.emphasizedCurve
         onOpened: root.applyScroll()
         onClosed: { root.cursor = root.committedIndex() }
     }
@@ -59,7 +59,7 @@ Scope {
         { id: "light", label: "Light" }
     ]
 
-    readonly property int cardW: ShellLayout.sidebarWidth
+    readonly property int cardW: 440
     readonly property int pad: 18
     readonly property int contentW: root.cardW - root.pad * 2
 
@@ -402,6 +402,12 @@ Scope {
     function dismiss() {
         if (!life.open && !life.shown) return
         life.hide()
+    }
+
+    function closeNow() {
+        if (!life.open && !life.shown) return
+        life.reset()
+        if (typeof root.surfaceClosed === "function") root.surfaceClosed()
     }
 
     function toggle(section) {

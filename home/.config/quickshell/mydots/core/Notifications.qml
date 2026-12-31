@@ -33,7 +33,7 @@ Scope {
     property bool mouseTriggered: false
 
     readonly property int drawerEdge: 16
-    readonly property int drawerPanelW: ShellLayout.sidebarWidth
+    readonly property int drawerPanelW: 430
     readonly property int handleW: 17
     readonly property int handleH: 30
     readonly property real handleMaxScale: 1.5
@@ -96,8 +96,8 @@ Scope {
         closeDuration: Motion.expressiveFastSpatial
         openEasing: Motion.spatialSpline
         closeEasing: Motion.spatialSpline
-        openCurve: Motion.spatialCurve
-        closeCurve: Motion.spatialCurve
+        openCurve: Motion.emphasizedCurve
+        closeCurve: Motion.emphasizedCurve
         onClosed: notif.drawerClosed()
     }
 
@@ -119,6 +119,14 @@ Scope {
     function hideHistory() {
         notif.lastCloseAt = Date.now()
         if (life.open || life.shown) life.hide()
+    }
+
+    function hideHistoryNow() {
+        notif.lastCloseAt = Date.now()
+        if (life.open || life.shown) {
+            life.reset()
+            notif.drawerClosed()
+        }
     }
 
     function toggleHistory(screen, fromMouse) {

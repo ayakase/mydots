@@ -106,33 +106,52 @@ ShellRoot {
         return ""
     }
 
-    function closeSidePanels(except) {
-        if (except !== "settings" && shellMenu.open) shellMenu.dismiss()
-        if (except !== "notifications" && (notifRoot.drawerOpen || notifRoot.drawerShown)) notifRoot.hideHistory()
+    function closeSidePanels(except, instant) {
+        const now = !!instant
+        if (except !== "settings") {
+            if (now) shellMenu.closeNow()
+            else if (shellMenu.open) shellMenu.dismiss()
+        }
+        if (except !== "notifications") {
+            if (now) notifRoot.hideHistoryNow()
+            else if (notifRoot.drawerOpen || notifRoot.drawerShown) notifRoot.hideHistory()
+        }
         if (except !== "clipboard" && except !== "keys") {
             const ms = menuHost.surface
-            if (ms && ms.open) ms.dismiss()
+            if (ms) {
+                if (now) ms.closeNow()
+                else if (ms.open) ms.dismiss()
+            }
         }
         if (except !== "mail") {
             const mail = mailHost.surface
-            if (mail && mail.open) mail.dismiss()
+            if (mail) {
+                if (now) mail.closeNow()
+                else if (mail.open) mail.dismiss()
+            }
         }
         if (except !== "cursor") {
             const cur = cursorHost.surface
-            if (cur && cur.open) cur.dismiss()
+            if (cur) {
+                if (now) cur.closeNow()
+                else if (cur.open) cur.dismiss()
+            }
         }
         if (except !== "power") {
             const pw = powerHost.surface
-            if (pw && pw.open) pw.dismiss()
+            if (pw) {
+                if (now) pw.dismiss()
+                else if (pw.open) pw.dismiss()
+            }
         }
     }
 
     function handleRail(id) {
         if (shellRoot.railActive === id) {
-            shellRoot.closeSidePanels("")
+            shellRoot.closeSidePanels("", false)
             return
         }
-        shellRoot.closeSidePanels(id)
+        shellRoot.closeSidePanels(id, true)
         if (id === "settings") {
             shellMenu.show("")
         } else if (id === "notifications") {

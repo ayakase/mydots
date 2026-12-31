@@ -57,15 +57,11 @@ QtObject {
     // Caelestia-style frame: persistent left vertical bar merged with a thin
     // right/bottom border and rounded inner corners. Panels open inside it.
     readonly property int railInset: 0
-    readonly property int railWidth: 60
+    readonly property int railWidth: 48
     readonly property int railBorder: 10
     readonly property int railCorner: 25
     readonly property int railGap: 0
     readonly property int railContentX: root.railWidth
-
-    // One shared sidebar width for every rail panel (80% of the old 980px
-    // sidebar), so all panels share the exact same geometry and motion.
-    readonly property int sidebarWidth: 784
 
     // true when the active bar paints an opaque full-width top surface; the
     // frame joins that top edge seamlessly and draws the border on the rest.

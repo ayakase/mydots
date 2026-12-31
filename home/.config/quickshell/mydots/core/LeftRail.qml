@@ -125,10 +125,10 @@ PanelWindow {
     // ── top-left logo ───────────────────────────────────────────────────
     Image {
         source: "../assets/cachyos-logo.png"
-        x: Math.round((ShellLayout.railWidth - 26) / 2)
-        y: 8
-        width: 26
-        height: 26
+        x: Math.round((ShellLayout.railWidth - 22) / 2)
+        y: 9
+        width: 22
+        height: 22
         fillMode: Image.PreserveAspectFit
         sourceSize.width: 64
         sourceSize.height: 64
@@ -166,9 +166,9 @@ PanelWindow {
         readonly property bool on: root.active === btn.id
 
         Layout.alignment: Qt.AlignHCenter
-        implicitWidth: 40
-        implicitHeight: 40
-        radius: 13
+        implicitWidth: 34
+        implicitHeight: 34
+        radius: 11
         color: btn.on ? Theme.alpha(Theme.accent, 0.22)
             : (hover.hovered ? Theme.alpha(Theme.fg, 0.08) : "transparent")
         border.width: btn.on ? 1 : 0
@@ -186,7 +186,7 @@ PanelWindow {
             color: btn.on ? Theme.accent
                 : (hover.hovered ? Theme.fg : Theme.muted)
             font.family: Theme.font
-            font.pixelSize: 18
+            font.pixelSize: 16
         }
 
         HoverHandler {

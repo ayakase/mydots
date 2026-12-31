@@ -20,7 +20,7 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: ShellLayout.sidebarWidth
+    readonly property int panelW: 820
     readonly property int edge: 16
     readonly property int listW: 322
     readonly property string stateScript: Qt.resolvedUrl("../../../scripts/state.py")
@@ -400,6 +400,12 @@ Scope {
         life.hide()
     }
 
+    function closeNow() {
+        if (!life.open && !life.shown) return
+        life.reset()
+        if (typeof root.surfaceClosed === "function") root.surfaceClosed()
+    }
+
     function activate(i) {
         if (!life.open) return
         const it = root.items[i]
@@ -525,8 +531,8 @@ Scope {
         closeDuration: Motion.expressiveFastSpatial
         openEasing: Motion.spatialSpline
         closeEasing: Motion.spatialSpline
-        openCurve: Motion.spatialCurve
-        closeCurve: Motion.spatialCurve
+        openCurve: Motion.emphasizedCurve
+        closeCurve: Motion.emphasizedCurve
         onClosed: root.surfaceClosed()
     }
 
