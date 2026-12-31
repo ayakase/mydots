@@ -32,11 +32,11 @@ BarScaffold {
         id: leftZone
 
         anchors.left: parent.left
-        anchors.leftMargin: bar.edgeInset
+        anchors.leftMargin: ShellLayout.railWidth + bar.edgeInset
         anchors.verticalCenter: parent.verticalCenter
         height: parent.height
         width: Math.max(0, (parent.width - centerZone.width) / 2
-            - bar.edgeInset - bar.itemSpacing)
+            - ShellLayout.railWidth - bar.edgeInset - bar.itemSpacing)
 
         RowLayout {
             anchors.left: parent.left

@@ -158,6 +158,11 @@ ShellRoot {
         onTriggered: (id) => shellRoot.handleRail(id)
     }
 
+    Variants {
+        model: Quickshell.screens
+        RailSpace {}
+    }
+
     IpcHandler {
         target: "rail"
         function open(id: string) { shellRoot.handleRail(id) }

@@ -1,7 +1,9 @@
-// LeftRail.qml — persistent vertical bar on the left edge. It stays visible
-// as the anchor for every side panel; panels open to its right.
+// LeftRail.qml — Caelestia-style persistent frame: a full-height left bar
+// seamlessly merged with a thin right/bottom border and rounded inner corners.
+// It stays visible as the anchor for every side panel.
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Hyprland
@@ -19,87 +21,126 @@ PanelWindow {
         const name = fm ? fm.name : ""
         return Quickshell.screens.find(s => s.name === name) || Quickshell.screens[0]
     }
+    readonly property bool frameOn: ShellLayout.barSurface
 
     screen: root.targetScreen
     anchors {
         top: true
         bottom: true
         left: true
+        right: true
     }
-    margins.top: ShellLayout.windowTop
-    margins.bottom: ShellLayout.railInset
-    margins.left: ShellLayout.railInset
-    implicitWidth: ShellLayout.railWidth
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "quickshell-left-rail"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    Rectangle {
-        id: railBg
+    // Only the rail strip accepts pointer input; frame borders pass clicks.
+    mask: Region {
+        x: 0
+        y: ShellLayout.barInset
+        width: ShellLayout.railWidth
+        height: root.height - ShellLayout.barInset
+    }
 
+    // ── frame geometry ──────────────────────────────────────────────────
+    Rectangle {
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: ShellLayout.railWidth
+        color: Theme.bg
+    }
+
+    Rectangle {
+        visible: root.frameOn
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: ShellLayout.railBorder
+        color: Theme.bg
+    }
+
+    Rectangle {
+        visible: root.frameOn
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: ShellLayout.railBorder
+        color: Theme.bg
+    }
+
+    // Rounded inner corners where the bar meets the bar/top and borders.
+    Item {
+        visible: root.frameOn
         anchors.fill: parent
-        radius: 20
-        color: Theme.alpha(Theme.mix(Theme.bg, Theme.cardTop, 0.35), 0.88)
-        border.width: 1
-        border.color: Theme.alpha(Theme.fg, 0.10)
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#000000"
-            shadowOpacity: 0.5
-            shadowBlur: 0.7
-            shadowVerticalOffset: 6
-            shadowHorizontalOffset: 2
-            blurMax: 28
+
+        Corner {
+            x: ShellLayout.railWidth
+            y: ShellLayout.barInset
+        }
+        Corner {
+            x: root.width - ShellLayout.railBorder - ShellLayout.railCorner
+            y: ShellLayout.barInset
+            rotation: 90
+        }
+        Corner {
+            x: root.width - ShellLayout.railBorder - ShellLayout.railCorner
+            y: root.height - ShellLayout.railBorder - ShellLayout.railCorner
+            rotation: 180
+        }
+        Corner {
+            x: ShellLayout.railWidth
+            y: root.height - ShellLayout.railBorder - ShellLayout.railCorner
+            rotation: 270
         }
     }
 
+    component Corner: Shape {
+        implicitWidth: ShellLayout.railCorner
+        implicitHeight: ShellLayout.railCorner
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: 0
+            strokeColor: "transparent"
+            fillColor: Theme.bg
+
+            PathLine {
+                x: ShellLayout.railCorner
+                y: 0
+            }
+            PathArc {
+                x: 0
+                y: ShellLayout.railCorner
+                radiusX: ShellLayout.railCorner
+                radiusY: ShellLayout.railCorner
+                direction: PathArc.Counterclockwise
+            }
+        }
+    }
+
+    // ── rail buttons ────────────────────────────────────────────────────
     ColumnLayout {
-        anchors.fill: parent
-        anchors.topMargin: 9
-        anchors.bottomMargin: 9
+        anchors.left: parent.left
+        width: ShellLayout.railWidth
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.topMargin: ShellLayout.barInset + 12
+        anchors.bottomMargin: ShellLayout.railBorder + 12
         spacing: 6
 
-        RailButton {
-            icon: "󰒓"
-            id: "settings"
-            label: "Shell settings"
-        }
-        RailButton {
-            icon: "󰂚"
-            id: "notifications"
-            label: "Notifications"
-        }
-        RailButton {
-            icon: "󰇮"
-            id: "mail"
-            label: "Mail"
-        }
-        RailButton {
-            icon: "󰅍"
-            id: "clipboard"
-            label: "Clipboard"
-        }
-        RailButton {
-            icon: "󰌌"
-            id: "keys"
-            label: "Keybinds"
-        }
-        RailButton {
-            icon: "󰆿"
-            id: "cursor"
-            label: "Cursor"
-        }
+        RailButton { icon: "󰒓"; id: "settings" }
+        RailButton { icon: "󰂚"; id: "notifications" }
+        RailButton { icon: "󰇮"; id: "mail" }
+        RailButton { icon: "󰅍"; id: "clipboard" }
+        RailButton { icon: "󰌌"; id: "keys" }
+        RailButton { icon: "󰆿"; id: "cursor" }
 
         Item { Layout.fillHeight: true }
 
-        RailButton {
-            icon: "󰐥"
-            id: "power"
-            label: "Power"
-        }
+        RailButton { icon: "󰐥"; id: "power" }
     }
 
     component RailButton: Rectangle {
@@ -107,14 +148,13 @@ PanelWindow {
 
         required property string icon
         required property string id
-        required property string label
 
         readonly property bool on: root.active === btn.id
 
         Layout.alignment: Qt.AlignHCenter
-        implicitWidth: 36
-        implicitHeight: 36
-        radius: 12
+        implicitWidth: 40
+        implicitHeight: 40
+        radius: 13
         color: btn.on ? Theme.alpha(Theme.accent, 0.22)
             : (hover.hovered ? Theme.alpha(Theme.fg, 0.08) : "transparent")
         border.width: btn.on ? 1 : 0

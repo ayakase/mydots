@@ -54,12 +54,23 @@ QtObject {
     // border_size (2). Overlays align their top edge to this.
     readonly property int windowTop: root.barInset + 10
 
-    // Persistent left rail (Caelestia-style vertical bar). Panels open next
-    // to it and share the same top/bottom band as the rail.
-    readonly property int railInset: 10
-    readonly property int railWidth: 52
-    readonly property int railGap: 8
-    readonly property int railContentX: root.railInset + root.railWidth + root.railGap
+    // Caelestia-style frame: persistent left vertical bar merged with a thin
+    // right/bottom border and rounded inner corners. Panels open inside it.
+    readonly property int railInset: 0
+    readonly property int railWidth: 60
+    readonly property int railBorder: 10
+    readonly property int railCorner: 25
+    readonly property int railGap: 0
+    readonly property int railContentX: root.railWidth
+
+    // true when the active bar paints an opaque full-width top surface; the
+    // frame joins that top edge seamlessly and draws the border on the rest.
+    property bool barSurface: true
+
+    function setBarSurface(on) {
+        const b = !!on
+        if (b !== root.barSurface) root.barSurface = b
+    }
 
     function setBarHeight(h) {
         const n = Math.round(Number(h))

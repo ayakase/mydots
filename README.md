@@ -14,9 +14,11 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   usage. The left side holds specs/numbers, network, and OpenCode; workspaces
   sit in the centre; power mode, caffeine, media, notifications, mail, and
   the clock sit on the right.
-- Persistent **left rail** (Caelestia-style vertical bar) below the top bar:
+- Caelestia-style **frame + persistent left rail**: a full-height left bar
+  merged seamlessly into the top bar, with a thin right/bottom border and
+  rounded inner corners (reserved via exclusive zones). Rail buttons:
   settings, notifications, mail, clipboard, keybinds, cursor and power.
-  Side panels open next to the rail and keep the rail visible as their anchor.
+  Side panels open flush next to the rail inside the frame.
 - **Mail** drawer (opens next to the left rail): merged recent mail
   from every Gmail account with search, account filters and a full message
   preview, OTP copy, mark read/unread, and open-in-Gmail.

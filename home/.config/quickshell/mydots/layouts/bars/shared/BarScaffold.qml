@@ -94,9 +94,11 @@ PanelWindow {
     }
     onPanelListChanged: Qt.callLater(root.refreshActiveDrop)
     onBandHeightChanged: ShellLayout.setBarHeight(Math.round(root.bandHeight))
+    onBarSurfaceChanged: ShellLayout.setBarSurface(root.barSurface)
 
     Component.onCompleted: {
         ShellLayout.setBarHeight(Math.round(root.bandHeight))
+        ShellLayout.setBarSurface(root.barSurface)
         Qt.callLater(root.refreshActiveDrop)
     }
 
