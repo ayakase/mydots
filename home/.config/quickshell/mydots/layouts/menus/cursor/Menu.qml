@@ -385,6 +385,7 @@ Scope {
                 anchors.fill: parent
                 anchors.margins: 22
                 spacing: 12
+                enabled: life.state === "open"
 
                 // ── header ─────────────────────────────────────────────
                 RowLayout {

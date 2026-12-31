@@ -360,6 +360,9 @@ def read_state():
     themes = scan_themes()
     for t in themes:
         t["active"] = t["name"] == theme
+    # Keep the active theme first so opening the drawer and clicking the top
+    # row can never switch to an unrelated theme by accident.
+    themes.sort(key=lambda t: (not t["active"], t["name"].lower()))
     return {
         "ok": True,
         "theme": theme,
