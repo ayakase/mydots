@@ -384,12 +384,8 @@ Scope {
             }
         }
 
-        Rectangle {
-            x: panel.x
-            y: panel.y
-            width: ShellLayout.railCorner + 4
-            height: panel.height
-            color: Theme.bg
+        RailBlobBackdrop {
+            target: panel
         }
 
         Rectangle {
@@ -401,7 +397,7 @@ Scope {
             x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
-            color: Theme.bg
+            color: "transparent"
 
             MouseArea { anchors.fill: parent }
 

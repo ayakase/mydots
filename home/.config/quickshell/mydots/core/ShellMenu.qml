@@ -522,12 +522,8 @@ Scope {
             onClicked: if (life.open) root.dismiss()
         }
 
-        Rectangle {
-            x: card.x
-            y: card.y
-            width: ShellLayout.railCorner + 4
-            height: card.height
-            color: Theme.bg
+        RailBlobBackdrop {
+            target: card
         }
 
         Rectangle {
@@ -538,7 +534,7 @@ Scope {
             x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
             y: ShellLayout.barInset
             radius: ShellLayout.railCorner
-            color: Theme.bg
+            color: "transparent"
 
             MouseArea { anchors.fill: parent }
 

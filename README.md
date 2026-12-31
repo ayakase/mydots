@@ -19,7 +19,8 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   rounded inner corners (reserved via exclusive zones). Rail buttons:
   settings, notifications, mail, clipboard, keybinds, cursor and power.
   Side panels share the same solid surface, emerge from the rail with the
-  expressive spatial spring (500ms) and have a rounded free edge.
+  expressive spatial spring (500ms) and a blob SDF fillet (the bar blob shader
+  rotated 90°, `RailBlobBackdrop`) and have a rounded free edge.
 - **Mail** drawer (opens next to the left rail): merged recent mail
   from every Gmail account with search, account filters and a full message
   preview, OTP copy, mark read/unread, and open-in-Gmail.
