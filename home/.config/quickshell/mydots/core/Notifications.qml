@@ -359,7 +359,7 @@ Scope {
             readonly property real handleY: Math.max(70,
                 Math.round(centerY - handleH / 2))
 
-            visible: !notif.drawerShown && notif.handleOpacity > 0.02
+            visible: false // left rail now owns notifications entry
             anchors {
                 top: true
                 bottom: true
@@ -520,16 +520,29 @@ Scope {
         WlrLayershell.namespace: "quickshell-menu"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        mask: Region {
+            x: ShellLayout.railContentX - 2
+            y: 0
+            width: drawerWin.width - x
+            height: drawerWin.height
+        }
+
         Shortcut { sequence: "Escape"; onActivated: notif.hideHistory() }
 
         Rectangle {
-            anchors.fill: parent
+            x: ShellLayout.railContentX
+            y: 0
+            width: parent.width - x
+            height: parent.height
             color: Theme.overlay
             opacity: OverlayPrefs.enabled ? life.progress : 0
         }
 
         MouseArea {
-            anchors.fill: parent
+            x: ShellLayout.railContentX
+            y: 0
+            width: parent.width - x
+            height: parent.height
             onClicked: if (life.open) notif.hideHistory()
         }
 
@@ -539,8 +552,7 @@ Scope {
             width: notif.drawerPanelW
             height: parent.height - ShellLayout.windowTop - notif.drawerEdge
             y: ShellLayout.windowTop
-            x: parent.width - notif.drawerPanelW - notif.drawerEdge
-                + (notif.drawerPanelW + notif.drawerEdge + 8) * (1 - life.progress)
+            x: ShellLayout.railContentX - (notif.drawerPanelW + 16) * (1 - life.progress)
             radius: 10
             clip: true
             gradient: Gradient {

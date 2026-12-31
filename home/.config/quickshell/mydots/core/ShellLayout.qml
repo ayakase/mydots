@@ -54,6 +54,13 @@ QtObject {
     // border_size (2). Overlays align their top edge to this.
     readonly property int windowTop: root.barInset + 10
 
+    // Persistent left rail (Caelestia-style vertical bar). Panels open next
+    // to it and share the same top/bottom band as the rail.
+    readonly property int railInset: 10
+    readonly property int railWidth: 52
+    readonly property int railGap: 8
+    readonly property int railContentX: root.railInset + root.railWidth + root.railGap
+
     function setBarHeight(h) {
         const n = Math.round(Number(h))
         if (!isFinite(n) || n < 20 || n > 120) return

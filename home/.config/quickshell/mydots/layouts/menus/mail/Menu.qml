@@ -360,9 +360,19 @@ Scope {
         WlrLayershell.namespace: "quickshell-mail"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        mask: Region {
+            x: ShellLayout.railContentX - 2
+            y: 0
+            width: win.width - x
+            height: win.height
+        }
+
         // dim backdrop, same as the clipboard drawer
         Rectangle {
-            anchors.fill: parent
+            x: ShellLayout.railContentX
+            y: 0
+            width: parent.width - x
+            height: parent.height
             color: Theme.overlay
             opacity: OverlayPrefs.enabled ? life.progress : 0
 
@@ -378,8 +388,7 @@ Scope {
             width: root.panelW
             height: parent.height - ShellLayout.windowTop - root.edge
             y: ShellLayout.windowTop
-            x: parent.width - root.panelW - root.edge
-                + (root.panelW + root.edge + 8) * (1 - life.progress)
+            x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
             radius: 10
             clip: true
             gradient: Gradient {

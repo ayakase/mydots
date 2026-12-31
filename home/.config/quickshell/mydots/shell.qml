@@ -9,6 +9,8 @@ import Quickshell.Io
 import "core"
 
 ShellRoot {
+    id: shellRoot
+
     // The bar is always visible, but its open dropdown belongs to the old
     // variant: wait until Panels has no active/closing panel before swapping
     // to the next bar so a dropdown finishes its exit transition first.
@@ -84,10 +86,81 @@ ShellRoot {
     }
 
     LockScreen {}
-    Notifications {}
+    Notifications { id: notifRoot }
     ImeOsd {}
     ShellMenu {
         id: shellMenu
+    }
+
+    readonly property string railActive: {
+        if (shellMenu.open) return "settings"
+        if (notifRoot.drawerOpen) return "notifications"
+        const ms = menuHost.surface
+        if (ms && ms.open) return ms.mode === "keys" ? "keys" : "clipboard"
+        const mail = mailHost.surface
+        if (mail && mail.open) return "mail"
+        const cur = cursorHost.surface
+        if (cur && cur.open) return "cursor"
+        const pw = powerHost.surface
+        if (pw && pw.open) return "power"
+        return ""
+    }
+
+    function closeSidePanels(except) {
+        if (except !== "settings" && shellMenu.open) shellMenu.dismiss()
+        if (except !== "notifications" && (notifRoot.drawerOpen || notifRoot.drawerShown)) notifRoot.hideHistory()
+        if (except !== "clipboard" && except !== "keys") {
+            const ms = menuHost.surface
+            if (ms && ms.open) ms.dismiss()
+        }
+        if (except !== "mail") {
+            const mail = mailHost.surface
+            if (mail && mail.open) mail.dismiss()
+        }
+        if (except !== "cursor") {
+            const cur = cursorHost.surface
+            if (cur && cur.open) cur.dismiss()
+        }
+        if (except !== "power") {
+            const pw = powerHost.surface
+            if (pw && pw.open) pw.dismiss()
+        }
+    }
+
+    function handleRail(id) {
+        if (shellRoot.railActive === id) {
+            shellRoot.closeSidePanels("")
+            return
+        }
+        shellRoot.closeSidePanels(id)
+        if (id === "settings") {
+            shellMenu.show("")
+        } else if (id === "notifications") {
+            notifRoot.showHistory(undefined, false)
+        } else if (id === "mail") {
+            const s = mailHost.surface
+            if (s) s.openWith("mail")
+        } else if (id === "cursor") {
+            const s = cursorHost.surface
+            if (s) s.openWith("cursor")
+        } else if (id === "clipboard" || id === "keys") {
+            const s = menuHost.surface
+            if (s) s.openWith(id)
+        } else if (id === "power") {
+            const s = powerHost.surface
+            if (s) s.show()
+        }
+    }
+
+    LeftRail {
+        id: leftRail
+        active: shellRoot.railActive
+        onTriggered: (id) => shellRoot.handleRail(id)
+    }
+
+    IpcHandler {
+        target: "rail"
+        function open(id: string) { shellRoot.handleRail(id) }
     }
 
     // Central IPC routing: one handler per target no matter which layout

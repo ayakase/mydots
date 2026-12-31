@@ -468,6 +468,13 @@ Scope {
         WlrLayershell.namespace: "quickshell-layout"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
+        mask: Region {
+            x: ShellLayout.railContentX - 2
+            y: 0
+            width: win.width - x
+            height: win.height
+        }
+
         Shortcut { sequence: "Escape"; onActivated: root.dismiss() }
         Shortcut { sequence: "Tab"; onActivated: root.nextSection(1) }
         Shortcut { sequence: "Backtab"; onActivated: root.nextSection(-1) }
@@ -497,13 +504,19 @@ Scope {
         Shortcut { sequence: "9"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[8]) }
 
         Rectangle {
-            anchors.fill: parent
+            x: ShellLayout.railContentX
+            y: 0
+            width: parent.width - x
+            height: parent.height
             color: Theme.overlay
             opacity: OverlayPrefs.enabled ? life.progress : 0
         }
 
         MouseArea {
-            anchors.fill: parent
+            x: ShellLayout.railContentX
+            y: 0
+            width: parent.width - x
+            height: parent.height
             onClicked: if (life.open) root.dismiss()
         }
 
@@ -513,7 +526,7 @@ Scope {
             width: root.cardW
             height: Math.min(parent.height - ShellLayout.windowTop - 12,
                 contentColumn.implicitHeight + root.pad * 2)
-            x: Motion.lerp(-(root.cardW + 32), 12, life.progress)
+            x: Motion.lerp(ShellLayout.railContentX - (root.cardW + 16), ShellLayout.railContentX, life.progress)
             y: ShellLayout.windowTop
             radius: 10
             color: Theme.bg

@@ -23,3 +23,4 @@ ToggleChip 1.0 ToggleChip.qml
 OptionChip 1.0 OptionChip.qml
 AuraSection 1.0 AuraSection.qml
 ShellSystemTab 1.0 ShellSystemTab.qml
+LeftRail 1.0 LeftRail.qml

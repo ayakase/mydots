@@ -14,10 +14,13 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   usage. The left side holds specs/numbers, network, and OpenCode; workspaces
   sit in the centre; power mode, caffeine, media, notifications, mail, and
   the clock sit on the right.
-- Right-side **Mail** drawer (like the clipboard drawer): merged recent mail
+- Persistent **left rail** (Caelestia-style vertical bar) below the top bar:
+  settings, notifications, mail, clipboard, keybinds, cursor and power.
+  Side panels open next to the rail and keep the rail visible as their anchor.
+- **Mail** drawer (opens next to the left rail): merged recent mail
   from every Gmail account with search, account filters and a full message
   preview, OTP copy, mark read/unread, and open-in-Gmail.
-- Right-side **Cursor** drawer (`Super + Shift + C`): global XCursor /
+- **Cursor** drawer (`Super + Shift + C`, next to the left rail): global XCursor /
   Hyprcursor theme picker, size slider, live cursor playground, Hyprland
   cursor behaviour switches, and one-click import/conversion of Windows
   `.cur`/`.ani` cursor sets.
@@ -31,7 +34,8 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 - `Super + U` panel with two tabs: **Color** and **Appearance**.
 - Quick settings dropdown with display, keyboard backlight, sound, and pointer
   controls (the former System tab).
-- Right-side drawers for clipboard history, the keybind sheet, and mail.
+- Left-rail drawers for clipboard history, the keybind sheet, mail,
+  notifications and cursor settings.
 - Wallpaper picker with **Arc**, **Slats**, **Hanging**, and **Strip** styles.
 - Lock screen using PAM; desktop notifications are stored in history without
   popups and shown in a right-edge drawer.
@@ -176,8 +180,8 @@ qs -c mydots ipc call bar variant main
 A **Mail** pill (`󰇮`) on the bar shows the number of fresh (not yet viewed)
 mails across all configured Gmail accounts; it turns yellow when one of them
 contains an OTP code. Click the pill or press **`Super + M`** to open the
-right-side mail drawer — the same wide, full-height surface as the clipboard
-drawer, with a dim backdrop and keyboard focus:
+mail drawer next to the left rail — the same wide, full-height surface as the
+clipboard drawer, with a dim backdrop and keyboard focus:
 
 - **Left pane**: recent inbox mail from every account merged into one list,
   grouped under **Today**, **Yesterday** and older date headings, with
@@ -238,8 +242,8 @@ Daemon log: `~/.local/state/mydots/maild.log`.
 
 ## Cursor settings (`Super + Shift + C`)
 
-Opens a right-side drawer (same surface as Clipboard/Mail) for the global
-cursor configuration — no per-app profiles:
+Opens a drawer next to the left rail (same surface as Clipboard/Mail) for the
+global cursor configuration — no per-app profiles:
 
 - **Themes**: lists installed XCursor/Hyprcursor themes from
   `~/.local/share/icons`, `~/.icons` and `/usr/share/icons` (with badges for
@@ -287,13 +291,10 @@ qs -c mydots ipc call cursor toggle
   `S` to switch styles, arrows or wheel to choose an image, `Enter` to apply,
   and `Esc` to close. `F` opens the folder picker. The wallpaper picker is not
   shown in the bar.
-- Notification popups are hidden. The small rounded handle at the vertical
-  centre of the right edge is hidden normally; it fades in and grows as the
-  pointer enters the right third of the screen (up to 1.5× its resting hover
-  size). Hover the handle or click the bell to slide in the full-height
-  history drawer; it closes as soon as the pointer leaves the drawer. Press
-  `Super + N` to open it from the keyboard; a keyboard-opened drawer stays open
-  until closed explicitly. Click an entry to copy its text, X deletes one, and
+- Notification popups are hidden. Use the left rail's bell button (or the
+  notification widget on the bar) to slide in the full-height history drawer
+  next to the rail. Press `Super + N` to toggle it from the keyboard. Click an
+  entry to copy its text, X deletes one, and
   the clear button empties the history. Click outside or press `Esc` to close
   it.
 - `Panel overlay` in Appearance toggles the dim backdrop used by standalone
