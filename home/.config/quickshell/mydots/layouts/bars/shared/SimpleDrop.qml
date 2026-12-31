@@ -3,7 +3,6 @@
 // rounded card that fades/slides below the bar, while sharing the same
 // Panels/Hover lifecycle as BandDrop.
 import QtQuick
-import QtQuick.Effects
 import "."
 import "../../../core"
 
@@ -58,12 +57,10 @@ Item {
 
     SurfaceState {
         id: life
-        openDuration: Motion.expressiveDefaultSpatial
-        closeDuration: Motion.expressiveFastSpatial
-        openEasing: Motion.spatialSpline
-        closeEasing: Motion.spatialSpline
-        openCurve: Motion.spatialCurve
-        closeCurve: Motion.emphasizedCurve
+        openDuration: Motion.normal
+        closeDuration: Motion.fast
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
         onClosed: Panels.endClose(pop.panelId)
     }
 
@@ -98,8 +95,6 @@ Item {
         height: pop.targetH
         visible: life.shown
         opacity: Math.max(0, Math.min(1, life.progress))
-        transformOrigin: Item.Top
-        scale: 0.965 + 0.035 * life.progress
         transform: Translate { y: -6 * (1 - Math.min(1, life.progress)) }
 
         HoverHandler {
@@ -128,15 +123,6 @@ Item {
             border.width: 1
             border.color: pop.borderColor
             antialiasing: true
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#000000"
-                shadowOpacity: 0.55
-                shadowBlur: 0.7
-                shadowVerticalOffset: 8
-                blurMax: 32
-            }
         }
 
         Column {

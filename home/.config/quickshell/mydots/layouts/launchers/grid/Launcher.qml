@@ -226,12 +226,10 @@ Scope {
 
     SurfaceState {
         id: life
-        openDuration: Motion.expressiveDefaultSpatial
-        closeDuration: Motion.expressiveFastSpatial
-        openEasing: Motion.spatialSpline
-        closeEasing: Motion.spatialSpline
-        openCurve: Motion.spatialCurve
-        closeCurve: Motion.emphasizedCurve
+        openDuration: Motion.card
+        closeDuration: Motion.fast
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
         onClosed: root.surfaceClosed()
     }
 
@@ -294,7 +292,7 @@ Scope {
             x: Math.round((parent.width - root.panelW) / 2)
             y: Math.max(12, Math.round((parent.height - root.panelH) / 2) - 24)
             opacity: life.progress
-            scale: 0.92 + 0.08 * life.progress
+            scale: 0.96 + 0.04 * life.progress
 
             WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad

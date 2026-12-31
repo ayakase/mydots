@@ -43,25 +43,6 @@ QtObject {
     readonly property int spatial: 500
     readonly property var spatialCurve: [0.38, 1.21, 0.22, 1, 1, 1]
 
-    // Caelestia-inspired expressive motion family: spatial for things that
-    // move/resize (panels, drawers), effects for fades/colours/hover, and
-    // emphasized for dismissals/settles (no overshoot).
-    readonly property int standardSmall: 150
-    readonly property int standard: 200
-    readonly property int standardLarge: 260
-    readonly property int standardExtraLarge: 340
-    readonly property int emphasizedFast: 220
-    readonly property int emphasized: 320
-    readonly property int emphasizedSlow: 420
-    readonly property int expressiveFastSpatial: 260
-    readonly property int expressiveDefaultSpatial: 380
-    readonly property int expressiveSlowSpatial: 500
-    readonly property int expressiveFastEffects: 160
-    readonly property int expressiveDefaultEffects: 230
-    readonly property int expressiveSlowEffects: 320
-    readonly property var emphasizedCurve: [0.2, 0.0, 0.0, 1.0, 1, 1]
-    readonly property var expressiveCurve: [0.38, 1.21, 0.22, 1, 1, 1]
-
     // ── reduced motion ────────────────────────────────────────────────
     // Opt-in via MYDOTS_REDUCED_MOTION=1|true|yes|on in the session env.
     readonly property bool reduced: {

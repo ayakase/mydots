@@ -7,7 +7,6 @@
 // the next / previous section, Enter activates, Shift+Super+U cycles tabs.
 // Hover never previews or applies anything.
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -33,12 +32,10 @@ Scope {
 
     SurfaceState {
         id: life
-        openDuration: Motion.expressiveDefaultSpatial
-        closeDuration: Motion.expressiveFastSpatial
-        openEasing: Motion.spatialSpline
-        closeEasing: Motion.spatialSpline
-        openCurve: Motion.spatialCurve
-        closeCurve: Motion.emphasizedCurve
+        openDuration: Motion.slow
+        closeDuration: Motion.normal
+        openEasing: Motion.enter
+        closeEasing: Motion.exit
         onOpened: root.applyScroll()
         onClosed: { root.cursor = root.committedIndex() }
     }
@@ -523,18 +520,6 @@ Scope {
             border.width: 1
             border.color: Theme.line
             opacity: Math.min(1, life.progress * 1.8)
-            transformOrigin: Item.Left
-            scale: 0.965 + 0.035 * life.progress
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#000000"
-                shadowOpacity: 0.55
-                shadowBlur: 0.7
-                shadowVerticalOffset: 8
-                shadowHorizontalOffset: 2
-                blurMax: 32
-            }
 
             MouseArea { anchors.fill: parent }
 
