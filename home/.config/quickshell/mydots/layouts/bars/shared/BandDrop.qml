@@ -23,6 +23,10 @@ Item {
     property Item anchorItem
     property real panelWidth: 420
     property real barBottom: 42
+    property bool floating: false
+    property color fillColor: Theme.bg
+    property color borderColor: Theme.line
+    property real panelRadius: 28
 
     property real anchorX: 0
     property real anchorW: 0
@@ -204,6 +208,32 @@ Item {
         repeat: true
         running: true
         onTriggered: pop.refreshAnchor()
+    }
+
+    // Floating bar mode: no merged blob strip, so each panel draws its own
+    // rounded card. Geometry follows the same blob rect/handoff physics and
+    // stays clipped below the bar band so it slides out from under the pills.
+    Item {
+        id: floatingBg
+
+        visible: pop.floating
+        x: 0
+        y: pop.barBottom
+        width: pop.width
+        height: Math.max(0, pop.height - pop.barBottom)
+        clip: true
+
+        Rectangle {
+            x: pop.blobX
+            y: pop.blobY - pop.barBottom
+            width: pop.blobW
+            height: pop.blobH
+            radius: pop.panelRadius
+            color: pop.fillColor
+            border.width: 1
+            border.color: pop.borderColor
+            antialiasing: true
+        }
     }
 
     // Full target area while the panel is open. Content is clipped inside it;

@@ -43,6 +43,9 @@ PanelWindow {
     property real panelRadius: 32
     property color fillColor: Theme.bg
     property color borderColor: Theme.line
+    // true: solid full-width bar strip merged with panels via BlobBackdrop.
+    // false: transparent band (floating pills); panels draw their own card.
+    property bool barSurface: true
 
     // Bar layout children are placed in the top band.
     default property alias content: bandHost.data
@@ -172,6 +175,7 @@ PanelWindow {
     BlobBackdrop {
         id: backdrop
 
+        visible: root.barSurface
         anchors.fill: parent
         dropLayer: dropLayer
         busy: Panels.busy
@@ -213,6 +217,10 @@ PanelWindow {
                 anchorItem: pop.modelData ? pop.modelData.anchor : null
                 barBottom: root.bandHeight
                 panelWidth: pop.meta && pop.meta.panelWidth ? pop.meta.panelWidth : 420
+                floating: !root.barSurface
+                fillColor: root.fillColor
+                borderColor: root.borderColor
+                panelRadius: root.panelRadius
 
                 Loader {
                     id: panelLoader

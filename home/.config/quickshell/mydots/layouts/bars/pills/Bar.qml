@@ -16,7 +16,8 @@ BarScaffold {
     edgeInset: 14
     itemSpacing: 8
     sectionGap: 8
-    panelRadius: 32
+    panelRadius: 24
+    barSurface: false
 
     component Pill: BarPill {
         fillColor: Theme.alpha(Theme.mix(Theme.bg, Theme.fg, 0.055), 0.94)
