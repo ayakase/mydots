@@ -24,8 +24,9 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   vertically centred, and slide left-to-right out of the rail with the blob
   SDF fillet (bar blob shader rotated -90°, `LeftPanelBackdrop`) and a uniform
   500ms emphasized slide (no overshoot). Hovering a rail icon opens its panel
-  automatically; switching panels closes the previous one instantly so there
-  is no flash, and the rail stays on top with all icons visible.
+  automatically; switching panels closes the previous one instantly and the
+  drawer windows stay mapped with an empty mask when closed, so there is no
+  stale-buffer flash. The rail stays on top with all icons visible.
 - **Mail** drawer (opens from the left rail): merged recent mail
   from every Gmail account with search, account filters and a full message
   preview, OTP copy, mark read/unread, and open-in-Gmail.

@@ -329,7 +329,6 @@ Scope {
     PanelWindow {
         id: win
 
-        visible: life.shown
         screen: root.targetScreen
         anchors {
             top: true
@@ -346,8 +345,8 @@ Scope {
         mask: Region {
             x: ShellLayout.railContentX - 2
             y: 0
-            width: win.width - x
-            height: win.height
+            width: life.shown ? win.width - x : 0
+            height: life.shown ? win.height : 0
         }
 
         Rectangle {

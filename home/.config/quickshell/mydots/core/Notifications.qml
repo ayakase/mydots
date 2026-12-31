@@ -516,7 +516,6 @@ Scope {
     PanelWindow {
         id: drawerWin
 
-        visible: life.shown
         screen: notif.drawerScreen || notif.targetScreen
         anchors {
             top: true
@@ -533,11 +532,11 @@ Scope {
         mask: Region {
             x: ShellLayout.railContentX - 2
             y: 0
-            width: drawerWin.width - x
-            height: drawerWin.height
+            width: life.shown ? drawerWin.width - x : 0
+            height: life.shown ? drawerWin.height : 0
         }
 
-        Shortcut { sequence: "Escape"; onActivated: notif.hideHistory() }
+        Shortcut { enabled: life.open; sequence: "Escape"; onActivated: notif.hideHistory() }
 
         Rectangle {
             x: ShellLayout.railContentX

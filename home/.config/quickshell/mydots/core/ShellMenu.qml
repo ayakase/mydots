@@ -462,7 +462,6 @@ Scope {
     PanelWindow {
         id: win
 
-        visible: life.shown
         screen: root.targetScreen
         anchors {
             top: true
@@ -479,37 +478,37 @@ Scope {
         mask: Region {
             x: ShellLayout.railContentX - 2
             y: 0
-            width: win.width - x
-            height: win.height
+            width: life.shown ? win.width - x : 0
+            height: life.shown ? win.height : 0
         }
 
-        Shortcut { sequence: "Escape"; onActivated: root.dismiss() }
-        Shortcut { sequence: "Tab"; onActivated: root.nextSection(1) }
-        Shortcut { sequence: "Backtab"; onActivated: root.nextSection(-1) }
-        Shortcut { sequence: "Meta+Shift+U"; onActivated: root.toggleTab() }
-        Shortcut { sequence: "Left"; onActivated: root.navLeft() }
-        Shortcut { sequence: "Right"; onActivated: root.navRight() }
-        Shortcut { sequence: "Up"; onActivated: root.navUp() }
-        Shortcut { sequence: "Down"; onActivated: root.navDown() }
-        Shortcut { sequence: "Return"; onActivated: root.activateCurrent() }
-        Shortcut { sequence: "Enter"; onActivated: root.activateCurrent() }
-        Shortcut { sequence: "Shift+Left"; onActivated: root.navCoarse(-1, 0) }
-        Shortcut { sequence: "Shift+Right"; onActivated: root.navCoarse(1, 0) }
-        Shortcut { sequence: "Shift+Up"; onActivated: root.navCoarse(0, -1) }
-        Shortcut { sequence: "Shift+Down"; onActivated: root.navCoarse(0, 1) }
-        Shortcut { sequence: "Ctrl+Left"; onActivated: root.navExtreme(-1, 0) }
-        Shortcut { sequence: "Ctrl+Right"; onActivated: root.navExtreme(1, 0) }
-        Shortcut { sequence: "Ctrl+Up"; onActivated: root.navExtreme(0, -1) }
-        Shortcut { sequence: "Ctrl+Down"; onActivated: root.navExtreme(0, 1) }
-        Shortcut { sequence: "1"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[0]) }
-        Shortcut { sequence: "2"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[1]) }
-        Shortcut { sequence: "3"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[2]) }
-        Shortcut { sequence: "4"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[3]) }
-        Shortcut { sequence: "5"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[4]) }
-        Shortcut { sequence: "6"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[5]) }
-        Shortcut { sequence: "7"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[6]) }
-        Shortcut { sequence: "8"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[7]) }
-        Shortcut { sequence: "9"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[8]) }
+        Shortcut { enabled: life.open; sequence: "Escape"; onActivated: root.dismiss() }
+        Shortcut { enabled: life.open; sequence: "Tab"; onActivated: root.nextSection(1) }
+        Shortcut { enabled: life.open; sequence: "Backtab"; onActivated: root.nextSection(-1) }
+        Shortcut { enabled: life.open; sequence: "Meta+Shift+U"; onActivated: root.toggleTab() }
+        Shortcut { enabled: life.open; sequence: "Left"; onActivated: root.navLeft() }
+        Shortcut { enabled: life.open; sequence: "Right"; onActivated: root.navRight() }
+        Shortcut { enabled: life.open; sequence: "Up"; onActivated: root.navUp() }
+        Shortcut { enabled: life.open; sequence: "Down"; onActivated: root.navDown() }
+        Shortcut { enabled: life.open; sequence: "Return"; onActivated: root.activateCurrent() }
+        Shortcut { enabled: life.open; sequence: "Enter"; onActivated: root.activateCurrent() }
+        Shortcut { enabled: life.open; sequence: "Shift+Left"; onActivated: root.navCoarse(-1, 0) }
+        Shortcut { enabled: life.open; sequence: "Shift+Right"; onActivated: root.navCoarse(1, 0) }
+        Shortcut { enabled: life.open; sequence: "Shift+Up"; onActivated: root.navCoarse(0, -1) }
+        Shortcut { enabled: life.open; sequence: "Shift+Down"; onActivated: root.navCoarse(0, 1) }
+        Shortcut { enabled: life.open; sequence: "Ctrl+Left"; onActivated: root.navExtreme(-1, 0) }
+        Shortcut { enabled: life.open; sequence: "Ctrl+Right"; onActivated: root.navExtreme(1, 0) }
+        Shortcut { enabled: life.open; sequence: "Ctrl+Up"; onActivated: root.navExtreme(0, -1) }
+        Shortcut { enabled: life.open; sequence: "Ctrl+Down"; onActivated: root.navExtreme(0, 1) }
+        Shortcut { enabled: life.open; sequence: "1"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[0]) }
+        Shortcut { enabled: life.open; sequence: "2"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[1]) }
+        Shortcut { enabled: life.open; sequence: "3"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[2]) }
+        Shortcut { enabled: life.open; sequence: "4"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[3]) }
+        Shortcut { enabled: life.open; sequence: "5"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[4]) }
+        Shortcut { enabled: life.open; sequence: "6"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[5]) }
+        Shortcut { enabled: life.open; sequence: "7"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[6]) }
+        Shortcut { enabled: life.open; sequence: "8"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[7]) }
+        Shortcut { enabled: life.open; sequence: "9"; onActivated: if (root.tab === "color") root.commitPalette(root.paletteItems[8]) }
 
         Rectangle {
             x: ShellLayout.railContentX
@@ -544,6 +543,7 @@ Scope {
             y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
             x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
+            clip: true
             color: "transparent"
 
             MouseArea { anchors.fill: parent }
