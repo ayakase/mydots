@@ -16,7 +16,7 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: 784
+    readonly property int panelW: ShellLayout.sidebarWidth
     readonly property int edge: 16
     readonly property int listW: 390
     readonly property string script: Qt.resolvedUrl("../../../scripts/mail.py")
@@ -358,7 +358,7 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell-mail"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

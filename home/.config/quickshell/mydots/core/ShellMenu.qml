@@ -59,7 +59,7 @@ Scope {
         { id: "light", label: "Light" }
     ]
 
-    readonly property int cardW: 352
+    readonly property int cardW: ShellLayout.sidebarWidth
     readonly property int pad: 18
     readonly property int contentW: root.cardW - root.pad * 2
 
@@ -466,7 +466,7 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell-layout"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

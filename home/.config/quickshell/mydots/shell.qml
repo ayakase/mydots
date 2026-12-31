@@ -152,10 +152,27 @@ ShellRoot {
         }
     }
 
+    Timer {
+        id: railHoverTimer
+        interval: 80
+        property string pending: ""
+        onTriggered: {
+            if (pending !== "" && shellRoot.railActive !== pending)
+                shellRoot.handleRail(pending)
+        }
+    }
+
     LeftRail {
         id: leftRail
         active: shellRoot.railActive
-        onTriggered: (id) => shellRoot.handleRail(id)
+        onTriggered: (id) => {
+            railHoverTimer.stop()
+            shellRoot.handleRail(id)
+        }
+        onHovered: (id) => {
+            railHoverTimer.pending = id
+            railHoverTimer.restart()
+        }
     }
 
     Variants {

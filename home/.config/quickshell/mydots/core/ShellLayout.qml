@@ -63,6 +63,10 @@ QtObject {
     readonly property int railGap: 0
     readonly property int railContentX: root.railWidth
 
+    // One shared sidebar width for every rail panel (80% of the old 980px
+    // sidebar), so all panels share the exact same geometry and motion.
+    readonly property int sidebarWidth: 784
+
     // true when the active bar paints an opaque full-width top surface; the
     // frame joins that top edge seamlessly and draws the border on the rest.
     property bool barSurface: true

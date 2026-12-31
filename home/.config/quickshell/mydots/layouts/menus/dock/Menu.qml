@@ -20,7 +20,7 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: 656
+    readonly property int panelW: ShellLayout.sidebarWidth
     readonly property int edge: 16
     readonly property int listW: 322
     readonly property string stateScript: Qt.resolvedUrl("../../../scripts/state.py")
@@ -564,7 +564,7 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell-menu"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

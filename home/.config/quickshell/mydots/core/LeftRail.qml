@@ -15,6 +15,7 @@ PanelWindow {
 
     property string active: ""
     signal triggered(string id)
+    signal hovered(string id)
 
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
@@ -188,7 +189,10 @@ PanelWindow {
             font.pixelSize: 18
         }
 
-        HoverHandler { id: hover }
+        HoverHandler {
+            id: hover
+            onHoveredChanged: if (hovered) root.hovered(btn.id)
+        }
 
         MouseArea {
             anchors.fill: parent

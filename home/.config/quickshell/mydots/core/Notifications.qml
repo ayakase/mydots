@@ -33,7 +33,7 @@ Scope {
     property bool mouseTriggered: false
 
     readonly property int drawerEdge: 16
-    readonly property int drawerPanelW: 344
+    readonly property int drawerPanelW: ShellLayout.sidebarWidth
     readonly property int handleW: 17
     readonly property int handleH: 30
     readonly property real handleMaxScale: 1.5
@@ -518,7 +518,7 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell-menu"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 

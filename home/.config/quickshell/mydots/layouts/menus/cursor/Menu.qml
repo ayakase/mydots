@@ -11,7 +11,7 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: 752
+    readonly property int panelW: ShellLayout.sidebarWidth
     readonly property int edge: 16
     readonly property string script: Qt.resolvedUrl("../../../scripts/cursor.py")
         .toString().replace("file://", "")
@@ -333,7 +333,7 @@ Scope {
         }
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: life.closing ? WlrLayer.Top : WlrLayer.Overlay
+        WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "quickshell-cursor"
         WlrLayershell.keyboardFocus: life.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
