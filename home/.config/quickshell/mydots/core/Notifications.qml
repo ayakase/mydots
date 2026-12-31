@@ -92,12 +92,12 @@ Scope {
 
     SurfaceState {
         id: life
-        openDuration: Motion.expressiveDefaultSpatial
-        closeDuration: Motion.expressiveFastSpatial
+        openDuration: Motion.spatial
+        closeDuration: Motion.spatial
         openEasing: Motion.spatialSpline
         closeEasing: Motion.spatialSpline
-        openCurve: Motion.emphasizedCurve
-        closeCurve: Motion.emphasizedCurve
+        openCurve: Motion.spatialCurve
+        closeCurve: Motion.spatialCurve
         onClosed: notif.drawerClosed()
     }
 
@@ -559,6 +559,8 @@ Scope {
         }
 
         LeftPanelBackdrop {
+            id: backdrop
+            active: life.shown
             target: panel
         }
 
@@ -580,6 +582,25 @@ Scope {
             radius: ShellLayout.railCorner
             clip: true
             color: "transparent"
+
+            Item {
+                id: contentPivot
+                x: panel.width / 2
+                y: panel.height / 2
+                transform: Matrix4x4 {
+                    matrix: Qt.matrix4x4(
+                        backdrop.physM00, backdrop.physM01, 0, 0,
+                        backdrop.physM01, backdrop.physM11, 0, 0,
+                        0, 0, 1, 0,
+                        0, 0, 0, 1)
+                }
+
+                Item {
+                    id: contentStage
+                    x: -panel.width / 2
+                    y: -panel.height / 2
+                    width: panel.width
+                    height: panel.height
 
             MouseArea { anchors.fill: parent }
 
@@ -846,6 +867,8 @@ Scope {
                             font.pixelSize: 11
                         }
                     }
+                }
+            }
                 }
             }
         }

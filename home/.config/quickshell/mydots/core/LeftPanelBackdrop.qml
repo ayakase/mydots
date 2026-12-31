@@ -10,6 +10,7 @@ Item {
 
     anchors.fill: parent
     property Item target: null
+    property bool active: true
     property real edge: ShellLayout.railWidth
     property real panelRadius: ShellLayout.railCorner
     property real smoothing: 20
@@ -21,6 +22,16 @@ Item {
     readonly property real th: target ? target.height : 0
 
     visible: target !== null && tx + tw > edge - smoothing
+
+    RailBlobPhysics {
+        id: phys
+        active: rbb.active && rbb.visible
+        center: Qt.point(rbb.tx + rbb.tw / 2, rbb.ty + rbb.th / 2)
+    }
+
+    readonly property real physM00: phys.m00
+    readonly property real physM01: phys.m01
+    readonly property real physM11: phys.m11
 
     function applyColor() {
         const c = rbb.fillColor
@@ -68,11 +79,13 @@ Item {
             property real p0cy: rbb.tx + rbb.tw / 2
             property real p0hw: rbb.th / 2
             property real p0hh: rbb.tw / 2
-            property real p0im00: 1
-            property real p0im01: 0
-            property real p0im10: 0
-            property real p0im11: 1
-            property real p0minEig: 1
+            // rotate the screen-space physics inverse matrix into this
+            // -90° rotated shader (swaps x/y axes).
+            property real p0im00: phys.inv11
+            property real p0im01: -phys.inv01
+            property real p0im10: -phys.inv01
+            property real p0im11: phys.inv00
+            property real p0minEig: phys.minEig
 
             property real p1On: 0
             property real p1cx: 0

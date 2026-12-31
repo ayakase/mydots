@@ -71,9 +71,9 @@ QtObject {
     property NumberAnimation railAnchorAnim: NumberAnimation {
         target: root
         property: "railAnchorY"
-        duration: 500
+        duration: Motion.spatial
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: [0.2, 0.0, 0.0, 1.0, 1, 1]
+        easing.bezierCurve: Motion.spatialCurve
     }
 
     function setRailAnchor(y, instant) {
@@ -98,9 +98,9 @@ QtObject {
     property NumberAnimation railPanelWidthAnim: NumberAnimation {
         target: root
         property: "railPanelWidth"
-        duration: 500
+        duration: Motion.spatial
         easing.type: Easing.BezierSpline
-        easing.bezierCurve: [0.2, 0.0, 0.0, 1.0, 1, 1]
+        easing.bezierCurve: Motion.spatialCurve
     }
 
     function setRailPanelWidth(w, instant) {

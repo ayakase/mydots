@@ -25,7 +25,9 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   currentCenter popouts). Switching hover targets keeps the panel open,
   glides it to the new icon and morphs its width between panel sizes
   (Caelestia-style shared width Behavior) while swapping content, with no
-  close/reopen. Panels slide left-to-right out of the rail with the blob
+  close/reopen. Timing/curve, blob-to-blob handoff and velocity stretch use
+  the same Motion.spatial 500ms spatialCurve + BlobPhysics setup as the top
+  bar dropdowns. Panels slide left-to-right out of the rail with the blob
   SDF fillet (bar blob shader rotated -90°, `LeftPanelBackdrop`) and a uniform
   500ms emphasized slide (no overshoot). Hovering a rail icon opens its panel
   automatically; switching panels closes the previous one instantly and the

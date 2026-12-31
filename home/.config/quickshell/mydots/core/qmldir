@@ -26,3 +26,4 @@ ShellSystemTab 1.0 ShellSystemTab.qml
 LeftRail 1.0 LeftRail.qml
 RailSpace 1.0 RailSpace.qml
 LeftPanelBackdrop 1.0 LeftPanelBackdrop.qml
+RailBlobPhysics 1.0 RailBlobPhysics.qml
