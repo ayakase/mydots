@@ -402,7 +402,7 @@ Scope {
             height: Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder) * 2 / 3)
 
 
-            y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
+            y: ShellLayout.barInset
             x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true

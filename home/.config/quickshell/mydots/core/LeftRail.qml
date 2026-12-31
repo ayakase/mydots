@@ -141,7 +141,7 @@ PanelWindow {
         width: ShellLayout.railWidth
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.topMargin: ShellLayout.barInset + 12
+        anchors.topMargin: ShellLayout.barInset + 126
         anchors.bottomMargin: ShellLayout.railBorder + 12
         spacing: 6
 
