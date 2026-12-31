@@ -13,6 +13,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 
 QtObject {
     id: root
@@ -374,5 +375,18 @@ QtObject {
     Component.onCompleted: {
         root.loadProc.running = true
         root.devicesProc.running = true
+    }
+
+    // Hyprland auto-reloads hyprland.lua when the file changes, which resets
+    // runtime-only settings such as input:sensitivity and touchpad
+    // scroll_factor back to config defaults. Re-apply the persisted pointer
+    // settings right after every reload (e.g. after editing cursor settings in
+    // the Super+Shift+C panel).
+    property Connections hyprEvents: Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event && String(event.name) === "configreloaded" && root.ready)
+                root.pushPointer()
+        }
     }
 }
