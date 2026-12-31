@@ -63,6 +63,14 @@ QtObject {
     readonly property int railGap: 0
     readonly property int railContentX: root.railWidth
 
+    // Vertical anchor (icon centre) of the rail button currently hovered /
+    // triggered. Panels align to this icon instead of the top bar.
+    property real railAnchorY: 186
+    function setRailAnchor(y) {
+        const n = Number(y)
+        if (isFinite(n) && n > 0) root.railAnchorY = n
+    }
+
     // true when the active bar paints an opaque full-width top surface; the
     // frame joins that top edge seamlessly and draws the border on the rest.
     property bool barSurface: true

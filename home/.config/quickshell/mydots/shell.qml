@@ -175,21 +175,32 @@ ShellRoot {
         id: railHoverTimer
         interval: 80
         property string pending: ""
+        property real pendingY: 0
         onTriggered: {
-            if (pending !== "" && shellRoot.railActive !== pending)
-                shellRoot.handleRail(pending)
+            if (pending !== "") {
+                if (pendingY > 0) ShellLayout.setRailAnchor(pendingY)
+                if (shellRoot.railActive !== pending)
+                    shellRoot.handleRail(pending)
+            }
         }
+    }
+
+    Component.onCompleted: {
+        const y = leftRail.centerFor("mail")
+        if (y > 0) ShellLayout.setRailAnchor(y)
     }
 
     LeftRail {
         id: leftRail
         active: shellRoot.railActive
-        onTriggered: (id) => {
+        onTriggered: (id, centerY) => {
             railHoverTimer.stop()
+            ShellLayout.setRailAnchor(centerY)
             shellRoot.handleRail(id)
         }
-        onHovered: (id) => {
+        onHovered: (id, centerY) => {
             railHoverTimer.pending = id
+            railHoverTimer.pendingY = centerY
             railHoverTimer.restart()
         }
     }
@@ -201,7 +212,11 @@ ShellRoot {
 
     IpcHandler {
         target: "rail"
-        function open(id: string) { shellRoot.handleRail(id) }
+        function open(id: string) {
+            const y = leftRail.centerFor(id)
+            if (y > 0) ShellLayout.setRailAnchor(y)
+            shellRoot.handleRail(id)
+        }
     }
 
     // Central IPC routing: one handler per target no matter which layout

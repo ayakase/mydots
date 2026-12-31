@@ -14,8 +14,8 @@ PanelWindow {
     id: root
 
     property string active: ""
-    signal triggered(string id)
-    signal hovered(string id)
+    signal triggered(string id, real centerY)
+    signal hovered(string id, real centerY)
 
     readonly property var targetScreen: {
         const fm = Hyprland.focusedMonitor
@@ -135,8 +135,14 @@ PanelWindow {
         asynchronous: false
     }
 
+    function centerFor(id) {
+        const item = buttonColumn.children.find(c => c && c.id === id)
+        return item && typeof item.centerY === "function" ? item.centerY() : 0
+    }
+
     // ── rail buttons ────────────────────────────────────────────────────
     ColumnLayout {
+        id: buttonColumn
         anchors.left: parent.left
         width: ShellLayout.railWidth
         anchors.top: parent.top
@@ -189,15 +195,19 @@ PanelWindow {
             font.pixelSize: 16
         }
 
+        function centerY() {
+            return btn.mapToItem(null, btn.width / 2, btn.height / 2).y
+        }
+
         HoverHandler {
             id: hover
-            onHoveredChanged: if (hovered) root.hovered(btn.id)
+            onHoveredChanged: if (hovered) root.hovered(btn.id, btn.centerY())
         }
 
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.triggered(btn.id)
+            onClicked: root.triggered(btn.id, btn.centerY())
         }
     }
 }

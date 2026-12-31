@@ -20,9 +20,9 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   settings, notifications, mail, clipboard, keybinds, cursor and power.
   Side panels share the same solid surface, emerge from the rail with the
   CachyOS logo in the top-left corner. The rail is 80% of its old width
-  (48px). Side panels keep their own widths, are 2/3 screen height anchored
-  at the top under the top bar (like top-bar dropdowns, not vertically
-  centred), and slide left-to-right out of the rail with the blob
+  (48px). Side panels keep their own widths, are 2/3 screen height, and
+  track the currently hovered rail icon vertically (like Caelestia's
+  currentCenter popouts) and slide left-to-right out of the rail with the blob
   SDF fillet (bar blob shader rotated -90°, `LeftPanelBackdrop`) and a uniform
   500ms emphasized slide (no overshoot). Hovering a rail icon opens its panel
   automatically; switching panels closes the previous one instantly and the

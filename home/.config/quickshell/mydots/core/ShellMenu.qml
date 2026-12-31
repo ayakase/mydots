@@ -540,7 +540,19 @@ Scope {
             height: Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder) * 2 / 3)
 
 
-            y: ShellLayout.barInset
+            // Anchor the panel top beside the hovered rail icon (Caelestia
+            // style currentCenter tracking), clamped to the screen.
+            y: Math.max(ShellLayout.barInset,
+                Math.min(parent.height - ShellLayout.railBorder - height,
+                    ShellLayout.railAnchorY - 28))
+            Behavior on y {
+                enabled: life.progress > 0
+                NumberAnimation {
+                    duration: Motion.expressiveDefaultSpatial
+                    easing.type: Motion.spatialSpline
+                    easing.bezierCurve: Motion.emphasizedCurve
+                }
+            }
             x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
