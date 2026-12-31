@@ -6,8 +6,8 @@ import "../../../../core"
 Item {
     id: w
 
-    property real level: 0
-    property bool muted: false
+    property real level: SystemStats.vol
+    property bool muted: SystemStats.volMuted
 
     function openMixer() {
         mixerProc.running = true

@@ -10,6 +10,72 @@ QtObject {
     function u(path) { return Qt.resolvedUrl(path).toString() }
 
     readonly property var entries: ({
+        battery: {
+            label: "Battery",
+            icon: "󰁹",
+            widget: root.u("../layouts/bars/shared/widgets/Battery.qml"),
+            click: "none"
+        },
+        cpu: {
+            label: "CPU",
+            icon: "󰍛",
+            widget: root.u("../layouts/bars/shared/widgets/Cpu.qml"),
+            bindStats: true,
+            click: "none"
+        },
+        memory: {
+            label: "Memory",
+            icon: "󰾆",
+            widget: root.u("../layouts/bars/shared/widgets/Memory.qml"),
+            bindStats: true,
+            click: "none"
+        },
+        temps: {
+            label: "Temperatures",
+            icon: "󰔏",
+            widget: root.u("../layouts/bars/shared/widgets/Temps.qml"),
+            bindStats: true,
+            click: "none"
+        },
+        fan: {
+            label: "Fan",
+            icon: "󰈐",
+            widget: root.u("../layouts/bars/shared/widgets/Fan.qml"),
+            bindStats: true,
+            click: "none"
+        },
+        backlight: {
+            label: "Backlight",
+            icon: "󰃟",
+            widget: root.u("../layouts/bars/shared/widgets/Backlight.qml"),
+            bindStats: true,
+            click: "none"
+        },
+        volume: {
+            label: "Volume",
+            icon: "󰕾",
+            widget: root.u("../layouts/bars/shared/widgets/Volume.qml"),
+            click: "none"
+        },
+        mic: {
+            label: "Microphone",
+            icon: "󰍬",
+            widget: root.u("../layouts/bars/shared/widgets/Mic.qml"),
+            click: "none"
+        },
+        track: {
+            label: "Now playing",
+            icon: "♪",
+            widget: root.u("../layouts/bars/shared/widgets/Media.qml"),
+            click: "media",
+            wheel: "media"
+        },
+        cava: {
+            label: "Cava",
+            icon: "▁▂▃",
+            widget: root.u("../layouts/bars/shared/widgets/Cava.qml"),
+            click: "none"
+        },
         specs: {
             label: "System specs",
             icon: "󰍛",

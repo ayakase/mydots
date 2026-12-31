@@ -143,7 +143,10 @@ is mounted only while active; `ShellLayout.bar` (persisted via
   workspaces centred, quick controls and tray on the right.
 - `compact` — slimmer 36px bar with only network/opencode, workspaces, mail
   and quick controls.
-- `pills` — example multi-pill layout using bordered `BarPill` groups.
+- `pills` — multi-pill layout mirroring the original Waybar groups: left
+  `[battery cpu memory temps fan] [power profile] [caffeine clock] [media
+  cava]`, centre `[workspaces]`, right `[openrouter] [bluetooth] [backlight
+  volume mic updates keybinds] [network] [privacy tray]`.
 
 Shared building blocks live in `layouts/bars/shared/`:
 

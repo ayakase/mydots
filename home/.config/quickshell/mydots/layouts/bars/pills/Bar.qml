@@ -1,5 +1,9 @@
-// pills/Bar.qml — demo of a code-defined multi-pill bar: each group of
-// widgets lives in its own bordered BarPill and can be styled freely here.
+// pills/Bar.qml — multi-pill bar mirroring the original Waybar groups:
+// left: [battery cpu memory temps fan] [power profile] [caffeine clock]
+//       [now playing cava]
+// centre: [workspaces]
+// right: [openrouter] [bluetooth] [backlight volume mic updates keybinds]
+//        [network] [privacy tray]
 import QtQuick
 import QtQuick.Layouts
 import "../shared"
@@ -9,10 +13,18 @@ BarScaffold {
     id: bar
 
     bandHeight: 46
-    edgeInset: 16
-    itemSpacing: 10
-    sectionGap: 10
+    edgeInset: 14
+    itemSpacing: 8
+    sectionGap: 8
     panelRadius: 32
+
+    component Pill: BarPill {
+        fillColor: Theme.alpha(Theme.mix(Theme.bg, Theme.fg, 0.055), 0.94)
+        borderColor: Theme.alpha(Theme.fg, 0.11)
+        pillRadius: 14
+        paddingX: 10
+        itemGap: 7
+    }
 
     Item {
         id: leftZone
@@ -29,12 +41,23 @@ BarScaffold {
             anchors.verticalCenter: parent.verticalCenter
             spacing: bar.itemSpacing
 
-            BarPill {
-                BarWidget { bar: bar; type: "specs"; panelKey: "system" }
+            Pill {
+                BarWidget { bar: bar; type: "battery" }
+                BarWidget { bar: bar; type: "cpu" }
+                BarWidget { bar: bar; type: "memory" }
+                BarWidget { bar: bar; type: "temps" }
+                BarWidget { bar: bar; type: "fan" }
             }
-            BarPill {
-                BarWidget { bar: bar; type: "network" }
-                BarWidget { bar: bar; type: "opencode" }
+            Pill {
+                BarWidget { bar: bar; type: "power" }
+            }
+            Pill {
+                BarWidget { bar: bar; type: "caffeine" }
+                BarWidget { bar: bar; type: "clock" }
+            }
+            Pill {
+                BarWidget { bar: bar; type: "track" }
+                BarWidget { bar: bar; type: "cava" }
             }
         }
     }
@@ -52,9 +75,10 @@ BarScaffold {
             anchors.centerIn: parent
             spacing: bar.itemSpacing
 
-            BarPill {
+            Pill {
+                paddingX: 7
                 fillColor: Theme.alpha(Theme.accent, 0.10)
-                borderColor: Theme.alpha(Theme.accent, 0.38)
+                borderColor: Theme.alpha(Theme.accent, 0.34)
                 BarWidget { bar: bar; type: "workspaces" }
             }
         }
@@ -74,24 +98,23 @@ BarScaffold {
             anchors.verticalCenter: parent.verticalCenter
             spacing: bar.itemSpacing
 
-            BarPill {
-                BarWidget { bar: bar; type: "power" }
-                BarWidget { bar: bar; type: "caffeine" }
+            Pill {
+                BarWidget { bar: bar; type: "openrouter" }
             }
-            BarPill {
-                BarWidget { bar: bar; type: "media" }
-            }
-            BarPill {
-                BarWidget { bar: bar; type: "notifications" }
-                BarWidget { bar: bar; type: "mail" }
-                BarWidget { bar: bar; type: "clock" }
-            }
-            BarPill {
+            Pill {
                 BarWidget { bar: bar; type: "bluetooth" }
-                BarWidget { bar: bar; type: "quick" }
             }
-            BarPill {
-                BarWidget { bar: bar; type: "ports" }
+            Pill {
+                BarWidget { bar: bar; type: "backlight" }
+                BarWidget { bar: bar; type: "volume" }
+                BarWidget { bar: bar; type: "mic" }
+                BarWidget { bar: bar; type: "updates" }
+                BarWidget { bar: bar; type: "keybind" }
+            }
+            Pill {
+                BarWidget { bar: bar; type: "network" }
+            }
+            Pill {
                 BarWidget { bar: bar; type: "privacy" }
                 BarWidget { bar: bar; type: "tray" }
             }
