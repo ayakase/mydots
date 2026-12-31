@@ -106,8 +106,12 @@ QtObject {
             + ", tap_to_click = " + (root.touchpadTap ? "true" : "false")
             + " } } })"
         if (root.touchpadName !== "") {
+            // Global accel_profile is "flat" (for the mouse), which makes a
+            // touchpad crawl even at sensitivity 1.0. Give the touchpad its
+            // own adaptive acceleration curve so the speed slider works.
             lua += " hl.device({ name = " + JSON.stringify(root.touchpadName)
-                + ", sensitivity = " + root.touchpadSpeed.toFixed(2) + " })"
+                + ", sensitivity = " + root.touchpadSpeed.toFixed(2)
+                + ", accel_profile = \"adaptive\" })"
         }
         return lua
     }

@@ -75,6 +75,14 @@ ShellRoot {
         target: "cursor"
     }
 
+    // Instantiate SystemSettings at shell startup so persisted pointer
+    // settings (mouse/touchpad speed, scroll, taps) are applied immediately
+    // instead of only after the quick settings panel is first opened.
+    Item {
+        visible: false
+        readonly property bool ready: SystemSettings.ready
+    }
+
     LockScreen {}
     Notifications {}
     ImeOsd {}

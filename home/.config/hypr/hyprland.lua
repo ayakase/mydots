@@ -682,3 +682,11 @@ hl.window_rule({
     match = { class = "vivaldi-stable" },
     opacity = "0.92 override 0.92 override 0.92 override",
 })
+
+-- Touchpad pointer acceleration: the global input:accel_profile is "flat"
+-- (for the mouse), which makes the touchpad crawl even at max speed. Give the
+-- touchpad its own adaptive curve; SystemSettings still overrides sensitivity.
+hl.device({
+  name = "asue120a:00-04f3:319b-touchpad",
+  accel_profile = "adaptive",
+})
