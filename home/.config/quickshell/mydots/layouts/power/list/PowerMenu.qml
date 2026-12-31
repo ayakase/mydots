@@ -77,10 +77,12 @@ Scope {
 
     SurfaceState {
         id: life
-        openDuration: Motion.card
-        closeDuration: Motion.fast
-        openEasing: Motion.enter
-        closeEasing: Motion.exit
+        openDuration: Motion.expressiveDefaultSpatial
+        closeDuration: Motion.expressiveFastSpatial
+        openEasing: Motion.spatialSpline
+        closeEasing: Motion.spatialSpline
+        openCurve: Motion.spatialCurve
+        closeCurve: Motion.emphasizedCurve
         onClosed: root.surfaceIdle()
     }
 
@@ -158,7 +160,7 @@ Scope {
 
 
             opacity: life.progress
-            scale: 0.94 + 0.06 * life.progress
+            scale: 0.90 + 0.10 * life.progress
             y: (parent.height - height) / 2 + 12 * (1 - life.progress)
 
             MouseArea { anchors.fill: parent }

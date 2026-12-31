@@ -6,6 +6,7 @@
 // filter chips); right side previews the selected message's plain-text body,
 // with OTP copy, read/unread toggle and open-in-Gmail actions.
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
@@ -336,10 +337,12 @@ Scope {
 
     SurfaceState {
         id: life
-        openDuration: Motion.slide
-        closeDuration: Motion.card
-        openEasing: Motion.enter
-        closeEasing: Motion.exit
+        openDuration: Motion.expressiveDefaultSpatial
+        closeDuration: Motion.expressiveFastSpatial
+        openEasing: Motion.spatialSpline
+        closeEasing: Motion.spatialSpline
+        openCurve: Motion.spatialCurve
+        closeCurve: Motion.emphasizedCurve
         onClosed: root.surfaceClosed()
     }
 
@@ -390,6 +393,18 @@ Scope {
             border.width: 1
             border.color: Theme.alpha(Theme.accent, 0.40)
             opacity: Math.min(1, life.progress * 1.6)
+            transformOrigin: Item.Right
+            scale: 0.965 + 0.035 * life.progress
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#000000"
+                shadowOpacity: 0.55
+                shadowBlur: 0.7
+                shadowVerticalOffset: 8
+                shadowHorizontalOffset: -2
+                blurMax: 32
+            }
 
             MouseArea { anchors.fill: parent }
 
