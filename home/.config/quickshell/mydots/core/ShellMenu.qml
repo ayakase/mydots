@@ -522,7 +522,7 @@ Scope {
             onClicked: if (life.open) root.dismiss()
         }
 
-        RightPanelBackdrop {
+        LeftPanelBackdrop {
             target: card
         }
 
@@ -536,10 +536,7 @@ Scope {
 
 
             y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
-
-
-            x: parent.width - ShellLayout.railBorder - root.cardW
-                + (root.cardW + ShellLayout.railBorder + 24) * (1 - life.progress)
+            x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             color: "transparent"
 

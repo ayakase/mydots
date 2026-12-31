@@ -1,7 +1,7 @@
-// RightPanelBackdrop.qml — SDF blob background for a right-side panel that
-// slides in from the right frame border. Reuses blob.frag.qsb rotated +90°:
-// the shader bar becomes the vertical right border, and the panel blob merges
-// into it with a smooth-min fillet while sliding from the right edge.
+// LeftPanelBackdrop.qml — SDF blob background for a panel growing out of the
+// left rail. Reuses blob.frag.qsb rotated -90° so the bar becomes the vertical
+// left rail and the panel slides right out of it with a smooth-min fillet,
+// mirroring the top-bar dropdown blob effect.
 import QtQuick
 import "."
 
@@ -10,7 +10,7 @@ Item {
 
     anchors.fill: parent
     property Item target: null
-    property real edge: ShellLayout.railBorder
+    property real edge: ShellLayout.railWidth
     property real panelRadius: ShellLayout.railCorner
     property real smoothing: 20
     property color fillColor: Theme.bg
@@ -20,7 +20,7 @@ Item {
     readonly property real tw: target ? target.width : 0
     readonly property real th: target ? target.height : 0
 
-    visible: target !== null && tx + tw > edge && tx < width
+    visible: target !== null && tx + tw > edge - smoothing
 
     function applyColor() {
         const c = rbb.fillColor
@@ -42,9 +42,9 @@ Item {
 
         width: rbb.height
         height: rbb.width
-        x: rbb.width
-        y: 0
-        rotation: 90
+        x: 0
+        y: rbb.height
+        rotation: -90
         transformOrigin: Item.TopLeft
 
         ShaderEffect {
@@ -64,8 +64,8 @@ Item {
             property color borderColor: "transparent"
 
             property real p0On: 1.0
-            property real p0cx: rbb.ty + rbb.th / 2
-            property real p0cy: rot.height - rbb.tx - rbb.tw / 2
+            property real p0cx: rot.width - (rbb.ty + rbb.th / 2)
+            property real p0cy: rbb.tx + rbb.tw / 2
             property real p0hw: rbb.th / 2
             property real p0hh: rbb.tw / 2
             property real p0im00: 1

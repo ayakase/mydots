@@ -19,14 +19,15 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   rounded inner corners (reserved via exclusive zones). Rail buttons:
   settings, notifications, mail, clipboard, keybinds, cursor and power.
   Side panels share the same solid surface, emerge from the rail with the
-  CachyOS logo in the top-left corner. Side panels are right-side drawers
-  (80% of their previous width, 2/3 screen height, vertically centred) that
-  slide in from the right border with the blob SDF fillet (bar blob shader
-  rotated +90°, `RightPanelBackdrop`) and a 500ms expressive spatial spring.
-- **Mail** drawer (opens from the right): merged recent mail
+  CachyOS logo in the top-left corner. Side panels are left-side drawers (80%
+  of their previous width, 2/3 screen height, vertically centred) that slide
+  from left to right out of the rail with the blob SDF fillet (bar blob shader
+  rotated -90°, `LeftPanelBackdrop`) and a 500ms expressive spatial spring,
+  mirroring the top-bar dropdown blob.
+- **Mail** drawer (opens from the left rail): merged recent mail
   from every Gmail account with search, account filters and a full message
   preview, OTP copy, mark read/unread, and open-in-Gmail.
-- **Cursor** drawer (`Super + Shift + C`, opens from the right): global XCursor /
+- **Cursor** drawer (`Super + Shift + C`, opens from the left rail): global XCursor /
   Hyprcursor theme picker, size slider, live cursor playground, Hyprland
   cursor behaviour switches, and one-click import/conversion of Windows
   `.cur`/`.ani` cursor sets.
@@ -40,8 +41,8 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 - `Super + U` panel with two tabs: **Color** and **Appearance**.
 - Quick settings dropdown with display, keyboard backlight, sound, and pointer
   controls (the former System tab).
-- Left rail buttons open right-side drawers for clipboard history, the keybind
-  sheet, mail, notifications and cursor settings.
+- Left rail buttons open left-side blob drawers for clipboard history, the
+  keybind sheet, mail, notifications and cursor settings.
 - Wallpaper picker with **Arc**, **Slats**, **Hanging**, and **Strip** styles.
 - Lock screen using PAM; desktop notifications are stored in history without
   popups and shown in a right-edge drawer.
@@ -186,8 +187,8 @@ qs -c mydots ipc call bar variant main
 A **Mail** pill (`󰇮`) on the bar shows the number of fresh (not yet viewed)
 mails across all configured Gmail accounts; it turns yellow when one of them
 contains an OTP code. Click the pill or press **`Super + M`** to open the
-mail drawer on the right — the same 2/3-height blob surface as the clipboard
-drawer, with a dim backdrop and keyboard focus:
+mail drawer off the left rail — the same 2/3-height blob surface as the
+clipboard drawer, with a dim backdrop and keyboard focus:
 
 - **Left pane**: recent inbox mail from every account merged into one list,
   grouped under **Today**, **Yesterday** and older date headings, with
@@ -248,7 +249,7 @@ Daemon log: `~/.local/state/mydots/maild.log`.
 
 ## Cursor settings (`Super + Shift + C`)
 
-Opens a right-side drawer (same surface as Clipboard/Mail) for the global
+Opens a left-rail blob drawer (same surface as Clipboard/Mail) for the global
 cursor configuration — no per-app profiles:
 
 - **Themes**: lists installed XCursor/Hyprcursor themes from
@@ -299,8 +300,8 @@ qs -c mydots ipc call cursor toggle
   shown in the bar.
 - Notification popups are hidden. Use the left rail's bell button (or the
   notification widget on the bar) to slide in the history drawer from the
-  right. Press `Super + N` to toggle it from the keyboard. Click an entry to
-  copy its text, X deletes one, and
+  left rail. Press `Super + N` to toggle it from the keyboard. Click an entry
+  to copy its text, X deletes one, and
   the clear button empties the history. Click outside or press `Esc` to close
   it.
 - `Panel overlay` in Appearance toggles the dim backdrop used by standalone

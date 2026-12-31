@@ -548,7 +548,7 @@ Scope {
             onClicked: if (life.open) notif.hideHistory()
         }
 
-        RightPanelBackdrop {
+        LeftPanelBackdrop {
             target: panel
         }
 
@@ -562,10 +562,7 @@ Scope {
 
 
             y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
-
-
-            x: parent.width - ShellLayout.railBorder - notif.drawerPanelW
-                + (notif.drawerPanelW + ShellLayout.railBorder + 24) * (1 - life.progress)
+            x: ShellLayout.railContentX - (notif.drawerPanelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
             color: "transparent"

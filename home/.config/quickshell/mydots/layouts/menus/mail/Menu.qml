@@ -384,7 +384,7 @@ Scope {
             }
         }
 
-        RightPanelBackdrop {
+        LeftPanelBackdrop {
             target: panel
         }
 
@@ -398,10 +398,7 @@ Scope {
 
 
             y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
-
-
-            x: parent.width - ShellLayout.railBorder - root.panelW
-                + (root.panelW + ShellLayout.railBorder + 24) * (1 - life.progress)
+            x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
             color: "transparent"
