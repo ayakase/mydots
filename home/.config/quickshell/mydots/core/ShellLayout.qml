@@ -6,6 +6,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "."
 
 QtObject {
     id: root
@@ -66,9 +67,27 @@ QtObject {
     // Vertical anchor (icon centre) of the rail button currently hovered /
     // triggered. Panels align to this icon instead of the top bar.
     property real railAnchorY: 186
-    function setRailAnchor(y) {
+
+    property NumberAnimation railAnchorAnim: NumberAnimation {
+        target: root
+        property: "railAnchorY"
+        duration: 500
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.2, 0.0, 0.0, 1.0, 1, 1]
+    }
+
+    function setRailAnchor(y, instant) {
         const n = Number(y)
-        if (isFinite(n) && n > 0) root.railAnchorY = n
+        if (!isFinite(n) || n <= 0) return
+        root.railAnchorAnim.stop()
+        if (instant === true || Motion.reduced) {
+            root.railAnchorY = n
+            return
+        }
+        if (Math.abs(root.railAnchorY - n) < 0.001) return
+        root.railAnchorAnim.from = root.railAnchorY
+        root.railAnchorAnim.to = n
+        root.railAnchorAnim.restart()
     }
 
     // true when the active bar paints an opaque full-width top surface; the

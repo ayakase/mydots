@@ -239,7 +239,7 @@ Scope {
         previewProc.running = true
     }
 
-    function openWith(m) {
+    function openWith(m, instant) {
         root.mode = "mail"
         root.query = ""
         root.filter = ""
@@ -247,7 +247,8 @@ Scope {
         root.copiedId = ""
         inp.text = ""
         root.clearPreview()
-        life.show()
+        if (instant === true) life.showNow()
+        else life.show()
         root.reconcileSelection()
         root.schedulePreview()
         inp.forceActiveFocus()
@@ -407,14 +408,6 @@ Scope {
             y: Math.max(ShellLayout.barInset,
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
-            Behavior on y {
-                enabled: life.progress > 0
-                NumberAnimation {
-                    duration: Motion.expressiveDefaultSpatial
-                    easing.type: Motion.spatialSpline
-                    easing.bezierCurve: Motion.emphasizedCurve
-                }
-            }
             x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true

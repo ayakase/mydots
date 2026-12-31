@@ -105,7 +105,7 @@ Scope {
         if (!listProc.running) listProc.running = true
     }
 
-    function showHistory(screen, fromMouse) {
+    function showHistory(screen, fromMouse, instant) {
         if (screen) notif.drawerScreen = screen
         else if (!notif.drawerScreen) notif.drawerScreen = notif.targetScreen
         if (Panels.active !== "") Panels.close()
@@ -113,7 +113,10 @@ Scope {
         notif.panelHovered = false
         notif.hasPanelPointer = false
         notif.mouseTriggered = !!fromMouse
-        if (!life.open) life.show()
+        if (!life.open) {
+            if (instant === true) life.showNow()
+            else life.show()
+        }
     }
 
     function hideHistory() {
@@ -573,14 +576,6 @@ Scope {
             y: Math.max(ShellLayout.barInset,
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
-            Behavior on y {
-                enabled: life.progress > 0
-                NumberAnimation {
-                    duration: Motion.expressiveDefaultSpatial
-                    easing.type: Motion.spatialSpline
-                    easing.bezierCurve: Motion.emphasizedCurve
-                }
-            }
             x: ShellLayout.railContentX - (notif.drawerPanelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true

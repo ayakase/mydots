@@ -175,7 +175,7 @@ Scope {
         importProc.running = true
     }
 
-    function openWith(m) {
+    function openWith(m, instant) {
         root.mode = "cursor"
         root.errorText = ""
         root.warningText = ""
@@ -186,7 +186,8 @@ Scope {
         root.sources = []
         root.applyTimerStop()
         pathInput.text = ""
-        life.show()
+        if (instant === true) life.showNow()
+        else life.show()
         Qt.callLater(function() { keyCatcher.forceActiveFocus() })
         root.refreshState()
         root.refreshSources()
@@ -381,14 +382,6 @@ Scope {
             y: Math.max(ShellLayout.barInset,
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
-            Behavior on y {
-                enabled: life.progress > 0
-                NumberAnimation {
-                    duration: Motion.expressiveDefaultSpatial
-                    easing.type: Motion.spatialSpline
-                    easing.bezierCurve: Motion.emphasizedCurve
-                }
-            }
             x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true

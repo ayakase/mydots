@@ -356,7 +356,7 @@ Scope {
         root.setTab(order[(i + 1) % order.length], true)
     }
 
-    function show(section) {
+    function show(section, instant) {
         const sec = section || ""
         if (sec === "system") {
             if (life.open || life.shown) root.dismiss()
@@ -392,7 +392,8 @@ Scope {
             root.focusIndex = root.focusArea === "launcher"
                 ? root.currentOptionIndex("launcher") : 0
         }
-        life.show()
+        if (instant === true) life.showNow()
+        else life.show()
         Qt.callLater(function() {
             root.applyScroll()
             root.ensureFocusVisible()
@@ -545,14 +546,6 @@ Scope {
             y: Math.max(ShellLayout.barInset,
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
-            Behavior on y {
-                enabled: life.progress > 0
-                NumberAnimation {
-                    duration: Motion.expressiveDefaultSpatial
-                    easing.type: Motion.spatialSpline
-                    easing.bezierCurve: Motion.emphasizedCurve
-                }
-            }
             x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true

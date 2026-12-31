@@ -146,28 +146,50 @@ ShellRoot {
         }
     }
 
-    function handleRail(id) {
-        if (shellRoot.railActive === id) {
-            shellRoot.closeSidePanels("", false)
-            return
-        }
-        shellRoot.closeSidePanels(id, true)
+    function isSidePanel(id) {
+        return id === "settings" || id === "notifications" || id === "mail"
+            || id === "clipboard" || id === "keys" || id === "cursor"
+    }
+
+    function openRailPanel(id, instant) {
         if (id === "settings") {
-            shellMenu.show("")
+            shellMenu.show("", instant)
         } else if (id === "notifications") {
-            notifRoot.showHistory(undefined, false)
+            notifRoot.showHistory(undefined, false, instant)
         } else if (id === "mail") {
             const s = mailHost.surface
-            if (s) s.openWith("mail")
+            if (s) s.openWith("mail", instant)
         } else if (id === "cursor") {
             const s = cursorHost.surface
-            if (s) s.openWith("cursor")
+            if (s) s.openWith("cursor", instant)
         } else if (id === "clipboard" || id === "keys") {
             const s = menuHost.surface
-            if (s) s.openWith(id)
+            if (s) s.openWith(id, instant)
         } else if (id === "power") {
             const s = powerHost.surface
             if (s) s.show()
+        }
+    }
+
+    function handleRail(id, centerY) {
+        const active = shellRoot.railActive
+        const y = Number(centerY)
+        const hasY = isFinite(y) && y > 0
+        if (active === id) {
+            shellRoot.closeSidePanels("", false)
+            return
+        }
+        const switching = active !== "" && shellRoot.isSidePanel(active)
+            && shellRoot.isSidePanel(id)
+        shellRoot.closeSidePanels(id, true)
+        if (switching) {
+            // Hand the open panel over to the new target at its current
+            // vertical position, then glide it to the new icon.
+            shellRoot.openRailPanel(id, true)
+            if (hasY) ShellLayout.setRailAnchor(y, false)
+        } else {
+            if (hasY) ShellLayout.setRailAnchor(y, true)
+            shellRoot.openRailPanel(id, false)
         }
     }
 
@@ -177,17 +199,14 @@ ShellRoot {
         property string pending: ""
         property real pendingY: 0
         onTriggered: {
-            if (pending !== "") {
-                if (pendingY > 0) ShellLayout.setRailAnchor(pendingY)
-                if (shellRoot.railActive !== pending)
-                    shellRoot.handleRail(pending)
-            }
+            if (pending !== "" && shellRoot.railActive !== pending)
+                shellRoot.handleRail(pending, pendingY)
         }
     }
 
     Component.onCompleted: {
         const y = leftRail.centerFor("mail")
-        if (y > 0) ShellLayout.setRailAnchor(y)
+        if (y > 0) ShellLayout.setRailAnchor(y, true)
     }
 
     LeftRail {
@@ -195,8 +214,7 @@ ShellRoot {
         active: shellRoot.railActive
         onTriggered: (id, centerY) => {
             railHoverTimer.stop()
-            ShellLayout.setRailAnchor(centerY)
-            shellRoot.handleRail(id)
+            shellRoot.handleRail(id, centerY)
         }
         onHovered: (id, centerY) => {
             railHoverTimer.pending = id
@@ -213,9 +231,7 @@ ShellRoot {
     IpcHandler {
         target: "rail"
         function open(id: string) {
-            const y = leftRail.centerFor(id)
-            if (y > 0) ShellLayout.setRailAnchor(y)
-            shellRoot.handleRail(id)
+            shellRoot.handleRail(id, leftRail.centerFor(id))
         }
     }
 

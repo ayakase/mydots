@@ -373,7 +373,7 @@ Scope {
         textProc.running = true
     }
 
-    function openWith(m) {
+    function openWith(m, instant) {
         root.mode = m
         root.title = m === "keys" ? "Keybinds" : "Clipboard"
         root.query = ""
@@ -390,7 +390,8 @@ Scope {
             root.indexThumbs(false)
         }
         if (m === "clipboard" && !cleanupProc.running) cleanupProc.running = true
-        life.show()
+        if (instant === true) life.showNow()
+        else life.show()
         inp.forceActiveFocus()
         Qt.inputMethod.reset()
     }
@@ -613,14 +614,6 @@ Scope {
             y: Math.max(ShellLayout.barInset,
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
-            Behavior on y {
-                enabled: life.progress > 0
-                NumberAnimation {
-                    duration: Motion.expressiveDefaultSpatial
-                    easing.type: Motion.spatialSpline
-                    easing.bezierCurve: Motion.emphasizedCurve
-                }
-            }
             x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
