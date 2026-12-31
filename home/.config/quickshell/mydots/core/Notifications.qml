@@ -33,7 +33,7 @@ Scope {
     property bool mouseTriggered: false
 
     readonly property int drawerEdge: 16
-    readonly property int drawerPanelW: 430
+    readonly property int drawerPanelW: 344
     readonly property int handleW: 17
     readonly property int handleH: 30
     readonly property real handleMaxScale: 1.5
@@ -548,7 +548,7 @@ Scope {
             onClicked: if (life.open) notif.hideHistory()
         }
 
-        RailBlobBackdrop {
+        RightPanelBackdrop {
             target: panel
         }
 
@@ -556,9 +556,16 @@ Scope {
             id: panel
 
             width: notif.drawerPanelW
-            height: parent.height - ShellLayout.barInset - ShellLayout.railBorder
-            y: ShellLayout.barInset
-            x: ShellLayout.railContentX - (notif.drawerPanelW + 16) * (1 - life.progress)
+
+
+            height: Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder) * 2 / 3)
+
+
+            y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
+
+
+            x: parent.width - ShellLayout.railBorder - notif.drawerPanelW
+                + (notif.drawerPanelW + ShellLayout.railBorder + 24) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
             color: "transparent"

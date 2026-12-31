@@ -59,7 +59,7 @@ Scope {
         { id: "light", label: "Light" }
     ]
 
-    readonly property int cardW: 440
+    readonly property int cardW: 352
     readonly property int pad: 18
     readonly property int contentW: root.cardW - root.pad * 2
 
@@ -522,7 +522,7 @@ Scope {
             onClicked: if (life.open) root.dismiss()
         }
 
-        RailBlobBackdrop {
+        RightPanelBackdrop {
             target: card
         }
 
@@ -530,9 +530,16 @@ Scope {
             id: card
 
             width: root.cardW
-            height: parent.height - ShellLayout.barInset - ShellLayout.railBorder
-            x: ShellLayout.railContentX - (root.cardW + 16) * (1 - life.progress)
-            y: ShellLayout.barInset
+
+
+            height: Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder) * 2 / 3)
+
+
+            y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
+
+
+            x: parent.width - ShellLayout.railBorder - root.cardW
+                + (root.cardW + ShellLayout.railBorder + 24) * (1 - life.progress)
             radius: ShellLayout.railCorner
             color: "transparent"
 

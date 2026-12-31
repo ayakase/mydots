@@ -11,7 +11,7 @@ import "../../../core"
 Scope {
     id: root
 
-    readonly property int panelW: 940
+    readonly property int panelW: 752
     readonly property int edge: 16
     readonly property string script: Qt.resolvedUrl("../../../scripts/cursor.py")
         .toString().replace("file://", "")
@@ -358,7 +358,7 @@ Scope {
             }
         }
 
-        RailBlobBackdrop {
+        RightPanelBackdrop {
             target: panel
         }
 
@@ -366,9 +366,16 @@ Scope {
             id: panel
 
             width: root.panelW
-            height: parent.height - ShellLayout.barInset - ShellLayout.railBorder
-            y: ShellLayout.barInset
-            x: ShellLayout.railContentX - (root.panelW + 16) * (1 - life.progress)
+
+
+            height: Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder) * 2 / 3)
+
+
+            y: ShellLayout.barInset + Math.round((parent.height - ShellLayout.barInset - ShellLayout.railBorder - height) / 2)
+
+
+            x: parent.width - ShellLayout.railBorder - root.panelW
+                + (root.panelW + ShellLayout.railBorder + 24) * (1 - life.progress)
             radius: ShellLayout.railCorner
             clip: true
             color: "transparent"

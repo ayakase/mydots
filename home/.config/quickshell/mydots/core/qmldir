@@ -25,4 +25,4 @@ AuraSection 1.0 AuraSection.qml
 ShellSystemTab 1.0 ShellSystemTab.qml
 LeftRail 1.0 LeftRail.qml
 RailSpace 1.0 RailSpace.qml
-RailBlobBackdrop 1.0 RailBlobBackdrop.qml
+RightPanelBackdrop 1.0 RightPanelBackdrop.qml

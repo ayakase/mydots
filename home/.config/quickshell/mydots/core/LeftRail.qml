@@ -32,7 +32,7 @@ PanelWindow {
     }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Top
+    WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-left-rail"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -119,6 +119,19 @@ PanelWindow {
                 direction: PathArc.Counterclockwise
             }
         }
+    }
+
+    // ── top-left logo ───────────────────────────────────────────────────
+    Image {
+        source: "../assets/cachyos-logo.png"
+        x: Math.round((ShellLayout.railWidth - 26) / 2)
+        y: 8
+        width: 26
+        height: 26
+        fillMode: Image.PreserveAspectFit
+        sourceSize.width: 64
+        sourceSize.height: 64
+        asynchronous: false
     }
 
     // ── rail buttons ────────────────────────────────────────────────────
