@@ -1,0 +1,10 @@
+BlobPhysics 1.0 BlobPhysics.qml
+BlobBackdrop 1.0 BlobBackdrop.qml
+BandSlot 1.0 BandSlot.qml
+BandDrop 1.0 BandDrop.qml
+BarPill 1.0 BarPill.qml
+BarSep 1.0 BarSep.qml
+BarWidget 1.0 BarWidget.qml
+BarScaffold 1.0 BarScaffold.qml
+BarSpace 1.0 BarSpace.qml
+WallpaperPanel 1.0 WallpaperPanel.qml

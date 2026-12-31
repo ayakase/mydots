@@ -14,7 +14,9 @@ QtObject {
         .toString().replace("file://", "")
 
     readonly property var barOptions: [
-        { id: "bar", label: "Top bar" }
+        { id: "main", label: "Main" },
+        { id: "compact", label: "Compact" },
+        { id: "pills", label: "Pills" }
     ]
 
     readonly property var launcherOptions: [
@@ -32,7 +34,7 @@ QtObject {
         { id: "dock", label: "Dock" }
     ]
 
-    property string bar: "bar"
+    property string bar: "main"
     property string launcher: "dial"
     property string power: "tiles"
     property string menu: "dock"
@@ -44,13 +46,20 @@ QtObject {
 
     property bool ready: false
 
-    // Top bar metrics follow the active bar.json variant. `barInset` is the
-    // exclusive zone reserved for the bar, `barHeight` the visual band height.
-    readonly property int barInset: BarConfig.activeHeight
-    readonly property int barHeight: BarConfig.activeHeight
+    // The active code-defined bar reports its band height when mounted.
+    // `barInset` is the exclusive zone reserved for the bar, `barHeight` the
+    // visual band height.
+    property int barHeight: 43
+    readonly property int barInset: root.barHeight
     // where tiled windows begin: bar exclusive zone + gaps_out (8) +
     // border_size (2). Overlays align their top edge to this.
     readonly property int windowTop: root.barInset + 10
+
+    function setBarHeight(h) {
+        const n = Math.round(Number(h))
+        if (!isFinite(n) || n < 20 || n > 120) return
+        if (n !== root.barHeight) root.barHeight = n
+    }
 
     function barLabel() { return root.labelOf(root.barOptions, root.bar) }
     function launcherLabel() { return root.labelOf(root.launcherOptions, root.launcher) }
@@ -131,6 +140,7 @@ QtObject {
                 if (s) {
                     const ok = (list, v) => !!list.find(o => o.id === v)
                     if (ok(root.barOptions, s.bar)) root.bar = s.bar
+                    else migrate = true
                     if (ok(root.launcherOptions, s.launcher)) root.launcher = s.launcher
                     else migrate = true
                     if (ok(root.powerOptions, s.power)) root.power = s.power

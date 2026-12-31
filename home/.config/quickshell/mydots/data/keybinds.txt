@@ -12,7 +12,6 @@ SUPER + SHIFT + C         Cursor panel
 SUPER + /                 This keybind sheet
 SUPER + U                 Shell menu (color + appearance)
 SUPER + T                 Terminal (kitty)
-SUPER + SHIFT + T         Edit top bar layout
 SUPER + L                 Lock (quickshell)
 CTRL + ALT + DELETE       Power / logout menu (quickshell)
 SUPER + DELETE            Exit this Hyprland session

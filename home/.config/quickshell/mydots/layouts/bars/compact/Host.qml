@@ -1,6 +1,7 @@
-// Host.qml — instantiates the top bar on every screen.
+// Host.qml — instantiates this code-defined bar on every screen.
 import QtQuick
 import Quickshell
+import "../shared"
 import "."
 
 Item {

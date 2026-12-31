@@ -88,10 +88,6 @@ ShellRoot {
     ImeOsd {}
     ShellMenu {
         id: shellMenu
-        onEditBar: {
-            shellMenu.dismiss()
-            BarEdit.openEditor()
-        }
     }
 
     // Central IPC routing: one handler per target no matter which layout
@@ -353,33 +349,20 @@ ShellRoot {
 
     IpcHandler {
         target: "bar"
-        function variant(id: string) { BarConfig.setActive(id) }
-        function reload() { BarConfig.reload() }
-        function editor() {
-            if (shellMenu.open) shellMenu.dismiss()
-            BarEdit.toggleEditor()
-        }
-        function apply() { BarEdit.applyDraft() }
-        function cancel() { BarEdit.cancel() }
+        function variant(id: string) { ShellLayout.setPart("bar", id) }
         function state(): string {
+            const variants = ShellLayout.barOptions.map(o => ({
+                id: o.id, label: o.label, active: o.id === ShellLayout.bar
+            }))
             return JSON.stringify({
-                active: BarConfig.activeId,
-                variants: BarConfig.variantList,
-                height: BarConfig.activeHeight,
-                style: BarConfig.activeStyle,
-                items: BarConfig.activeItems,
-                ready: BarConfig.ready,
-                error: BarConfig.lastError,
-                editorOpen: BarEdit.open,
-                editorState: BarEdit.open ? "open" : "hidden",
-                editorVariant: BarEdit.selectedVariant,
-                editorDirty: BarEdit.dirty,
-                previewing: BarConfig.previewing,
-                editing: BarConfig.editing
+                active: ShellLayout.bar,
+                variants: variants,
+                height: ShellLayout.barHeight,
+                ready: ShellLayout.ready
             })
         }
         function list(): string {
-            return BarConfig.variantList.map(v => v.id).join(",")
+            return ShellLayout.barOptions.map(v => v.id).join(",")
         }
     }
 

@@ -20,8 +20,6 @@ Scope {
     readonly property string scriptPath: Qt.resolvedUrl("../scripts/state.py")
         .toString().replace("file://", "")
 
-    signal editBar()
-
     property string scrollTarget: "top"
     property string tab: "color"
     property real tabSlide: 0
@@ -52,7 +50,7 @@ Scope {
         ? ["colours", "custom", "aura"]
         : ["colours", "custom"]
     readonly property var appearanceSections: [
-        "overlay", "bar", "baredit", "launcher", "power", "wallpaper"
+        "overlay", "bar", "launcher", "power", "wallpaper"
     ]
     readonly property var baseChoices: [
         { id: "dark", label: "Dark" },
@@ -102,7 +100,7 @@ Scope {
     }
 
     function optionListFor(part) {
-        if (part === "bar") return BarConfig.variantList
+        if (part === "bar") return ShellLayout.barOptions
         if (part === "launcher") return ShellLayout.launcherOptions
         if (part === "power") return ShellLayout.powerOptions
         return []
@@ -111,11 +109,8 @@ Scope {
     function currentOptionIndex(part) {
         const list = root.optionListFor(part)
         if (!list || list.length === 0) return 0
-        if (part === "bar") {
-            const active = list.findIndex(o => o.active)
-            return active >= 0 ? active : 0
-        }
-        const cur = part === "launcher" ? ShellLayout.launcher : ShellLayout.power
+        const cur = part === "bar" ? ShellLayout.bar
+            : (part === "launcher" ? ShellLayout.launcher : ShellLayout.power)
         const idx = list.findIndex(o => o.id === cur)
         return idx >= 0 ? idx : 0
     }
@@ -147,7 +142,7 @@ Scope {
         }
         if (root.focusArea === "overlay") root.scrollToItem(overlayAnchor)
         else if (root.focusArea === "wallpaper") root.scrollToItem(wallpaperAnchor)
-        else if (root.focusArea === "bar" || root.focusArea === "baredit")
+        else if (root.focusArea === "bar")
             root.scrollToItem(barAnchor)
         else root.scrollToItem(layoutStart)
     }
@@ -181,9 +176,6 @@ Scope {
         } else if (area === "wallpaper") {
             root.focusArea = "wallpaper"
             root.focusIndex = index !== undefined ? index : root.currentWallpaperIndex()
-        } else if (area === "baredit") {
-            root.focusArea = "baredit"
-            root.focusIndex = 0
         } else if (area === "bar" || area === "launcher" || area === "power") {
             root.focusArea = area
             root.focusIndex = index !== undefined ? index : root.currentOptionIndex(area)
@@ -212,12 +204,6 @@ Scope {
     }
 
     function commitLayout(part, id, index) {
-        if (part === "bar") {
-            BarConfig.setActive(id)
-            root.focusArea = "bar"
-            root.focusIndex = index !== undefined ? index : root.currentOptionIndex("bar")
-            return
-        }
         ShellLayout.setPart(part, id)
         root.focusArea = part
         root.focusIndex = index !== undefined ? index : root.currentOptionIndex(part)
@@ -273,8 +259,6 @@ Scope {
     function activateFocus() {
         if (root.focusArea === "overlay") {
             OverlayPrefs.toggle()
-        } else if (root.focusArea === "baredit") {
-            root.editBar()
         } else if (root.focusArea === "colours") {
             if (root.cursor >= 0) root.commitPalette(root.paletteItems[root.cursor])
         } else if (root.focusArea === "custom") {
@@ -989,7 +973,7 @@ Scope {
                                     }
                                 }
 
-                                // ── bar variants (bar.json) ────────────
+                                // ── bar layouts (layouts/bars/*) ───────
                                 Rectangle {
                                     id: barAnchor
 
@@ -1009,7 +993,7 @@ Scope {
                                         spacing: 8
 
                                         Text {
-                                            text: "BAR VARIANTS"
+                                            text: "BARS"
                                             color: Theme.muted
                                             font.family: Theme.font
                                             font.pixelSize: 9
@@ -1018,7 +1002,7 @@ Scope {
                                         }
                                         Item { Layout.fillWidth: true }
                                         Text {
-                                            text: BarConfig.activeId || ""
+                                            text: ShellLayout.bar
                                             color: Theme.accent
                                             font.family: Theme.font
                                             font.pixelSize: 9
@@ -1034,7 +1018,7 @@ Scope {
                                         spacing: 6
 
                                         Repeater {
-                                            model: BarConfig.variantList
+                                            model: ShellLayout.barOptions
 
                                             delegate: Rectangle {
                                                 id: barVarTile
@@ -1042,7 +1026,7 @@ Scope {
                                                 required property var modelData
                                                 required property int index
 
-                                                readonly property bool on: barVarTile.modelData.active
+                                                readonly property bool on: ShellLayout.bar === barVarTile.modelData.id
                                                 readonly property bool focused: root.focusArea === "bar"
                                                     && root.focusIndex === barVarTile.index
                                                 readonly property bool hot: barVarTile.focused
@@ -1101,147 +1085,6 @@ Scope {
                                                         barVarTile.modelData.id, barVarTile.index)
                                                 }
                                             }
-                                        }
-                                    }
-
-                                    Rectangle {
-                                        id: barEditorButton
-
-                                        readonly property bool hot: root.focusArea === "baredit"
-                                            || barEditMouse.containsMouse
-
-                                        width: parent.width
-                                        height: 34
-                                        radius: 10
-                                        color: root.focusArea === "baredit"
-                                            ? Theme.alpha(Theme.accent, 0.28)
-                                            : (barEditorButton.hot
-                                                ? Theme.alpha(Theme.mix(Theme.bg, Theme.accent, 0.34), 0.94)
-                                                : Theme.alpha(Theme.fg, 0.035))
-                                        border.width: 1
-                                        border.color: root.focusArea === "baredit"
-                                            ? Theme.accent
-                                            : (barEditorButton.hot ? Theme.accent : Theme.line)
-
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 10
-                                            anchors.rightMargin: 10
-                                            spacing: 6
-                                            Text {
-                                                text: "󰀻"
-                                                color: Theme.accent
-                                                font.family: Theme.font
-                                                font.pixelSize: 12
-                                            }
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: "Edit bar layout…"
-                                                color: Theme.fg
-                                                font.family: Theme.font
-                                                font.pixelSize: 10
-                                                font.bold: barEditorButton.hot
-                                            }
-                                            Text {
-                                                text: "drag & drop"
-                                                color: Theme.dim
-                                                font.family: Theme.font
-                                                font.pixelSize: 9
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            id: barEditMouse
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.editBar()
-                                        }
-                                    }
-                                }
-
-                                // ── active variant style ───────────────
-                                Rectangle {
-                                    id: barStyleSection
-
-                                    width: parent.width
-                                    height: barStyleCol.implicitHeight + 20
-                                    radius: 11
-                                    color: Theme.alpha(Theme.fg, 0.025)
-                                    border.width: 1
-                                    border.color: Theme.line
-
-                                    Column {
-                                        id: barStyleCol
-
-                                        x: 10
-                                        y: 10
-                                        width: parent.width - 20
-                                        spacing: 2
-
-                                        RowLayout {
-                                            width: parent.width
-                                            height: 20
-                                            spacing: 8
-                                            Text {
-                                                text: "BAR STYLE"
-                                                color: Theme.muted
-                                                font.family: Theme.font
-                                                font.pixelSize: 9
-                                                font.bold: true
-                                                font.letterSpacing: 1.4
-                                            }
-                                            Item { Layout.fillWidth: true }
-                                            Text {
-                                                text: "applies to “"
-                                                    + (BarConfig.variantList.find(v => v.active)
-                                                        ? BarConfig.variantList.find(v => v.active).label
-                                                        : BarConfig.activeId) + "”"
-                                                color: Theme.dim
-                                                font.family: Theme.font
-                                                font.pixelSize: 9
-                                            }
-                                        }
-
-                                        SliderRow {
-                                            width: parent.width
-                                            label: "Height"
-                                            value: Number(BarConfig.activeStyle.height || 42)
-                                            valueText: Math.round(value) + " px"
-                                            min: 24; max: 96; step: 1
-                                            onEdited: (v) => BarConfig.updateActiveStyle("height", Math.round(v))
-                                        }
-                                        SliderRow {
-                                            width: parent.width
-                                            label: "Edge inset"
-                                            value: Number(BarConfig.activeStyle.edgeInset || 0)
-                                            valueText: Math.round(value) + " px"
-                                            min: 0; max: 120; step: 1
-                                            onEdited: (v) => BarConfig.updateActiveStyle("edgeInset", Math.round(v))
-                                        }
-                                        SliderRow {
-                                            width: parent.width
-                                            label: "Item spacing"
-                                            value: Number(BarConfig.activeStyle.spacing || 0)
-                                            valueText: Math.round(value) + " px"
-                                            min: 0; max: 24; step: 1
-                                            onEdited: (v) => BarConfig.updateActiveStyle("spacing", Math.round(v))
-                                        }
-                                        SliderRow {
-                                            width: parent.width
-                                            label: "Section gap"
-                                            value: Number(BarConfig.activeStyle.sectionGap || 0)
-                                            valueText: Math.round(value) + " px"
-                                            min: 0; max: 32; step: 1
-                                            onEdited: (v) => BarConfig.updateActiveStyle("sectionGap", Math.round(v))
-                                        }
-                                        SliderRow {
-                                            width: parent.width
-                                            label: "Panel radius"
-                                            value: Number(BarConfig.activeStyle.panelRadius || 0)
-                                            valueText: Math.round(value) + " px"
-                                            min: 0; max: 52; step: 1
-                                            onEdited: (v) => BarConfig.updateActiveStyle("panelRadius", Math.round(v))
                                         }
                                     }
                                 }

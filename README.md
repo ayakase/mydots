@@ -21,10 +21,11 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   Hyprcursor theme picker, size slider, live cursor playground, Hyprland
   cursor behaviour switches, and one-click import/conversion of Windows
   `.cur`/`.ani` cursor sets.
-- Customizable data-driven top bar: multiple style variants in `bar.json`
-  share the same widget set, with reorderable items, separators, fixed/flex
-  spacers and optional centre-pinned items. `Super + U` → **Appearance**
-  switches variants and style, or opens the drag-and-drop bar editor.
+- Code-defined top bar layouts: each bar is its own small modular QML file
+  under `layouts/bars/<id>/` sharing `BarScaffold`, `BarWidget`, `BarPill`,
+  separators and the widget/panel registry. Ships with `main`, `compact` and
+  a multi-pill `pills` example. `Super + U` → **Appearance** switches the
+  active bar (only the active bar is instantiated).
 - Launchers: **Dial** and **Grid**.
 - Power menus: **Tiles**, **Circles**, and **List**.
 - `Super + U` panel with two tabs: **Color** and **Appearance**.
@@ -104,7 +105,6 @@ The full list is in
 | `Super + Shift + C` | cursor settings drawer |
 | `Super + U` | shell settings panel |
 | `Super + Shift + U` | next shell settings tab (while open) |
-| `Super + Shift + T` | edit the top bar layout |
 | `Super + Shift + W` | wallpaper picker |
 | `Super + Return` / `Super + T` | terminal |
 | `Super + L` | lock screen |
@@ -117,8 +117,8 @@ The full list is in
 
 - **Color**: palette presets, custom dark/light base with accent colour, and
   Aura keyboard lighting when available.
-- **Appearance**: Panel overlay, top bar variants and style, bar editor,
-  launcher, power menu, and wallpaper style.
+- **Appearance**: Panel overlay, top bar layout, launcher, power menu, and
+  wallpaper style.
 
 Hardware and pointer controls (screen brightness, keyboard backlight, output
 and microphone volume, mouse speed, touchpad speed/scroll, natural scroll, tap
@@ -132,52 +132,33 @@ Keyboard controls:
 - `Enter`: apply or toggle.
 - `Esc`: close. Clicking a tab works too.
 
-## Top bar editor and `bar.json`
+## Top bar layouts
 
-The top bar is one active variant at a time, rendered from
-`~/.config/quickshell/mydots/bar.json`:
+The top bar is code-defined, one active layout at a time. Each layout lives in
+`~/.config/quickshell/mydots/layouts/bars/<id>/` (`Bar.qml` + `Host.qml`) and
+is mounted only while active; `ShellLayout.bar` (persisted via
+`scripts/state.py`) selects it. Shipped layouts:
 
-- `active` names the variant shown on the bar.
-- `variants.<id>` holds a `label`, `style` (`height`, `edgeInset`, `spacing`,
-  `sectionGap`, `panelRadius`) and flat ordered `items` list.
-- Items are widgets from `WidgetRegistry.qml`, `separator`, or `spacer`
-  (`flex: N` for weighted leftover space, or `width: N` for a fixed gap).
-  Widgets can set `pin: "center"` to sit at the true screen centre, and
-  `visible: false` to hide without removing them. Spacer flex and width are
-  mutually exclusive.
-- Dropdown panels are generated from the item list, so a widget added in a
-  variant gets its own panel id automatically. Only the active variant
-  instantiates widgets (no duplicate polling for hidden variants).
+- `main` — default 43px flat band, specs/network/opencode on the left,
+  workspaces centred, quick controls and tray on the right.
+- `compact` — slimmer 36px bar with only network/opencode, workspaces, mail
+  and quick controls.
+- `pills` — example multi-pill layout using bordered `BarPill` groups.
 
-Open the editor with **`Super + Shift + T`** or from **`Super + U` →
-Appearance → Edit bar layout…**:
+Shared building blocks live in `layouts/bars/shared/`:
 
-- Edit mode edits the **real top bar in place** with no overlay copy and no
-  placeholders: the bar stays exactly as it was (no animation), its widget
-  hover/click actions are suspended, and transparent drag handles/highlights
-  are laid over its items. The editor panel slides down from under the bar.
-- Drag items directly along the top bar to reorder them, or drag from **Add
-  items** in the panel up onto the bar to insert at a position. Click an item
-  to inspect it: centre pin, visibility, spacer width/flex, move left/right,
-  or remove. Drag an item down to **Drop to remove** near the panel header to
-  delete it. Pinned items stay at the true screen centre and the rest split
-  left/right; if the layout is wider than the screen the panel warns that
-  items may clip.
-- Manage variants with **New variant**, rename field, **Use** (make active)
-  and ×; selecting a variant also makes it the active bar shown on top.
-  Every drag-and-drop, add/remove, pin/visibility change and style slider
-  updates the real bar draft live; `bar.json` is not touched until you commit.
-- **Reset** restores the layout and positions from when the editor was opened
-  (staying in edit mode); **Cancel**, `Esc` or clicking the dimmed backdrop
-  restores the previous config and closes the editor without writing the
-  file.
-- **Apply** validates the draft, atomically writes `bar.json` through
-  `scripts/bar-config.py`, closes the editor and leaves the bar on the
-  applied layout.
-- `Ctrl+Return` / `Ctrl+S` apply. Empty variants are rejected with an inline
-  error (the live draft stays active so you can fix it). If the file is
-  edited by hand, the file watcher reloads it automatically; an invalid edit
-  keeps the last good config and reports the problem via `bar state`.
+- `BarScaffold` — layer-shell surface, merged blob backdrop, panel hosting,
+  input mask, notification/mail actions; each bar sets `bandHeight`,
+  `edgeInset`, spacing, `panelRadius` and colours.
+- `BarPill` — optional rounded container with border/fill/radius/padding so a
+  bar can group widgets into its own island/pill style.
+- `BarWidget` — mounts a widget by `type` from `WidgetRegistry.qml`, wires
+  its dropdown panel automatically and dispatches click/wheel actions.
+- `BarSep`, `BarSpace`, `BandDrop`, `BlobBackdrop`, panel and widget modules.
+
+To create another bar, copy `layouts/bars/main/` to a new id, adjust its QML
+composition and register the id in `ShellLayout.qml` `barOptions`. Save the
+file and Quickshell reloads live; no schema or config file is involved.
 
 Useful IPC commands:
 
@@ -186,9 +167,6 @@ qs -c mydots ipc call bar state
 qs -c mydots ipc call bar list
 qs -c mydots ipc call bar variant compact
 qs -c mydots ipc call bar variant main
-qs -c mydots ipc call bar reload
-qs -c mydots ipc call bar editor
-qs -c mydots ipc call bar cancel
 ```
 
 ## Mail (Gmail IMAP)
@@ -364,9 +342,9 @@ Runtime files:
 - Palettes: `.config/quickshell/mydots/palettes/palettes.json`
   (`violet`, `cyan`, `green`, `blue`, `teal`, `lime`, `pink`, `magenta`,
   `peach`, `custom`).
-- Layout ids: `bar`, `dial` / `grid`, `tiles` / `circles` / `list`, `dock`.
-- Top bar variants/style: `.config/quickshell/mydots/bar.json` (edited by the
-  bar editor or by hand; helper `scripts/bar-config.py`).
+- Layout ids: `main` / `compact` / `pills` bars, `dial` / `grid`, `tiles` /
+  `circles` / `list`, `dock`.
+- Top bar layouts: `.config/quickshell/mydots/layouts/bars/<id>/`.
 - Wallpaper style ids: `arc`, `slats`, `hanging`, `strip`.
 - Hyprland config: `.config/hypr/hyprland.lua`.
 - Keybind sheet source: `.config/quickshell/mydots/data/keybinds.txt`.
@@ -382,7 +360,6 @@ qs -c mydots ipc call theme tab color
 qs -c mydots ipc call theme state
 qs -c mydots ipc call bar state
 qs -c mydots ipc call bar variant compact
-qs -c mydots ipc call bar editor
 qs -c mydots ipc call layout list
 qs -c mydots ipc call system state
 qs -c mydots ipc call panels toggle quick
@@ -402,16 +379,16 @@ home/.config/hypr/                 Hyprland, hypridle, hyprsunset config
 home/.config/kitty/                kitty config and palette
 home/.config/quickshell/mydots/
     shell.qml                      Quickshell entry point
-    bar.json                       top bar variants, style and item order
     core/                          shared QML state, theme, shell surfaces
-    layouts/bars/bar/              data-driven bar, dropdown panels, editor,
-                                   wallpaper picker
+    layouts/bars/<id>/             code-defined top bars (main, compact, pills)
+    layouts/bars/shared/           BarScaffold, BarPill, BarWidget, widgets,
+                                   dropdown panels and wallpaper picker
     layouts/launchers/             dial, grid
     layouts/power/                 tiles, circles, list
     layouts/menus/dock/            clipboard and keybind drawer
     palettes/palettes.json         palette presets
-    scripts/                       state.py, bar-config.py, stats, wallpaper,
-                                   aura, helpers
+    scripts/                       state.py, stats, wallpaper, aura, mail,
+                                   cursor, helpers
     data/keybinds.txt              keybind sheet data
 home/.config/zsh/                  zsh bootstrap, aliases, functions
 home/.local/bin/                   user scripts
