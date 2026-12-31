@@ -11,8 +11,11 @@ QtObject {
     // driven by the panel: shown during opening/open/closing
     property bool active: false
     property point center: Qt.point(0, 0)
-    // deform amount 0.15 * scale 1 / 10000
-    property real deformScale: 0.15 / 10000
+    // Tuned below the top bar's raw scale: rail panels travel their full
+    // width (~820-980px) horizontally, so the same scale produces ~2-4x the
+    // absolute stretch of a top-bar dropdown and reads as far springier.
+    // 0.04 matches the top bar's on-screen stretch amplitude for these widths.
+    property real deformScale: 0.04 / 10000
 
     // symmetric 2x2 deformation matrix components
     property real m00: 1
