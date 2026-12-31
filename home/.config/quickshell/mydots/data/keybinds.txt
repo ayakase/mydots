@@ -8,6 +8,7 @@ SUPER + TAB               Window switcher (quickshell)
 SUPER + V                 Clipboard history
 SUPER + N                 Notification history
 SUPER + M                 Mail panel
+SUPER + SHIFT + C         Cursor panel
 SUPER + /                 This keybind sheet
 SUPER + U                 Shell menu (color + appearance)
 SUPER + T                 Terminal (kitty)

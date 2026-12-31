@@ -17,6 +17,10 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 - Right-side **Mail** drawer (like the clipboard drawer): merged recent mail
   from every Gmail account with search, account filters and a full message
   preview, OTP copy, mark read/unread, and open-in-Gmail.
+- Right-side **Cursor** drawer (`Super + Shift + C`): global XCursor /
+  Hyprcursor theme picker, size slider, live cursor playground, Hyprland
+  cursor behaviour switches, and one-click import/conversion of Windows
+  `.cur`/`.ani` cursor sets.
 - Customizable data-driven top bar: multiple style variants in `bar.json`
   share the same widget set, with reorderable items, separators, fixed/flex
   spacers and optional centre-pinned items. `Super + U` → **Appearance**
@@ -97,6 +101,7 @@ The full list is in
 | `Super + N` | notification history |
 | `Super + /` | keybind sheet |
 | `Super + M` | mail drawer |
+| `Super + Shift + C` | cursor settings drawer |
 | `Super + U` | shell settings panel |
 | `Super + Shift + U` | next shell settings tab (while open) |
 | `Super + Shift + T` | edit the top bar layout |
@@ -250,6 +255,44 @@ qs -c mydots ipc call mail refresh
 ```
 
 Daemon log: `~/.local/state/mydots/maild.log`.
+
+## Cursor settings (`Super + Shift + C`)
+
+Opens a right-side drawer (same surface as Clipboard/Mail) for the global
+cursor configuration — no per-app profiles:
+
+- **Themes**: lists installed XCursor/Hyprcursor themes from
+  `~/.local/share/icons`, `~/.icons` and `/usr/share/icons` (with badges for
+  XC/HP and user/system source). Click a theme to apply it live and persist
+  `XCURSOR_THEME`, `XCURSOR_SIZE` and `HYPRCURSOR_SIZE` in
+  `~/.config/hypr/hyprland.lua`. **Reset** returns to `Bibata-Modern-Ice`
+  at 24 px.
+- **Preview playground**: hover or drag real test zones — text/I-beam, link
+  pointer, move, wait, progress, crosshair, forbidden, resize edges/corners,
+  and a draggable grab/grabbing pill — to see the active system cursor in
+  context.
+- **Size & behaviour**: size slider (16–64 px), hide cursor after inactivity
+  (0 = off), hide while typing, and Hyprcursor enable toggle. Options are
+  applied live via `hyprctl eval` and saved in a managed `hl.config` block in
+  `hyprland.lua`.
+- **Import Windows cursors**: pick a `.zip`, folder, or single `.cur`/`.ani`
+  from `~/Downloads`, or paste a path. The set is converted in pure Python
+  into `~/.local/share/icons/mydots-<name>/` (first frame for `.ani`; missing
+  shapes inherit the active theme), mapped to XCursor shape names, and
+  applied immediately. Imported themes are local only — not part of the repo.
+  Check each cursor pack's license before use.
+
+CLI equivalents (`scripts/cursor.py`):
+
+```bash
+python3 ~/.config/quickshell/mydots/scripts/cursor.py state
+python3 ~/.config/quickshell/mydots/scripts/cursor.py set \
+  '{"theme":"Sweet-cursors","size":28,"options":{"hide_on_key_press":false,"inactive_timeout":0,"enable_hyprcursor":true}}'
+python3 ~/.config/quickshell/mydots/scripts/cursor.py reset
+python3 ~/.config/quickshell/mydots/scripts/cursor.py sources
+python3 ~/.config/quickshell/mydots/scripts/cursor.py import /path/to/cursors.zip
+qs -c mydots ipc call cursor toggle
+```
 
 ## Launchers, dock, and wallpaper
 

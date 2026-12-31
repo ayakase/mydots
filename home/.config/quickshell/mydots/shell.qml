@@ -67,6 +67,13 @@ ShellRoot {
         ready: ShellLayout.ready
         target: "mail"
     }
+    SurfaceHost {
+        id: cursorHost
+        kind: "cursor"
+        folder: "menus"
+        ready: ShellLayout.ready
+        target: "cursor"
+    }
 
     LockScreen {}
     Notifications {}
@@ -305,6 +312,33 @@ ShellRoot {
                 accounts: MailState.accounts,
                 panelOpen: !!(ms && ms.open),
                 panelShown: !!(ms && ms.shown)
+            })
+        }
+    }
+
+    IpcHandler {
+        target: "cursor"
+        function toggle() {
+            const s = cursorHost.surface
+            if (!s || !s.hosted) return
+            if (s.open && s.mode === "cursor") s.dismiss()
+            else s.openWith("cursor")
+        }
+        function open() {
+            const s = cursorHost.surface
+            if (s && s.hosted) s.openWith("cursor")
+        }
+        function close() { const s = cursorHost.surface; if (s) s.dismiss() }
+        function state(): string {
+            const s = cursorHost.surface
+            return JSON.stringify({
+                open: !!(s && s.open),
+                shown: !!(s && s.shown),
+                ready: !!(s && s.ready),
+                theme: s ? s.theme : "",
+                size: s ? s.size : 0,
+                themes: s && s.themes ? s.themes.length : 0,
+                error: s ? s.errorText : ""
             })
         }
     }
