@@ -104,7 +104,12 @@ QtObject {
         }
 
         const stretch = 1 + Math.min(speed * root.deformScale, 0.35)
-        const compress = 1 / stretch
+        // Rail panels are much taller than top-bar popouts are wide: using
+        // 1/stretch on the perpendicular axis squashes the whole height
+        // visibly (the "vertical bounce" on screen). Stretch along motion
+        // only and leave the cross-axis untouched, matching the top bar's
+        // gentle feel instead of amplifying it on the long axis.
+        const compress = 1
         let target00 = 1
         let target01 = 0
         let target11 = 1
