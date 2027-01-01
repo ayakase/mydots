@@ -22,9 +22,9 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   CachyOS logo in the top-left corner. The sidebar is 80% of its old width
   (48px) and embeds three compact vertical hardware fader cards stacked
   vertically directly on the bar (brightness, keyboard backlight, volume;
-  full-width drag zones, click/wheel, live value readout, tinted gradient
-  cards with scale ticks and knob halo on hover/drag, volume icon toggles
-  mute). Sidebar panels keep
+  full-width drag zones, click/wheel, live value readout, borderless tracks
+  with scale ticks and knob halo on hover/drag, volume icon toggles mute).
+  Sidebar panels keep
   their own widths, are 2/3 screen height, and
   track the currently hovered sidebar icon vertically (like Caelestia's
   currentCenter popouts). Switching hover targets keeps the panel open,

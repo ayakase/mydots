@@ -206,7 +206,7 @@ PanelWindow {
 
         Column {
             Layout.alignment: Qt.AlignHCenter
-            spacing: 6
+            spacing: 10
 
             RailFader {
                 width: 46
@@ -381,33 +381,9 @@ PanelWindow {
             if (v !== fader.value) fader.edited(v)
         }
 
-        // tinted glass card + accent wash that blooms on hover / drag
-        Rectangle {
-            anchors.fill: parent
-            radius: 14
-            color: Theme.alpha(fader.accent, fader.active ? 0.075 : 0.035)
-            border.width: 1
-            border.color: Theme.alpha(fader.accent, fader.active ? 0.46 : 0.17)
-
-            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
-            Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.margins: 1
-            radius: 13
-            opacity: fader.active ? 1 : 0.55
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Theme.alpha(fader.accent, fader.muted ? 0.14 : 0.16) }
-                GradientStop { position: 0.5; color: Theme.alpha(fader.accent, 0.04) }
-                GradientStop { position: 1.0; color: Theme.alpha(fader.accent, 0.0) }
-            }
-            Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
-        }
-
-        // icon badge at the top
-        Rectangle {
+        // bare icon at the top — no card or badge background, matching the
+        // rest of the sidebar buttons
+        Item {
             id: iconBadge
 
             anchors.top: parent.top
@@ -415,20 +391,16 @@ PanelWindow {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 24
             height: 24
-            radius: 8
-            color: Theme.alpha(fader.accent, fader.active ? 0.24 : 0.13)
-            border.width: 1
-            border.color: Theme.alpha(fader.accent, fader.active ? 0.55 : 0.25)
-
-            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
-            Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
             Text {
                 anchors.centerIn: parent
                 text: fader.icon
-                color: fader.muted ? Theme.red : fader.accent
+                color: fader.active ? fader.accent
+                    : (fader.muted ? Theme.red : Theme.muted)
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 14
+
+                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
             }
 
             MouseArea {
