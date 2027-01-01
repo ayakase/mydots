@@ -210,8 +210,9 @@ PanelWindow {
 
             RailFader {
                 width: 46
-                height: 206
+                height: 216
                 icon: "󰃠"
+                segments: 4
                 accent: Theme.yellow
                 value: root.brightness
                 min: 1
@@ -231,8 +232,9 @@ PanelWindow {
             RailFader {
                 visible: root.kbdMax > 0
                 width: 46
-                height: 206
+                height: 216
                 icon: "󰌌"
+                segments: Math.max(2, root.kbdMax)
                 accent: Theme.teal
                 value: root.kbdLevel
                 min: 0
@@ -251,16 +253,17 @@ PanelWindow {
 
             RailFader {
                 width: 46
-                height: 206
+                height: 216
                 icon: root.volMuted ? "󰝟" : "󰕾"
                 accent: root.volMuted ? Theme.red : Theme.accent
                 muted: root.volMuted
                 clickableIcon: true
+                segments: 4
                 value: root.volume
                 min: 0
                 max: 100
                 step: 1
-                valueText: Math.round(root.volume) + "%"
+                valueText: root.volMuted ? "Muted" : (Math.round(root.volume) + "%")
                 onEdited: (v) => {
                     const n = Math.round(v)
                     root.volume = n
@@ -340,6 +343,7 @@ PanelWindow {
         property real min: 0
         property real max: 100
         property real step: 1
+        property int segments: 4
         property color accent: Theme.accent
         property bool muted: false
         property bool clickableIcon: false
@@ -377,84 +381,114 @@ PanelWindow {
             if (v !== fader.value) fader.edited(v)
         }
 
+        // tinted glass card + accent wash that blooms on hover / drag
         Rectangle {
             anchors.fill: parent
-            radius: 13
-            color: Theme.alpha(fader.accent, fader.active ? 0.11 : 0.055)
+            radius: 14
+            color: Theme.alpha(fader.accent, fader.active ? 0.075 : 0.035)
             border.width: 1
-            border.color: Theme.alpha(fader.accent, fader.active ? 0.38 : 0.16)
+            border.color: Theme.alpha(fader.accent, fader.active ? 0.46 : 0.17)
 
             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
             Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
         }
 
-        RowLayout {
-            id: header
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 1
+            radius: 13
+            opacity: fader.active ? 1 : 0.55
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Theme.alpha(fader.accent, fader.muted ? 0.14 : 0.16) }
+                GradientStop { position: 0.5; color: Theme.alpha(fader.accent, 0.04) }
+                GradientStop { position: 1.0; color: Theme.alpha(fader.accent, 0.0) }
+            }
+            Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
+        }
+
+        // icon badge at the top
+        Rectangle {
+            id: iconBadge
 
             anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.topMargin: 6
-            anchors.leftMargin: 6
-            anchors.rightMargin: 6
-            spacing: 2
+            anchors.topMargin: 7
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 24
+            height: 24
+            radius: 8
+            color: Theme.alpha(fader.accent, fader.active ? 0.24 : 0.13)
+            border.width: 1
+            border.color: Theme.alpha(fader.accent, fader.active ? 0.55 : 0.25)
 
-            Item {
-                Layout.preferredWidth: 16
-                Layout.preferredHeight: 16
-
-                Text {
-                    anchors.centerIn: parent
-                    text: fader.icon
-                    color: fader.active ? fader.accent
-                        : (fader.muted ? Theme.alpha(Theme.red, 0.85) : Theme.muted)
-                    font.family: Theme.font
-                    font.pixelSize: 12
-
-                    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
-                }
-
-                MouseArea {
-                    id: iconMouse
-
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: fader.clickableIcon ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    onClicked: if (fader.clickableIcon) fader.iconClicked()
-                }
-            }
-
-            Item { Layout.fillWidth: true }
+            Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+            Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
 
             Text {
-                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
-                text: fader.valueText
-                color: fader.muted ? Theme.muted : fader.accent
+                anchors.centerIn: parent
+                text: fader.icon
+                color: fader.muted ? Theme.red : fader.accent
                 font.family: Theme.font
-                font.pixelSize: 8
-                font.bold: true
+                font.pixelSize: 13
             }
+
+            MouseArea {
+                id: iconMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: fader.clickableIcon ? Qt.PointingHandCursor : Qt.ArrowCursor
+                onClicked: if (fader.clickableIcon) fader.iconClicked()
+            }
+        }
+
+        Text {
+            id: valueLabel
+
+            anchors.top: iconBadge.bottom
+            anchors.topMargin: 3
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: fader.valueText
+            color: fader.muted ? Theme.red : fader.accent
+            font.family: Theme.font
+            font.pixelSize: 9
+            font.bold: true
         }
 
         Item {
             id: gauge
 
-            anchors.top: header.bottom
-            anchors.topMargin: 4
+            anchors.top: valueLabel.bottom
+            anchors.topMargin: 6
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 10
+
+            // scale ticks behind the rail
+            Repeater {
+                model: Math.max(0, fader.segments - 1)
+                delegate: Rectangle {
+                    required property int index
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: gauge.height * (1 - (index + 1) / fader.segments)
+                    width: 22
+                    height: 1
+                    radius: 0.5
+                    color: Theme.alpha(Theme.fg, 0.07)
+                }
+            }
 
             Rectangle {
                 id: track
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 0
-                width: 5
+                width: 6
                 height: parent.height
-                radius: 2.5
-                color: Theme.alpha(Theme.fg, 0.08)
+                radius: 3
+                color: Theme.alpha(Theme.fg, 0.075)
+                border.width: 1
+                border.color: Theme.alpha(Theme.fg, 0.05)
             }
 
             Rectangle {
@@ -462,15 +496,34 @@ PanelWindow {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: knob.y + knob.height / 2
-                width: 5
+                width: 6
                 height: Math.max(0, gauge.height - y)
-                radius: 2.5
+                radius: 3
                 opacity: fader.muted ? 0.35 : 1
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: fader.accent }
-                    GradientStop { position: 1.0; color: Theme.alpha(fader.accent, 0.45) }
+                    GradientStop { position: 0.55; color: Theme.alpha(fader.accent, 0.82) }
+                    GradientStop { position: 1.0; color: Theme.alpha(fader.accent, 0.42) }
                 }
                 Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
+            }
+
+            // layered halos around the knob (soft glow without blur cost)
+            Rectangle {
+                anchors.centerIn: knob
+                width: 32
+                height: 32
+                radius: 16
+                color: Theme.alpha(fader.accent, fader.active ? 0.10 : 0.0)
+                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+            }
+            Rectangle {
+                anchors.centerIn: knob
+                width: 24
+                height: 24
+                radius: 12
+                color: Theme.alpha(fader.accent, fader.active ? 0.18 : 0.0)
+                Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
             }
 
             Rectangle {
@@ -478,13 +531,13 @@ PanelWindow {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: (gauge.height - height) * (1 - fader.ratio)
-                width: 14
-                height: 14
-                radius: 7
-                color: Theme.bg
+                width: 16
+                height: 16
+                radius: 8
+                color: fader.accent
                 border.width: 2
-                border.color: fader.accent
-                scale: fader.dragging || fader.active ? 1.15 : 1.0
+                border.color: Theme.alpha(Theme.bg, 0.55)
+                scale: fader.dragging || fader.active ? 1.14 : 1.0
 
                 Behavior on scale {
                     NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
@@ -495,8 +548,8 @@ PanelWindow {
                     width: 4
                     height: 4
                     radius: 2
-                    color: fader.accent
-                    opacity: fader.muted ? 0.4 : 1
+                    color: Theme.bg
+                    opacity: fader.muted ? 0.55 : 0.9
                 }
             }
 
