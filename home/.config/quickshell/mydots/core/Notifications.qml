@@ -583,8 +583,21 @@ Scope {
             clip: true
             color: "transparent"
 
-            Item {
-                id: contentPivot
+            Loader {
+                id: contentLoader
+                anchors.fill: parent
+                active: life.shown
+                asynchronous: false
+                opacity: life.open ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.dur(Motion.normal)
+                        easing.type: Motion.enter
+                    }
+                }
+                sourceComponent: Component {
+                    Item {
+                        id: contentPivot
                 x: panel.width / 2
                 y: panel.height / 2
                 transform: Matrix4x4 {
@@ -871,6 +884,8 @@ Scope {
             }
                 }
             }
+                    }
+                }
         }
 
         Item {

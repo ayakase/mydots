@@ -125,30 +125,8 @@ Scope {
         return idx >= 0 ? idx : 0
     }
 
-    function scrollToItem(item) {
-        if (!item || !flick) return
-        const p = item.mapToItem(contentColumn, 0, 0)
-        const top = p.y - 6
-        const bottom = p.y + item.height + 6
-        const viewTop = flick.contentY
-        const viewBottom = viewTop + flick.height
-        const maxY = Math.max(0, flick.contentHeight - flick.height)
-        if (top < viewTop) flick.contentY = Math.max(0, Math.min(maxY, top))
-        else if (bottom > viewBottom) flick.contentY = Math.max(0, Math.min(maxY, bottom - flick.height))
-    }
-
     function ensureFocusVisible() {
-        if (root.tab === "color") {
-            if (root.focusArea === "custom") root.scrollToItem(customAnchor)
-            else if (root.focusArea === "aura") root.scrollToItem(auraSection)
-            else root.scrollToItem(coloursAnchor)
-            return
-        }
-        if (root.focusArea === "overlay") root.scrollToItem(overlayAnchor)
-        else if (root.focusArea === "wallpaper") root.scrollToItem(wallpaperAnchor)
-        else if (root.focusArea === "bar")
-            root.scrollToItem(barAnchor)
-        else root.scrollToItem(layoutStart)
+        if (contentLoader.item) contentLoader.item.ensureFocusVisible()
     }
 
     function setFocusArea(area, index) {
@@ -176,7 +154,7 @@ Scope {
         } else if (area === "aura") {
             root.focusArea = "aura"
             root.focusIndex = 0
-            auraSection.resetFocus()
+            if (contentLoader.item) contentLoader.item.auraResetFocus()
         } else if (area === "wallpaper") {
             root.focusArea = "wallpaper"
             root.focusIndex = index !== undefined ? index : root.currentWallpaperIndex()
@@ -245,8 +223,10 @@ Scope {
                 }
             }
         } else if (root.focusArea === "aura") {
-            if (dx !== 0) auraSection.adjust(dx > 0 ? 1 : -1, "normal")
-            else if (dy !== 0) auraSection.moveControl(dy)
+            if (contentLoader.item) {
+                if (dx !== 0) contentLoader.item.auraAdjust(dx)
+                else if (dy !== 0) contentLoader.item.auraMoveControl(dy)
+            }
         } else if (root.focusArea === "bar" || root.focusArea === "launcher"
                 || root.focusArea === "power") {
             const list = root.optionListFor(root.focusArea)
@@ -271,7 +251,7 @@ Scope {
             else
                 root.commitCustom(Colorway.custom.base, Colorway.accentSwatches[root.customCol])
         } else if (root.focusArea === "aura") {
-            auraSection.activate()
+            if (contentLoader.item) contentLoader.item.auraActivate()
         } else if (root.focusArea === "bar" || root.focusArea === "launcher"
                 || root.focusArea === "power") {
             const list = root.optionListFor(root.focusArea)
@@ -293,11 +273,7 @@ Scope {
     function activateCurrent() { root.activateFocus() }
 
     function applyScroll() {
-        if (!life.open) return
-        const y = root.scrollTarget === "layout"
-            ? layoutStart.mapToItem(contentColumn, 0, 0).y - 6 : 0
-        const maxY = Math.max(0, flick.contentHeight - flick.height)
-        flick.contentY = Math.max(0, Math.min(maxY, y))
+        if (contentLoader.item) contentLoader.item.applyScroll()
     }
 
     function saveTab() {
@@ -343,7 +319,7 @@ Scope {
                 root.focusIndex = 0
             }
             root.scrollTarget = "top"
-            flick.contentY = 0
+            if (contentLoader.item) contentLoader.item.resetScrollTop()
         }
         if (remember !== false) {
             root.tabTouched = true
@@ -555,8 +531,56 @@ Scope {
             clip: true
             color: "transparent"
 
-            Item {
-                id: contentPivot
+            Loader {
+                id: contentLoader
+                anchors.fill: parent
+                active: life.shown
+                asynchronous: false
+                opacity: life.open ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.dur(Motion.normal)
+                        easing.type: Motion.enter
+                    }
+                }
+                sourceComponent: Component {
+                    Item {
+                        id: contentPivot
+                        function scrollToItem(item) {
+                            if (!item || !flick) return
+                            const p = item.mapToItem(contentColumn, 0, 0)
+                            const top = p.y - 6
+                            const bottom = p.y + item.height + 6
+                            const viewTop = flick.contentY
+                            const viewBottom = viewTop + flick.height
+                            const maxY = Math.max(0, flick.contentHeight - flick.height)
+                            if (top < viewTop) flick.contentY = Math.max(0, Math.min(maxY, top))
+                            else if (bottom > viewBottom) flick.contentY = Math.max(0, Math.min(maxY, bottom - flick.height))
+                        }
+                        function ensureFocusVisible() {
+                            if (root.tab === "color") {
+                                if (root.focusArea === "custom") scrollToItem(customAnchor)
+                                else if (root.focusArea === "aura") scrollToItem(auraSection)
+                                else scrollToItem(coloursAnchor)
+                                return
+                            }
+                            if (root.focusArea === "overlay") scrollToItem(overlayAnchor)
+                            else if (root.focusArea === "wallpaper") scrollToItem(wallpaperAnchor)
+                            else if (root.focusArea === "bar") scrollToItem(barAnchor)
+                            else scrollToItem(layoutStart)
+                        }
+                        function applyScroll() {
+                            if (!life.open) return
+                            const y = root.scrollTarget === "layout"
+                                ? layoutStart.mapToItem(contentColumn, 0, 0).y - 6 : 0
+                            const maxY = Math.max(0, flick.contentHeight - flick.height)
+                            flick.contentY = Math.max(0, Math.min(maxY, y))
+                        }
+                        function resetScrollTop() { flick.contentY = 0 }
+                        function auraResetFocus() { auraSection.resetFocus() }
+                        function auraAdjust(dx) { auraSection.adjust(dx > 0 ? 1 : -1, "normal") }
+                        function auraMoveControl(dy) { auraSection.moveControl(dy) }
+                        function auraActivate() { auraSection.activate() }
                 x: card.width / 2
                 y: card.height / 2
                 transform: Matrix4x4 {
@@ -1359,6 +1383,8 @@ Scope {
             }
                 }
             }
+                    }
+                }
         }
     }
 }

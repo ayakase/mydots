@@ -171,7 +171,7 @@ Scope {
         const it = list[idx]
         if (it) {
             root.selectedId = String(it.id)
-            listView.positionViewAtIndex(idx, ListView.Contain)
+            if (contentLoader.item) contentLoader.item.positionItem(idx)
         }
     }
 
@@ -245,13 +245,13 @@ Scope {
         root.filter = ""
         root.selectedId = ""
         root.copiedId = ""
-        inp.text = ""
+        if (contentLoader.item) contentLoader.item.clearSearch()
         root.clearPreview()
         if (instant === true) life.showNow()
         else life.show()
         root.reconcileSelection()
         root.schedulePreview()
-        inp.forceActiveFocus()
+        if (contentLoader.item) contentLoader.item.focusSearch()
         Qt.inputMethod.reset()
         if (MailState.fresh > 0) MailState.markSeen()
         else MailState.refresh()
@@ -273,14 +273,14 @@ Scope {
         root.filter = ""
         root.selectedId = ""
         root.copiedId = ""
-        inp.text = ""
+        if (contentLoader.item) contentLoader.item.clearSearch()
         root.clearPreview()
         root.bodyCache = ({})
         root.surfaceIdle()
     }
 
     onSelectedIdChanged: {
-        if (bodyFlick) bodyFlick.contentY = 0
+        if (contentLoader.item) contentLoader.item.resetBodyScroll()
         if (life.open) root.schedulePreview()
     }
     onFilteredChanged: Qt.callLater(root.reconcileSelection)
@@ -333,7 +333,7 @@ Scope {
                     root.previewText = body
                     root.previewError = ""
                     root.previewKind = "text"
-                    if (bodyFlick) bodyFlick.contentY = 0
+                    if (contentLoader.item) contentLoader.item.resetBodyScroll()
                 } else if (life.open) {
                     root.schedulePreview()
                 }
@@ -415,8 +415,25 @@ Scope {
             clip: true
             color: "transparent"
 
-            Item {
-                id: contentPivot
+            Loader {
+                id: contentLoader
+                anchors.fill: parent
+                active: life.shown
+                asynchronous: false
+                opacity: life.open ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.dur(Motion.normal)
+                        easing.type: Motion.enter
+                    }
+                }
+                sourceComponent: Component {
+                    Item {
+                        id: contentPivot
+                        function clearSearch() { inp.text = "" }
+                        function focusSearch() { inp.forceActiveFocus() }
+                        function resetBodyScroll() { if (bodyFlick) bodyFlick.contentY = 0 }
+                        function positionItem(i) { listView.positionViewAtIndex(i, ListView.Contain) }
                 x: panel.width / 2
                 y: panel.height / 2
                 transform: Matrix4x4 {
@@ -1232,6 +1249,8 @@ Scope {
             }
                 }
             }
+                    }
+                }
         }
     }
 }

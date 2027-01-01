@@ -185,10 +185,10 @@ Scope {
         root.pendingSync = false
         root.sources = []
         root.applyTimerStop()
-        pathInput.text = ""
+        if (contentLoader.item) contentLoader.item.clearImportPath()
         if (instant === true) life.showNow()
         else life.show()
-        Qt.callLater(function() { keyCatcher.forceActiveFocus() })
+        Qt.callLater(function() { if (contentLoader.item) contentLoader.item.focusCatcher() })
         root.refreshState()
         root.refreshSources()
     }
@@ -389,8 +389,23 @@ Scope {
             clip: true
             color: "transparent"
 
-            Item {
-                id: contentPivot
+            Loader {
+                id: contentLoader
+                anchors.fill: parent
+                active: life.shown
+                asynchronous: false
+                opacity: life.open ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.dur(Motion.normal)
+                        easing.type: Motion.enter
+                    }
+                }
+                sourceComponent: Component {
+                    Item {
+                        id: contentPivot
+                        function clearImportPath() { pathInput.text = "" }
+                        function focusCatcher() { keyCatcher.forceActiveFocus() }
                 x: panel.width / 2
                 y: panel.height / 2
                 transform: Matrix4x4 {
@@ -1323,6 +1338,8 @@ Scope {
             }
                 }
             }
+                    }
+                }
         }
     }
 }

@@ -166,7 +166,7 @@ Scope {
         if (!root.isClipboard) return
         root.trashView = !root.trashView
         root.query = ""
-        inp.text = ""
+        if (contentLoader.item) contentLoader.item.clearSearch()
         root.all = []
         root.items = []
         root.selected = 0
@@ -381,7 +381,7 @@ Scope {
         root.trashCount = 0
         root.activeCount = 0
         root.resetClipView()
-        inp.text = ""
+        if (contentLoader.item) contentLoader.item.clearSearch()
         if (m === "keys") {
             reader.keepSelection = false
             reader.command = ["sh", "-c", "cat \"$HOME/.config/quickshell/mydots/data/keybinds.txt\""]
@@ -392,7 +392,7 @@ Scope {
         if (m === "clipboard" && !cleanupProc.running) cleanupProc.running = true
         if (instant === true) life.showNow()
         else life.show()
-        inp.forceActiveFocus()
+        if (contentLoader.item) contentLoader.item.focusSearch()
         Qt.inputMethod.reset()
     }
 
@@ -545,7 +545,7 @@ Scope {
 
     function surfaceClosed() {
         root.query = ""
-        inp.text = ""
+        if (contentLoader.item) contentLoader.item.clearSearch()
         root.selected = 0
         root.all = []
         root.items = []
@@ -621,8 +621,23 @@ Scope {
             clip: true
             color: "transparent"
 
-            Item {
-                id: contentPivot
+            Loader {
+                id: contentLoader
+                anchors.fill: parent
+                active: life.shown
+                asynchronous: false
+                opacity: life.open ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.dur(Motion.normal)
+                        easing.type: Motion.enter
+                    }
+                }
+                sourceComponent: Component {
+                    Item {
+                        id: contentPivot
+                        function clearSearch() { inp.text = "" }
+                        function focusSearch() { inp.forceActiveFocus() }
                 x: panel.width / 2
                 y: panel.height / 2
                 transform: Matrix4x4 {
@@ -1357,6 +1372,8 @@ Scope {
             }
                 }
             }
+                    }
+                }
         }
     }
 
