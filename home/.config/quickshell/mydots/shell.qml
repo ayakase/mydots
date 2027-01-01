@@ -76,13 +76,6 @@ ShellRoot {
         ready: ShellLayout.ready
         target: "cursor"
     }
-    SurfaceHost {
-        id: controlsHost
-        kind: "controls"
-        folder: "menus"
-        ready: ShellLayout.ready
-        target: "controls"
-    }
 
     // Instantiate SystemSettings at shell startup so persisted pointer
     // settings (mouse/touchpad speed, scroll, taps) are applied immediately
@@ -108,8 +101,6 @@ ShellRoot {
         if (mail && mail.open) return "mail"
         const cur = cursorHost.surface
         if (cur && cur.open) return "cursor"
-        const ctl = controlsHost.surface
-        if (ctl && ctl.open) return "controls"
         const pw = powerHost.surface
         if (pw && pw.open) return "power"
         return ""
@@ -146,13 +137,6 @@ ShellRoot {
                 else if (cur.open) cur.dismiss()
             }
         }
-        if (except !== "controls") {
-            const ctl = controlsHost.surface
-            if (ctl) {
-                if (now) ctl.closeNow()
-                else if (ctl.open) ctl.dismiss()
-            }
-        }
         if (except !== "power") {
             const pw = powerHost.surface
             if (pw) {
@@ -163,7 +147,7 @@ ShellRoot {
     }
 
     function isSidePanel(id) {
-        return id === "settings" || id === "controls" || id === "notifications"
+        return id === "settings" || id === "notifications"
             || id === "mail" || id === "clipboard" || id === "keys" || id === "cursor"
     }
 
@@ -176,10 +160,6 @@ ShellRoot {
         }
         if (id === "cursor") {
             const s = cursorHost.surface
-            return s ? s.panelW : 0
-        }
-        if (id === "controls") {
-            const s = controlsHost.surface
             return s ? s.panelW : 0
         }
         if (id === "clipboard" || id === "keys") {
@@ -200,9 +180,6 @@ ShellRoot {
         } else if (id === "cursor") {
             const s = cursorHost.surface
             if (s) s.openWith("cursor", instant)
-        } else if (id === "controls") {
-            const s = controlsHost.surface
-            if (s) s.openWith("controls", instant)
         } else if (id === "clipboard" || id === "keys") {
             const s = menuHost.surface
             if (s) s.openWith(id, instant)

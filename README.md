@@ -14,14 +14,17 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   usage. The left side holds specs/numbers, network, and OpenCode; workspaces
   sit in the centre; power mode, caffeine, media, notifications, mail, and
   the clock sit on the right.
-- Caelestia-style **frame + persistent left rail**: a full-height left bar
+- Caelestia-style **frame + persistent sidebar**: a full-height sidebar (left bar)
   merged seamlessly into the top bar, with a thin right/bottom border and
   rounded inner corners (reserved via exclusive zones). Rail buttons:
   settings, notifications, mail, clipboard, keybinds, cursor and power.
-  Side panels share the same solid surface, emerge from the rail with the
-  CachyOS logo in the top-left corner. The rail is 80% of its old width
-  (48px). Side panels keep their own widths, are 2/3 screen height, and
-  track the currently hovered rail icon vertically (like Caelestia's
+  Sidebar panels share the same solid surface, emerge from the sidebar with the
+  CachyOS logo in the top-left corner. The sidebar is 80% of its old width
+  (48px) and embeds compact vertical hardware faders directly on the bar
+  (brightness, keyboard backlight, volume; drag/click/wheel, volume icon
+  toggles mute) with a value tooltip beside the bar. Sidebar panels keep
+  their own widths, are 2/3 screen height, and
+  track the currently hovered sidebar icon vertically (like Caelestia's
   currentCenter popouts). Switching hover targets keeps the panel open,
   glides it to the new icon and morphs its width between panel sizes
   (Caelestia-style shared width Behavior) while swapping content, with no
@@ -36,10 +39,10 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   automatically; switching panels closes the previous one instantly and the
   drawer windows stay mapped with an empty mask when closed, so there is no
   stale-buffer flash. The rail stays on top with all icons visible.
-- **Mail** drawer (opens from the left rail): merged recent mail
+- **Mail** drawer (opens from the sidebar): merged recent mail
   from every Gmail account with search, account filters and a full message
   preview, OTP copy, mark read/unread, and open-in-Gmail.
-- **Cursor** drawer (`Super + Shift + C`, opens from the left rail): global XCursor /
+- **Cursor** drawer (`Super + Shift + C`, opens from the sidebar): global XCursor /
   Hyprcursor theme picker, size slider, live cursor playground, Hyprland
   cursor behaviour switches, and one-click import/conversion of Windows
   `.cur`/`.ani` cursor sets.
@@ -53,9 +56,9 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 - `Super + U` panel with two tabs: **Color** and **Appearance**.
 - Quick settings dropdown with display, keyboard backlight, sound, and pointer
   controls (the former System tab).
-- Left rail buttons open left-side blob drawers for hardware controls (tall
-  vertical brightness / keyboard backlight / volume faders), clipboard history,
-  the keybind sheet, mail, notifications and cursor settings.
+- Sidebar buttons open sidebar-panel blob drawers for clipboard history, the
+  keybind sheet, mail, notifications and cursor settings; hardware brightness,
+  keyboard backlight and volume faders live directly on the sidebar itself.
 - Wallpaper picker with **Arc**, **Slats**, **Hanging**, and **Strip** styles.
 - Lock screen using PAM; desktop notifications are stored in history without
   popups and shown in a right-edge drawer.
@@ -311,9 +314,9 @@ qs -c mydots ipc call cursor toggle
   `S` to switch styles, arrows or wheel to choose an image, `Enter` to apply,
   and `Esc` to close. `F` opens the folder picker. The wallpaper picker is not
   shown in the bar.
-- Notification popups are hidden. Use the left rail's bell button (or the
+- Notification popups are hidden. Use the sidebar's bell button (or the
   notification widget on the bar) to slide in the history drawer from the
-  left rail. Press `Super + N` to toggle it from the keyboard. Click an entry
+  sidebar. Press `Super + N` to toggle it from the keyboard. Click an entry
   to copy its text, X deletes one, and
   the clear button empties the history. Click outside or press `Esc` to close
   it.
