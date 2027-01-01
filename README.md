@@ -20,7 +20,8 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   settings, notifications, mail, clipboard, keybinds, cursor and power.
   Sidebar panels share the same solid surface, emerge from the sidebar with the
   CachyOS logo in the top-left corner. The sidebar is 80% of its old width
-  (48px) and embeds three compact vertical hardware fader cards stacked
+  (48px; frame cut-out corners use the nested-radius formula
+  `windowRounding(10) + gap(10) = 20px`) and embeds three compact vertical hardware fader cards stacked
   vertically directly on the bar (brightness, keyboard backlight, volume;
   full-width drag zones, click/wheel, live value readout, borderless tracks
   with scale ticks and knob halo on hover/drag, volume icon toggles mute).

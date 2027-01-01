@@ -60,7 +60,12 @@ QtObject {
     readonly property int railInset: 0
     readonly property int railWidth: 48
     readonly property int railBorder: 10
-    readonly property int railCorner: 25
+    // Nested corner formula: outerRadius = innerRadius + gap.
+    // The tiled windows use Hyprland decoration:rounding = 10 and sit
+    // railBorder (10 = gaps_out 8 + border_size 2) away from the frame, so
+    // the frame cut-out corners are 10 + 10 = 20 instead of 25.
+    readonly property int windowRounding: 10
+    readonly property int railCorner: root.windowRounding + root.railBorder
     readonly property int railGap: 0
     readonly property int railContentX: root.railWidth
 
