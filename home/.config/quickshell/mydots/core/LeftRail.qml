@@ -152,6 +152,7 @@ PanelWindow {
         spacing: 6
 
         RailButton { icon: "󰒓"; id: "settings" }
+        RailButton { icon: "󰃠"; id: "controls" }
         RailButton { icon: "󰂚"; id: "notifications" }
         RailButton { icon: "󰇮"; id: "mail" }
         RailButton { icon: "󰅍"; id: "clipboard" }

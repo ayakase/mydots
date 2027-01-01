@@ -31,8 +31,8 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
   blob-to-blob handoff and velocity stretch use
   the same Motion.spatial 500ms spatialCurve + BlobPhysics setup as the top
   bar dropdowns. Panels slide left-to-right out of the rail with the blob
-  SDF fillet (bar blob shader rotated -90°, `LeftPanelBackdrop`) and a uniform
-  500ms emphasized slide (no overshoot). Hovering a rail icon opens its panel
+  SDF fillet (bar blob shader rotated -90°, `LeftPanelBackdrop`) and the same
+  spatial slide curve as top-bar dropdowns. Hovering a rail icon opens its panel
   automatically; switching panels closes the previous one instantly and the
   drawer windows stay mapped with an empty mask when closed, so there is no
   stale-buffer flash. The rail stays on top with all icons visible.
@@ -53,8 +53,9 @@ right-edge history drawer, wallpaper picker, and the `Super + U` settings panel.
 - `Super + U` panel with two tabs: **Color** and **Appearance**.
 - Quick settings dropdown with display, keyboard backlight, sound, and pointer
   controls (the former System tab).
-- Left rail buttons open left-side blob drawers for clipboard history, the
-  keybind sheet, mail, notifications and cursor settings.
+- Left rail buttons open left-side blob drawers for hardware controls (tall
+  vertical brightness / keyboard backlight / volume faders), clipboard history,
+  the keybind sheet, mail, notifications and cursor settings.
 - Wallpaper picker with **Arc**, **Slats**, **Hanging**, and **Strip** styles.
 - Lock screen using PAM; desktop notifications are stored in history without
   popups and shown in a right-edge drawer.
