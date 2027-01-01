@@ -12,7 +12,7 @@ Item {
     property Item target: null
     property bool active: true
     property real edge: ShellLayout.railWidth
-    property real panelRadius: ShellLayout.railCorner
+    property real panelRadius: ShellLayout.panelRadius
     property real smoothing: 20
     property color fillColor: Theme.bg
 

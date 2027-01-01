@@ -411,7 +411,7 @@ Scope {
                 Math.min(parent.height - ShellLayout.railBorder - height,
                     ShellLayout.railAnchorY - 28))
             x: ShellLayout.railContentX - (width + 16) * (1 - life.progress)
-            radius: ShellLayout.railCorner
+            radius: ShellLayout.panelRadius
             clip: true
             color: "transparent"
 
