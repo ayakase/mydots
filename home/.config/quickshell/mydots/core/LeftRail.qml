@@ -29,9 +29,6 @@ PanelWindow {
     property bool volumeDragging: false
     property double syncHold: 0
 
-    property Item tipOwner: null
-    property real tipY: 0
-
     function syncFromStats() {
         root.kbdMax = SystemStats.kbdBacklightMax
         if (Date.now() < root.syncHold) return
@@ -50,15 +47,6 @@ PanelWindow {
         if (level <= 0) return "Off"
         if (mx === 3) return ["Off", "Low", "Med", "High"][level] || (level + " / " + mx)
         return level + " / " + mx
-    }
-
-    function showTip(fader) {
-        root.tipOwner = fader
-        root.tipY = fader.mapToItem(null, fader.width / 2, fader.height / 2).y
-    }
-
-    function hideTip(fader) {
-        if (root.tipOwner === fader) root.tipOwner = null
     }
 
     Component.onCompleted: root.syncFromStats()
@@ -216,91 +204,75 @@ PanelWindow {
 
         Item { Layout.fillHeight: true }
 
-        Rectangle {
-            id: faderDock
-
+        Column {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 46
-            Layout.preferredHeight: 280
-            radius: 14
-            color: Theme.alpha(Theme.fg, 0.032)
-            border.width: 1
-            border.color: Theme.alpha(Theme.fg, 0.065)
+            spacing: 6
 
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                anchors.bottom: parent.bottom
-                anchors.topMargin: 10
-                anchors.bottomMargin: 10
-                spacing: 2
-
-                RailFader {
-                    width: 13
-                    height: parent.height
-                    icon: "󰃠"
-                    accent: Theme.yellow
-                    value: root.brightness
-                    min: 1
-                    max: 100
-                    step: 1
-                    tipText: Math.round(root.brightness) + "%"
-                    onEdited: (v) => {
-                        const n = Math.round(v)
-                        root.brightness = n
-                        root.syncHold = Date.now() + 900
-                        SystemSettings.setBacklight(n)
-                    }
-                    onDragStarted: root.brightnessDragging = true
-                    onDragEnded: root.brightnessDragging = false
+            RailFader {
+                width: 46
+                height: 206
+                icon: "󰃠"
+                accent: Theme.yellow
+                value: root.brightness
+                min: 1
+                max: 100
+                step: 1
+                valueText: Math.round(root.brightness) + "%"
+                onEdited: (v) => {
+                    const n = Math.round(v)
+                    root.brightness = n
+                    root.syncHold = Date.now() + 900
+                    SystemSettings.setBacklight(n)
                 }
+                onDragStarted: root.brightnessDragging = true
+                onDragEnded: root.brightnessDragging = false
+            }
 
-                RailFader {
-                    visible: root.kbdMax > 0
-                    width: 13
-                    height: parent.height
-                    icon: "󰌌"
-                    accent: Theme.teal
-                    value: root.kbdLevel
-                    min: 0
-                    max: Math.max(1, root.kbdMax)
-                    step: 1
-                    tipText: root.kbdLabel(Math.round(root.kbdLevel), root.kbdMax)
-                    onEdited: (v) => {
-                        const n = Math.round(v)
-                        root.kbdLevel = n
-                        root.syncHold = Date.now() + 900
-                        SystemSettings.setKbdBacklight(n)
-                    }
-                    onDragStarted: root.kbdDragging = true
-                    onDragEnded: root.kbdDragging = false
+            RailFader {
+                visible: root.kbdMax > 0
+                width: 46
+                height: 206
+                icon: "󰌌"
+                accent: Theme.teal
+                value: root.kbdLevel
+                min: 0
+                max: Math.max(1, root.kbdMax)
+                step: 1
+                valueText: root.kbdLabel(Math.round(root.kbdLevel), root.kbdMax)
+                onEdited: (v) => {
+                    const n = Math.round(v)
+                    root.kbdLevel = n
+                    root.syncHold = Date.now() + 900
+                    SystemSettings.setKbdBacklight(n)
                 }
+                onDragStarted: root.kbdDragging = true
+                onDragEnded: root.kbdDragging = false
+            }
 
-                RailFader {
-                    width: 13
-                    height: parent.height
-                    icon: root.volMuted ? "󰝟" : "󰕾"
-                    accent: root.volMuted ? Theme.red : Theme.accent
-                    muted: root.volMuted
-                    clickableIcon: true
-                    value: root.volume
-                    min: 0
-                    max: 100
-                    step: 1
-                    tipText: Math.round(root.volume) + "%"
-                    onEdited: (v) => {
-                        const n = Math.round(v)
-                        root.volume = n
-                        root.syncHold = Date.now() + 900
-                        SystemSettings.setVolume(n)
-                    }
-                    onDragStarted: root.volumeDragging = true
-                    onDragEnded: root.volumeDragging = false
-                    onIconClicked: {
-                        root.volMuted = !root.volMuted
-                        root.syncHold = Date.now() + 900
-                        SystemSettings.toggleMute()
-                    }
+            RailFader {
+                width: 46
+                height: 206
+                icon: root.volMuted ? "󰝟" : "󰕾"
+                accent: root.volMuted ? Theme.red : Theme.accent
+                muted: root.volMuted
+                clickableIcon: true
+                value: root.volume
+                min: 0
+                max: 100
+                step: 1
+                valueText: Math.round(root.volume) + "%"
+                onEdited: (v) => {
+                    const n = Math.round(v)
+                    root.volume = n
+                    root.syncHold = Date.now() + 900
+                    SystemSettings.setVolume(n)
+                }
+                onDragStarted: root.volumeDragging = true
+                onDragEnded: root.volumeDragging = false
+                onIconClicked: {
+                    root.volMuted = !root.volMuted
+                    root.syncHold = Date.now() + 900
+                    SystemSettings.toggleMute()
                 }
             }
         }
@@ -308,43 +280,6 @@ PanelWindow {
         Item { Layout.fillHeight: true }
 
         RailButton { icon: "󰐥"; id: "power" }
-    }
-
-    // value bubble shown beside the bar while hovering/dragging a fader
-    Rectangle {
-        id: valueTip
-
-        visible: root.tipOwner !== null
-        x: ShellLayout.railWidth + 8
-        y: Math.max(ShellLayout.barInset, Math.min(root.height - ShellLayout.railBorder - height,
-            root.tipY - height / 2))
-        width: tipRow.implicitWidth + 18
-        height: 28
-        radius: 9
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.alpha(root.tipOwner ? root.tipOwner.accent : Theme.accent, 0.45)
-        z: 100
-
-        Row {
-            id: tipRow
-            anchors.centerIn: parent
-            spacing: 6
-
-            Text {
-                text: root.tipOwner ? root.tipOwner.icon : ""
-                color: root.tipOwner ? root.tipOwner.accent : Theme.accent
-                font.family: Theme.font
-                font.pixelSize: 12
-            }
-            Text {
-                text: root.tipOwner ? root.tipOwner.tipText : ""
-                color: Theme.fg
-                font.family: Theme.font
-                font.pixelSize: 11
-                font.bold: true
-            }
-        }
     }
 
     component RailButton: Rectangle {
@@ -394,12 +329,13 @@ PanelWindow {
             onClicked: root.triggered(btn.id, btn.centerY())
         }
     }
-    // ── tiny vertical fader embedded in the sidebar ─────────────────────
+
+    // ── compact vertical fader card embedded in the sidebar ────────────
     component RailFader: Item {
         id: fader
 
         required property string icon
-        required property string tipText
+        required property string valueText
         required property real value
         property real min: 0
         property real max: 100
@@ -413,8 +349,7 @@ PanelWindow {
         readonly property real displayValue: fader.dragging ? fader.dragValue : fader.value
         readonly property real ratio: Math.max(0, Math.min(1,
             (fader.displayValue - fader.min) / Math.max(0.0001, fader.max - fader.min)))
-        readonly property real knobSize: 11
-        readonly property bool active: trackMouse.containsMouse
+        readonly property bool active: gaugeMouse.containsMouse
             || iconMouse.containsMouse || fader.dragging
 
         signal edited(real value)
@@ -429,9 +364,8 @@ PanelWindow {
         }
 
         function setFromY(y) {
-            const trackH = Math.max(1, fader.height - 18)
-            const usable = Math.max(1, trackH - fader.knobSize)
-            const t = 1 - Math.max(0, Math.min(1, (y - fader.knobSize / 2) / usable))
+            const usable = Math.max(1, gauge.height - knob.height)
+            const t = 1 - Math.max(0, Math.min(1, (y - knob.height / 2) / usable))
             const v = fader.quantize(fader.min + t * (fader.max - fader.min))
             fader.dragValue = v
             if (v !== fader.value) fader.edited(v)
@@ -443,132 +377,161 @@ PanelWindow {
             if (v !== fader.value) fader.edited(v)
         }
 
-        Text {
-            id: iconText
-
-            anchors.top: parent.top
-            anchors.horizontalCenter: parent.horizontalCenter
-            height: 16
-            verticalAlignment: Text.AlignVCenter
-            text: fader.icon
-            color: fader.active ? fader.accent
-                : (fader.muted ? Theme.alpha(Theme.red, 0.85) : Theme.muted)
-            font.family: Theme.font
-            font.pixelSize: 11
+        Rectangle {
+            anchors.fill: parent
+            radius: 13
+            color: Theme.alpha(fader.accent, fader.active ? 0.11 : 0.055)
+            border.width: 1
+            border.color: Theme.alpha(fader.accent, fader.active ? 0.38 : 0.16)
 
             Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+            Behavior on border.color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
         }
 
-        Rectangle {
-            id: track
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 18
-            width: 4
-            height: Math.max(1, parent.height - 18)
-            radius: 2
-            color: Theme.alpha(Theme.fg, 0.08)
-        }
-
-        Rectangle {
-            id: fill
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: knob.y + knob.height / 2
-            width: 4
-            height: Math.max(0, parent.height - y)
-            radius: 2
-            opacity: fader.muted ? 0.35 : 1
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: fader.accent }
-                GradientStop { position: 1.0; color: Theme.alpha(fader.accent, 0.45) }
-            }
-            Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
-        }
-
-        Rectangle {
-            id: knob
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 18 + (parent.height - 18 - height) * (1 - fader.ratio)
-            width: fader.knobSize
-            height: fader.knobSize
-            radius: fader.knobSize / 2
-            color: Theme.bg
-            border.width: 2
-            border.color: fader.accent
-            scale: fader.dragging || fader.active ? 1.18 : 1.0
-
-            Behavior on scale {
-                NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
-            }
-
-            Rectangle {
-                anchors.centerIn: parent
-                width: 3
-                height: 3
-                radius: 1.5
-                color: fader.accent
-                opacity: fader.muted ? 0.4 : 1
-            }
-        }
-
-        MouseArea {
-            id: iconMouse
+        RowLayout {
+            id: header
 
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 16
-            hoverEnabled: true
-            cursorShape: fader.clickableIcon ? Qt.PointingHandCursor : Qt.ArrowCursor
+            anchors.topMargin: 6
+            anchors.leftMargin: 6
+            anchors.rightMargin: 6
+            spacing: 2
 
-            onEntered: root.showTip(fader)
-            onExited: if (!fader.dragging) root.hideTip(fader)
-            onClicked: if (fader.clickableIcon) fader.iconClicked()
+            Item {
+                Layout.preferredWidth: 16
+                Layout.preferredHeight: 16
+
+                Text {
+                    anchors.centerIn: parent
+                    text: fader.icon
+                    color: fader.active ? fader.accent
+                        : (fader.muted ? Theme.alpha(Theme.red, 0.85) : Theme.muted)
+                    font.family: Theme.font
+                    font.pixelSize: 12
+
+                    Behavior on color { ColorAnimation { duration: Motion.dur(Motion.fast) } }
+                }
+
+                MouseArea {
+                    id: iconMouse
+
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: fader.clickableIcon ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: if (fader.clickableIcon) fader.iconClicked()
+                }
+            }
+
+            Item { Layout.fillWidth: true }
+
+            Text {
+                Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
+                text: fader.valueText
+                color: fader.muted ? Theme.muted : fader.accent
+                font.family: Theme.font
+                font.pixelSize: 8
+                font.bold: true
+            }
         }
 
-        MouseArea {
-            id: trackMouse
+        Item {
+            id: gauge
 
-            anchors.top: parent.top
-            anchors.topMargin: 18
+            anchors.top: header.bottom
+            anchors.topMargin: 4
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
+            anchors.bottomMargin: 10
 
-            onEntered: root.showTip(fader)
-            onExited: if (!fader.dragging) root.hideTip(fader)
-            onPressed: (m) => {
-                fader.dragValue = fader.value
-                fader.dragging = true
-                fader.dragStarted()
-                root.showTip(fader)
-                fader.setFromY(m.y)
+            Rectangle {
+                id: track
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 0
+                width: 5
+                height: parent.height
+                radius: 2.5
+                color: Theme.alpha(Theme.fg, 0.08)
             }
-            onPositionChanged: (m) => {
-                if (pressed) fader.setFromY(m.y)
+
+            Rectangle {
+                id: fill
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: knob.y + knob.height / 2
+                width: 5
+                height: Math.max(0, gauge.height - y)
+                radius: 2.5
+                opacity: fader.muted ? 0.35 : 1
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: fader.accent }
+                    GradientStop { position: 1.0; color: Theme.alpha(fader.accent, 0.45) }
+                }
+                Behavior on opacity { NumberAnimation { duration: Motion.dur(Motion.fast) } }
             }
-            onReleased: {
-                if (fader.dragging) {
-                    fader.dragging = false
-                    fader.dragEnded()
-                    if (!trackMouse.containsMouse) root.hideTip(fader)
+
+            Rectangle {
+                id: knob
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: (gauge.height - height) * (1 - fader.ratio)
+                width: 14
+                height: 14
+                radius: 7
+                color: Theme.bg
+                border.width: 2
+                border.color: fader.accent
+                scale: fader.dragging || fader.active ? 1.15 : 1.0
+
+                Behavior on scale {
+                    NumberAnimation { duration: Motion.dur(Motion.fast); easing.type: Motion.enter }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 4
+                    height: 4
+                    radius: 2
+                    color: fader.accent
+                    opacity: fader.muted ? 0.4 : 1
                 }
             }
-            onCanceled: {
-                if (fader.dragging) {
-                    fader.dragging = false
-                    fader.dragEnded()
-                    if (!trackMouse.containsMouse) root.hideTip(fader)
+
+            MouseArea {
+                id: gaugeMouse
+
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onPressed: (m) => {
+                    fader.dragValue = fader.value
+                    fader.dragging = true
+                    fader.dragStarted()
+                    fader.setFromY(m.y)
                 }
-            }
-            onWheel: (w) => {
-                w.accepted = true
-                root.showTip(fader)
-                fader.adjust(w.angleDelta.y)
+                onPositionChanged: (m) => {
+                    if (pressed) fader.setFromY(m.y)
+                }
+                onReleased: {
+                    if (fader.dragging) {
+                        fader.dragging = false
+                        fader.dragEnded()
+                    }
+                }
+                onCanceled: {
+                    if (fader.dragging) {
+                        fader.dragging = false
+                        fader.dragEnded()
+                    }
+                }
+                onWheel: (w) => {
+                    w.accepted = true
+                    fader.adjust(w.angleDelta.y)
+                }
             }
         }
     }
