@@ -28,7 +28,7 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("GDK_SCALE", "1")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
-hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
+hl.env("XCURSOR_THEME", "Gruvbox-Retro")
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("KITTY_CONFIG_DIRECTORY", CONF .. "/kitty")
@@ -679,8 +679,25 @@ hl.window_rule({
 hl.window_rule({
     name = "opacity-vivaldi-stable",
     match = { class = "vivaldi-stable" },
-    opacity = "0.92 override 0.92 override 0.92 override",
+    opacity = "1.00 override 1.00 override 1.00 override",
 })
+
+
+hl.window_rule({
+    name = "opacity-com.gabm.satty",
+    match = { class = "com.gabm.satty" },
+    opacity = "1.00 override 1.00 override 1.00 override",
+})
+
+-- mydots-cursor-options:start
+hl.config({
+  cursor = {
+    hide_on_key_press = false,
+    inactive_timeout = 0.0,
+    enable_hyprcursor = true,
+  },
+})
+-- mydots-cursor-options:end
 
 -- Touchpad pointer acceleration: the global input:accel_profile is "flat"
 -- (for the mouse), which makes the touchpad crawl even at max speed. Give the
@@ -688,4 +705,11 @@ hl.window_rule({
 hl.device({
   name = "asue120a:00-04f3:319b-touchpad",
   accel_profile = "adaptive",
+})
+
+
+hl.window_rule({
+    name = "opacity-blueman-manager",
+    match = { class = "blueman-manager" },
+    opacity = "1.00 override 1.00 override 1.00 override",
 })
