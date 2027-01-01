@@ -167,16 +167,20 @@ PanelWindow {
     }
 
     // ── top-left logo ───────────────────────────────────────────────────
+    // The PNG has transparent padding and a 4:3 visible mark inside a square
+    // canvas; size the box a little larger and center it in the top-bar cell
+    // so the visible mark keeps equal breathing room on all four sides.
     Image {
         source: "../assets/cachyos-logo.png"
-        x: Math.round((ShellLayout.railWidth - 22) / 2)
-        y: 9
-        width: 22
-        height: 22
+        x: Math.round((ShellLayout.railWidth - width) / 2)
+        y: Math.round((ShellLayout.barInset - height) / 2)
+        width: 26
+        height: 26
         fillMode: Image.PreserveAspectFit
-        sourceSize.width: 64
-        sourceSize.height: 64
+        sourceSize.width: 96
+        sourceSize.height: 96
         asynchronous: false
+        smooth: true
     }
 
     function centerFor(id) {
